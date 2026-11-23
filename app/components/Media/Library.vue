@@ -187,6 +187,7 @@ watch([query, scopeKey], ([_query, scope], [_previousQuery, previousScope]) => {
 })
 
 // Keep the current grid during refresh; Nuxt owns cancellation and rejects stale completions.
+// SSR must collect the first page when Nuxt's server prefetch resolves. Vue stops non-sync SSR watchers after setup.
 watch(
   [data, status],
   ([response, currentStatus]) => {
@@ -197,7 +198,7 @@ watch(
     loaded.value =
       response.page > 1 ? [...loaded.value, ...response.items.filter(({ id }) => !known.has(id))] : response.items
   },
-  { immediate: true },
+  { immediate: true, flush: import.meta.server ? 'sync' : 'pre' },
 )
 const items = computed(() => loaded.value)
 const hasMore = computed(() => items.value.length < total.value)

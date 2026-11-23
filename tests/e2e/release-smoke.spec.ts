@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-import { preparePage, waitForPageReady } from './helpers'
+import { createDatabaseClient } from '../../server/utils/database'
+import { expectNoHorizontalOverflow, preparePage, waitForPageReady } from './helpers'
 
 const articleUrl = 'http://localhost:4173/cs/clanky/jak-postavit-udrzitelnou-redakci'
 
@@ -141,6 +142,49 @@ test('a signed-in session survives server rendering', async ({ request, baseURL 
   const profile = await request.get('/cs/uzivatel', { maxRedirects: 0 })
   expect(profile.status(), 'SSR must see the session instead of redirecting to sign-in').toBe(200)
   expect(await profile.text()).toContain('reader@test.local')
+})
+
+test('the media timeline keeps square tiles after a reload', async ({ page, baseURL }) => {
+  const name = 'Testovací náhled knihovny'
+  const db = createDatabaseClient(process.env.TEST_DATABASE_URL)
+  try {
+    const { id: clientSiteId } = await db.clientSite.findUniqueOrThrow({
+      where: { name: 'topiqu-dev' },
+      select: { id: true },
+    })
+    const id = '50000000-0000-4000-8000-000000000001'
+    await db.mediaAsset.upsert({
+      where: { id },
+      update: {},
+      create: { id, clientSiteId, name, url: '/topik_normal_rm.png', origin: 'OWN' },
+    })
+  } finally {
+    await db.$disconnect()
+  }
+
+  const signIn = await page.request.post('/api/auth/sign-in/credentials', {
+    headers: { origin: baseURL! },
+    data: { email: 'admin@test.local', password: 'test1234' },
+  })
+  expect(signIn.ok()).toBe(true)
+
+  await page.goto('/cs/admin')
+  await page.locator('html[data-topiqu-hydrated="true"]').waitFor()
+  await page.getByRole('link', { name: 'Média', exact: true }).click()
+  await expect(page).toHaveURL(/\/cs\/admin\/media$/)
+  const tile = page.getByRole('button', { name, exact: true })
+  await expect(tile).toBeVisible()
+  const before = (await tile.boundingBox())!
+  expect(before.width).toBeGreaterThan(40)
+
+  const document = await page.reload()
+  expect(await document!.text()).toContain(`aria-label="${name}"`)
+  await page.locator('html[data-topiqu-hydrated="true"]').waitFor()
+  await expect(tile.locator('[data-media-state="loaded"]')).toBeVisible()
+  const after = (await tile.boundingBox())!
+  expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(1)
+  expect(Math.abs(after.height - after.width)).toBeLessThanOrEqual(1)
+  await expectNoHorizontalOverflow(page)
 })
 
 // The route imports pdfkit at load, so a broken bundle answers 500 before any handler runs.
