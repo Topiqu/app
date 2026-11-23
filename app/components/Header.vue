@@ -33,6 +33,9 @@
         :tabindex="articleState.showHeader && articleHeader ? -1 : undefined"
       >
         <AppWordmark v-if="!clientSite" class="h-10 w-14 sm:w-32 rounded-md" />
+        <span v-else-if="!logoSrc" class="max-w-32 truncate text-lg font-semibold text-highlighted sm:max-w-56">
+          {{ clientSite.name }}
+        </span>
         <AppMedia
           v-else
           :src="logoSrc"
