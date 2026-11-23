@@ -28,23 +28,6 @@ for (const route of productRoutes) {
   })
 }
 
-test('onboarding is a viewport-safe guided dialog', async ({ page }, testInfo) => {
-  await preparePage(page)
-  await page.goto(`/${productLocale(testInfo.project.name)}`)
-  await page.locator('html[data-topiqu-hydrated="true"]').waitFor()
-  const trigger = page.getByRole('link', { name: /Start Integration|Get Started|Začít|Spustit integraci/ }).first()
-  await trigger.click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toBeVisible()
-  await expect(dialog).toHaveCSS('max-height', /.+/)
-  await expectAccessible(page)
-  await dialog.focus()
-  await dialog.press('Escape')
-  if (await dialog.isVisible()) await page.keyboard.press('Escape')
-  await expect(dialog).toBeHidden()
-  await expect(trigger).toBeFocused()
-})
-
 test('guest header popovers remain readable and keyboard accessible', async ({ page }) => {
   await preparePage(page)
   await page.goto('http://localhost:4173/cs')

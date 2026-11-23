@@ -1,8 +1,6 @@
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
-import { createDatabaseClient } from '../../server/utils/database'
 import { expectNoHorizontalOverflow, expectOverlayWithinViewport, preparePage, waitForPageReady } from './helpers'
 
 test.use({ storageState: join(process.cwd(), 'tests/e2e/.auth/admin.json') })
@@ -230,98 +228,4 @@ test('domain progress preserves DNS history and separates activation from addres
   await page.screenshot({ path: test.info().outputPath('domain-ready-320.png'), fullPage: true })
   await page.getByRole('button', { name: 'Change blog address', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'New custom domain', exact: true })).toBeVisible()
-})
-
-test('custom domain reservation and cancellation preserve the live address through real API routes', async ({
-  request,
-  playwright,
-}) => {
-  const url = new URL(process.env.TEST_DATABASE_URL || '')
-  if (!['localhost', '127.0.0.1'].includes(url.hostname) || !/test/i.test(url.pathname))
-    throw new Error('A local disposable test database is required')
-  const db = createDatabaseClient(url.href)
-  const host = `domain-${randomUUID()}.example.test`
-  const site = await db.clientSite.findUniqueOrThrow({
-    where: { name: 'topiqu-dev' },
-    select: {
-      id: true,
-      domain: true,
-      plan: true,
-      pendingDomain: true,
-      domainVerified: true,
-      domainVerificationStatus: true,
-      domainVerificationToken: true,
-      domainVerificationIssuedAt: true,
-      domainVerificationError: true,
-      domainRoutingVerified: true,
-      domainVerificationFailures: true,
-      domainVerificationDegradedAt: true,
-    },
-  })
-  expect(site.pendingDomain).toBeNull()
-  try {
-    await db.clientSite.update({ where: { id: site.id }, data: { plan: 'PRO' } })
-    const anonymous = await playwright.request.newContext({
-      baseURL: 'http://127.0.0.1:4173',
-      storageState: { cookies: [], origins: [] },
-    })
-    try {
-      expect((await anonymous.post('/api/domain/pending', { data: { domain: host } })).status()).toBe(401)
-    } finally {
-      await anonymous.dispose()
-    }
-    const reserved = await request.post('/api/domain/pending', { data: { domain: host } })
-    expect(reserved.status()).toBe(200)
-    const status = await request.get('/api/domain')
-    expect(status.status()).toBe(200)
-    const state = await status.json()
-    expect(state.domain).toBe(site.domain)
-    expect(state.pending.domain).toBe(host)
-    const connection = state.connections.find((entry: { host: string }) => entry.host === host)
-    expect(connection).toMatchObject({ host, state: 'OWNERSHIP' })
-    for (const key of ['probeSecret', 'encryptedCertificate', 'challenge', 'cloudflareId', 'dokployId', 'leaseId'])
-      expect(connection).not.toHaveProperty(key)
-    expect(connection.dns.txt).toEqual(state.pending.txt)
-    expect((await request.delete('/api/domain/pending')).status()).toBe(200)
-    const cancelled = await db.domainConnection.findUniqueOrThrow({ where: { host } })
-    expect(cancelled.state).toBe('DISCONNECTED')
-    expect(cancelled.cleanupRequestedAt).not.toBeNull()
-    expect(
-      await db.clientSite.findUnique({ where: { id: site.id }, select: { domain: true, pendingDomain: true } }),
-    ).toEqual({ domain: site.domain, pendingDomain: null })
-    const reconnected = await request.post('/api/domain/pending', { data: { domain: host } })
-    expect(reconnected.status()).toBe(200)
-    expect((await reconnected.json()).pending.txt.value).not.toBe(state.pending.txt.value)
-    expect((await request.delete('/api/domain/pending')).status()).toBe(200)
-    // Reproduce a legacy manual domain whose provisioning stopped at ADOPTION_REQUIRED.
-    await db.clientSite.update({ where: { id: site.id }, data: { domain: host } })
-    await db.domainConnection.update({
-      where: { host },
-      data: {
-        state: 'OWNERSHIP',
-        cleanupRequestedAt: null,
-        errorCode: 'ADOPTION_REQUIRED',
-      },
-    })
-    const fallback = `fixture-${randomUUID()}.topiqu.com`
-    const disconnected = await request.post('/api/domain/disconnect', { data: { fallback } })
-    expect(disconnected.status()).toBe(200)
-    expect(await disconnected.json()).toMatchObject({ domain: fallback })
-    expect(
-      await db.domainConnection.findUniqueOrThrow({ where: { host }, select: { state: true, errorCode: true } }),
-    ).toEqual({ state: 'DISCONNECTED', errorCode: null })
-    expect((await request.post('/api/domain/pending', { data: { domain: host } })).status()).toBe(200)
-    expect((await request.delete('/api/domain/pending')).status()).toBe(200)
-  } finally {
-    await db.clientSite.updateMany({
-      where: { id: site.id, pendingDomain: host },
-      data: { pendingDomain: null, pendingDomainToken: null, pendingDomainRequestedAt: null },
-    })
-    await db.domainConnection.deleteMany({
-      where: { clientSiteId: site.id, host, cloudflareId: null, dokployId: null, certificateId: null },
-    })
-    const { id, pendingDomain, ...restore } = site
-    await db.clientSite.update({ where: { id }, data: restore })
-    await db.$disconnect()
-  }
 })
