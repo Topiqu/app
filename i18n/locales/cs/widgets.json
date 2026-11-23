@@ -178,10 +178,16 @@
     },
     "price": {
       "label": "Kurzy a ceny",
-      "source": "Kurzy ECB, kryptoměny Coinbase · aktualizováno",
       "assets": "Co zobrazit",
       "assetsHint": "Nejvýš 6 položek",
-      "quote": "Cena v měně"
+      "quote": "Cena v měně",
+      "ecb": "Kurzy ECB",
+      "ecbOn": "Kurzy ECB k {date}",
+      "coinbase": "Kryptoměny: Coinbase",
+      "coinbaseAt": "Kryptoměny: Coinbase, {time}",
+      "change24h": "za 24 hodin",
+      "changeFixing": "proti předchozímu kurzu ECB",
+      "trend": "Za 30 dní z {from} na {to}"
     },
     "weather": {
       "source": "Data o počasí: MET Norway",

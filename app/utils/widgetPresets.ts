@@ -150,11 +150,24 @@ const SAMPLE_EUR: Record<string, number> = {
   AUD: 0.6,
 }
 
-export const samplePrices = ({ assets, quote }: PriceConfig): PriceData => ({
-  quote,
-  asOf: new Date().toISOString(),
-  prices: assets.map((asset) => ({ asset, value: SAMPLE_EUR[asset]! / SAMPLE_EUR[quote]! })),
-})
+export const samplePrices = ({ assets, quote }: PriceConfig): PriceData => {
+  const now = new Date().toISOString()
+  return {
+    quote,
+    asOf: now,
+    fixedOn: now.slice(0, 10),
+    prices: assets.map((asset, index) => {
+      const value = SAMPLE_EUR[asset]! / SAMPLE_EUR[quote]!
+      // A fixed wave per asset, so the sample line and change differ between rows but never between renders.
+      const phase = index * 2
+      const history = Array.from(
+        { length: 30 },
+        (_, day) => value * (1 + 0.03 * (Math.sin((day - 29) / 5 + phase) - Math.sin(phase))),
+      )
+      return { asset, value, previous: history.at(-2)!, history }
+    }),
+  }
+}
 
 const SAMPLE_DAYS = [
   ['partlycloudy_day', 18, 9],

@@ -178,10 +178,16 @@
     },
     "price": {
       "label": "Kurse und Preise",
-      "source": "Kurse: EZB, Krypto: Coinbase · aktualisiert",
       "assets": "Was anzeigen",
       "assetsHint": "Höchstens 6 Einträge",
-      "quote": "Preis in"
+      "quote": "Preis in",
+      "ecb": "Kurse: EZB",
+      "ecbOn": "Kurse: EZB, {date}",
+      "coinbase": "Krypto: Coinbase",
+      "coinbaseAt": "Krypto: Coinbase, {time}",
+      "change24h": "in 24 Stunden",
+      "changeFixing": "seit dem vorigen EZB-Kurs",
+      "trend": "In 30 Tagen von {from} auf {to}"
     },
     "weather": {
       "source": "Wetterdaten: MET Norway",

@@ -167,7 +167,10 @@ export const WIDGET_CONFIG_SCHEMAS = {
   HTML: htmlConfigSchema,
 } as const satisfies Record<WidgetKind, z.ZodType>
 
-export type PriceData = { quote: string; prices: { asset: string; value: number }[]; asOf: string }
+/** `previous`: a day earlier (the previous ECB fixing, or 24 hours for crypto). `history`: oldest first, ending at `value`. */
+export type PriceQuote = { asset: string; value: number; previous: number | null; history: number[] }
+/** `asOf`: when the crypto rates were fetched; `fixedOn`: the date of the ECB fixing. Null when no such asset. */
+export type PriceData = { quote: string; prices: PriceQuote[]; asOf: string | null; fixedOn: string | null }
 export type WeatherData = {
   current: { temp: number; symbol: string | null } | null
   days: { date: string; min: number; max: number; symbol: string | null }[]

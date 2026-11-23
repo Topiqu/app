@@ -178,10 +178,16 @@
     },
     "price": {
       "label": "Cours et prix",
-      "source": "Taux : BCE, crypto : Coinbase · mis à jour",
       "assets": "Que montrer",
       "assetsHint": "6 éléments au plus",
-      "quote": "Prix en"
+      "quote": "Prix en",
+      "ecb": "Taux : BCE",
+      "ecbOn": "Taux : BCE, {date}",
+      "coinbase": "Crypto : Coinbase",
+      "coinbaseAt": "Crypto : Coinbase, {time}",
+      "change24h": "sur 24 heures",
+      "changeFixing": "depuis le taux BCE précédent",
+      "trend": "Sur 30 jours, de {from} à {to}"
     },
     "weather": {
       "source": "Données météo : MET Norway",
