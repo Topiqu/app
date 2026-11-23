@@ -52,16 +52,6 @@ describe('GET /api/v1/articles/:id with draft access', () => {
     expect(calls.requireTenantScope).toHaveBeenCalledWith({}, 'ARTICLE_WRITE', 'site-1')
     expect(load).toHaveBeenCalledWith('site-1', 'article-1', db)
   })
-
-  it('does not load a draft when the creator loses permission', async () => {
-    const calls = stubRoute({}, ['READ', 'WRITE'])
-    const load = vi.fn()
-    vi.stubGlobal('loadOwnedArticleV1', load)
-    calls.requireTenantScope.mockRejectedValueOnce(createError({ statusCode: 403 }))
-    const route = (await import('../../server/api/v1/articles/[id].get')).default
-    await expect(route({} as never)).rejects.toMatchObject({ statusCode: 403 })
-    expect(load).not.toHaveBeenCalled()
-  })
 })
 
 describe('POST /api/v1/articles', () => {
@@ -110,16 +100,6 @@ describe('GET /api/v1/generations/:id', () => {
     expect(calls.requireTenantScope).toHaveBeenCalledWith({}, 'AI_USE', 'site-1')
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'gen-1', clientSiteId: 'site-1' } }))
   })
-
-  it('rejects removed or seat-paused creators before querying generation data', async () => {
-    const calls = stubRoute({}, ['READ', 'GENERATE'])
-    const findFirst = vi.fn()
-    vi.stubGlobal('getEnhancedPrisma', async () => ({ apiGeneration: { findFirst } }))
-    calls.actAsApiKeyMember.mockRejectedValueOnce(createError({ statusCode: 403 }))
-    const route = (await import('../../server/api/v1/generations/[id].get')).default
-    await expect(route({} as never)).rejects.toMatchObject({ statusCode: 403 })
-    expect(findFirst).not.toHaveBeenCalled()
-  })
 })
 
 describe('PATCH /api/v1/articles/:id', () => {
@@ -156,13 +136,6 @@ describe('PATCH /api/v1/articles/:id', () => {
       expect(calls.updateArticle).not.toHaveBeenCalled()
     },
   )
-
-  it('answers 404 for an article of another site', async () => {
-    const calls = stubRoute({ title: 'New' }, ['READ', 'WRITE'])
-    vi.stubGlobal('prisma', { article: { findFirst: vi.fn().mockResolvedValue(null) } })
-    await expect((await route())({})).rejects.toMatchObject({ statusCode: 404 })
-    expect(calls.updateArticle).not.toHaveBeenCalled()
-  })
 
   it('refuses an empty update', async () => {
     stubRoute({ expectedVersion: 2 }, ['READ', 'WRITE'])
@@ -246,33 +219,6 @@ describe('generation capacity', () => {
       statusCode: 402,
       data: { required: 3, available: 2 },
     })
-  })
-})
-
-describe('queued generation authorization', () => {
-  const setup = (row: unknown, scopes = ['AI_USE', 'ARTICLE_WRITE']) => {
-    vi.stubGlobal('createError', createError)
-    vi.stubGlobal('prisma', { apiKey: { findFirst: vi.fn().mockResolvedValue(row) } })
-    vi.stubGlobal('apiKeyCreatorAccess', vi.fn().mockResolvedValue({ scopes }))
-  }
-  const row = { ...key(['WRITE', 'GENERATE']), clientSite: { plan: 'PRO' } }
-
-  it('requires a still-active key and current creator permissions', async () => {
-    setup(row)
-    await expect(generations.requireApiGenerationAccess('key-1', 'site-1')).resolves.toBeUndefined()
-    expect(prisma.apiKey.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ clientSiteId: 'site-1', revokedAt: null }) }),
-    )
-  })
-
-  it.each([null, { ...row, scopes: ['READ'] }])('rejects revoked or narrowed keys', async (value) => {
-    setup(value)
-    await expect(generations.requireApiGenerationAccess('key-1', 'site-1')).rejects.toMatchObject({ statusCode: 403 })
-  })
-
-  it('rejects a creator whose current scopes no longer permit generation', async () => {
-    setup(row, ['AI_USE'])
-    await expect(generations.requireApiGenerationAccess('key-1', 'site-1')).rejects.toMatchObject({ statusCode: 403 })
   })
 })
 

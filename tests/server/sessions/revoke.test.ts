@@ -50,25 +50,9 @@ describe('DELETE /api/sessions/others', () => {
     })
   })
 
-  it('rejects unauthenticated requests before any session access', async () => {
-    authenticate.mockRejectedValue(createError({ statusCode: 401 }))
-    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 401 })
-    expect(remove).not.toHaveBeenCalled()
-    expect(enhanced).not.toHaveBeenCalled()
-  })
-
   it('fails closed when the current session ID is missing', async () => {
     authenticate.mockResolvedValue({ ...actor, sessionId: undefined })
     await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 401 })
-    expect(remove).not.toHaveBeenCalled()
-  })
-
-  it('rejects cross-origin requests before reading or deleting sessions', async () => {
-    originCheck.mockImplementation(() => {
-      throw createError({ statusCode: 403 })
-    })
-    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 403 })
-    expect(enhanced).not.toHaveBeenCalled()
     expect(remove).not.toHaveBeenCalled()
   })
 
@@ -105,12 +89,6 @@ describe('DELETE /api/sessions/:sessionId', () => {
     expect(remove).toHaveBeenCalledWith({ where: { userId: actor.id, id: 'other-session' } })
     expect(originCheck).toHaveBeenCalledOnce()
     expect(rateLimit).toHaveBeenCalledWith('session-revoke:account-1', 20, 60)
-  })
-
-  it('returns not found for a missing or foreign session', async () => {
-    remove.mockResolvedValue({ count: 0 })
-    await expect((await handler())({} as never)).rejects.toMatchObject({ statusCode: 404 })
-    expect(audit).not.toHaveBeenCalled()
   })
 
   it('reports audit failures after an individual revocation', async () => {

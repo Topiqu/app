@@ -76,20 +76,6 @@ describe('PDF export resource bounds', () => {
     expect(findMany).not.toHaveBeenCalled()
   })
 
-  it('deduplicates the selection while retaining tenant and author restrictions', async () => {
-    const { run, findMany } = await setup(['article-1', 'article-1'])
-    await expect(run()).rejects.toMatchObject({ statusCode: 404 })
-    expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          id: { in: ['article-1'] },
-          clientSiteId: 'tenant',
-          OR: [{ userId: 'author' }, { user: { role: 'ai' } }],
-        },
-      }),
-    )
-  })
-
   it('rate limits authenticated export work before loading content', async () => {
     const { run, findMany } = await setup()
     vi.mocked(consumeRateLimit).mockResolvedValue(false)

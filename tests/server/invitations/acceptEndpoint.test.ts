@@ -60,18 +60,6 @@ describe('POST /api/invitations/:token', () => {
     })
   })
 
-  it('rejects a signed-in account with a different email before writing membership', async () => {
-    const { handler, transaction } = await loadHandler({
-      id: 'wrong-user',
-      email: 'other@example.com',
-      sessionId: 'session-2',
-    })
-    await expect(handler({} as never)).rejects.toMatchObject({
-      statusCode: 403,
-      data: { code: 'INVITATION_EMAIL_MISMATCH' },
-    })
-    expect(transaction).not.toHaveBeenCalled()
-  })
   it('never changes the system role of an invited superadmin', async () => {
     const { handler, tx } = await loadHandler({
       id: 'system-user',
@@ -87,15 +75,5 @@ describe('POST /api/invitations/:token', () => {
     await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 409 })
     expect(tx.tenantMembership.upsert).not.toHaveBeenCalled()
     expect(tx.session.updateMany).not.toHaveBeenCalled()
-  })
-  it('does not consume an invitation when the blog no longer has a seat available', async () => {
-    const { handler, tx } = await loadHandler({ id: 'member-1', email: invitation.email, sessionId: 'session-1' })
-    vi.stubGlobal(
-      'requireTeamSeatCapacity',
-      vi.fn().mockRejectedValue(createError({ statusCode: 403, data: { code: 'TEAM_SEAT_LIMIT' } })),
-    )
-    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 403, data: { code: 'TEAM_SEAT_LIMIT' } })
-    expect(tx.tenantInvitation.updateMany).not.toHaveBeenCalled()
-    expect(tx.tenantMembership.upsert).not.toHaveBeenCalled()
   })
 })

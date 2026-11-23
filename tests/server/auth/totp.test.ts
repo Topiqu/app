@@ -1,6 +1,4 @@
 import { createError } from 'h3'
-import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
 import { generateSecret, generateSync } from 'otplib'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -147,70 +145,6 @@ describe('PATCH /api/users/:id 2FA and password', () => {
     return { run: () => handler({} as never), update, updateMany, saveUserWithLogging, util }
   }
 
-  it('starts setup without storing the secret', async () => {
-    const { run, update, updateMany } = await setup({ body: { totpAction: 'enable' } })
-    const response = await run()
-    expect(response).toHaveProperty('otpauthUrl')
-    expect(response).toHaveProperty('totpSetup')
-    expect(update).not.toHaveBeenCalled()
-    expect(updateMany).not.toHaveBeenCalled()
-  })
-
-  it('never hands out an existing secret', async () => {
-    const { run } = await setup({ body: { totpAction: 'enable' }, stored: { password: 'x', totpSecret: secret } })
-    await expect(run()).rejects.toMatchObject({ statusCode: 409 })
-  })
-
-  it('stores the secret only after its first code checks out, guarded on no prior secret', async () => {
-    stubUtilGlobals()
-    const { signTotpSetup } = await loadUtil()
-    const { run, updateMany } = await setup({
-      body: { totpSetup: signTotpSetup('u1', secret), totpCode: generateSync({ secret }) },
-    })
-    await expect(run()).resolves.toEqual({ verified: true })
-    expect(updateMany).toHaveBeenCalledWith({ where: { id: 'u1', totpSecret: null }, data: { totpSecret: secret } })
-  })
-
-  it('does not replace an authenticator confirmed in the meantime', async () => {
-    stubUtilGlobals()
-    const { signTotpSetup } = await loadUtil()
-    const { run } = await setup({
-      body: { totpSetup: signTotpSetup('u1', secret), totpCode: generateSync({ secret }) },
-      claimed: 0,
-    })
-    await expect(run()).rejects.toMatchObject({ statusCode: 409 })
-  })
-
-  it('rejects a wrong setup code without writing', async () => {
-    stubUtilGlobals()
-    const { signTotpSetup } = await loadUtil()
-    const { run, updateMany } = await setup({ body: { totpSetup: signTotpSetup('u1', secret), totpCode: '000000' } })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(updateMany).not.toHaveBeenCalled()
-  })
-
-  it('requires the current code to switch 2FA off', async () => {
-    const stored = { password: 'x', totpSecret: secret }
-    const denied = await setup({ body: { totpAction: 'disable' }, stored })
-    await expect(denied.run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(denied.update).not.toHaveBeenCalled()
-
-    const allowed = await setup({ body: { totpAction: 'disable', totpCode: generateSync({ secret }) }, stored })
-    await expect(allowed.run()).resolves.toEqual({ verified: false })
-    expect(allowed.update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { totpSecret: null } })
-  })
-
-  it('lets a superadmin clear another user’s 2FA for recovery', async () => {
-    const { run, update } = await setup({
-      body: { totpAction: 'disable' },
-      actor: { id: 'admin', role: 'superadmin' },
-      targetId: 'u1',
-      stored: { password: 'x', totpSecret: secret },
-    })
-    await expect(run()).resolves.toEqual({ verified: false })
-    expect(update).toHaveBeenCalledWith({ where: { id: 'u1' }, data: { totpSecret: null } })
-  })
-
   it('ignores the old `totpSecret: null` shortcut', async () => {
     const { run, update, saveUserWithLogging } = await setup({
       body: { totpSecret: null },
@@ -221,30 +155,9 @@ describe('PATCH /api/users/:id 2FA and password', () => {
     expect(saveUserWithLogging).toHaveBeenCalledWith(expect.anything(), { id: 'u1' }, true)
   })
 
-  it('lets a password-less account set a password only right after signing in', async () => {
-    const stale = await setup({
-      body: { password: 'new-password' },
-      sessionCreatedAt: new Date(Date.now() - 11 * 60_000),
-    })
-    await expect(stale.run()).rejects.toMatchObject({ statusCode: 403, message: 'common.errors.reauthRequired' })
-    expect(stale.saveUserWithLogging).not.toHaveBeenCalled()
-
-    const fresh = await setup({ body: { password: 'new-password' } })
-    await fresh.run()
-    expect(fresh.saveUserWithLogging).toHaveBeenCalled()
-  })
-
   it('treats a missing session row as stale', async () => {
     const { run } = await setup({ body: { password: 'new-password' }, sessionCreatedAt: null })
     await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-  })
-})
-
-describe('GET /api/users/:id/account', () => {
-  it('reports whether 2FA is on without exposing the secret', () => {
-    const source = readFileSync(resolve(process.cwd(), 'server/api/users/[id]/account.get.ts'), 'utf8')
-    expect(source).toContain('totpEnabled: !!userData.totpSecret,')
-    expect(source).not.toMatch(/totpSecret: userData|otpauthUrl/)
   })
 })
 

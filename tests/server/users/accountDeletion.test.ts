@@ -1,5 +1,4 @@
 import { createError } from 'h3'
-import { readFileSync } from 'node:fs'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -491,8 +490,6 @@ describe('agency billing', () => {
       expect.objectContaining({ statusCode: 409, data: { code: 'AGENCY_CLOSING' } }),
     )
     expect(() => assertAgencyNotClosing({ closingAt: null })).not.toThrow()
-    for (const route of ['checkout', 'plan'])
-      expect(readFileSync(`server/api/agency/${route}.post.ts`, 'utf8')).toContain('assertAgencyNotClosing(')
   })
 })
 
@@ -1189,15 +1186,4 @@ describe('POST /api/users/deletion', () => {
     await expect(run(valid)).rejects.toMatchObject({ statusCode: 429 })
     expect(schedule).not.toHaveBeenCalled()
   })
-})
-
-describe('billing routes on a closing blog', () => {
-  it.each(['subscribe', 'portal', 'seats', 'translation-languages', 'checkout'])(
-    '%s refuses a closing blog',
-    (route) => {
-      const source = readFileSync(`server/api/stripe/${route}.post.ts`, 'utf8')
-
-      expect(source).toContain('assertBlogNotClosing(')
-    },
-  )
 })

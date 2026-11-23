@@ -102,4 +102,103 @@ describe('manual generation preflight audit', () => {
   })
 })
 
+describe('manual generation stream billing', () => {
+  type Part = { type: 'partial'; output: Record<string, unknown> } | { type: 'error'; error: Error }
+
+  /** `parts` is what the writer streams; `stop` makes it hang until the author presses Stop. */
+  const stream = async ({ parts = [] as Part[], stop = false, researchSources = [] as string[] } = {}) => {
+    const { settle, log } = await setup('session')
+    const article = { title: 'Written', perex: 'Intro', content: '<p>Body</p>', sources: [] }
+    const finish = vi.fn()
+    settle.mockResolvedValue({ available: 4 })
+    vi.stubGlobal('createGenerationSession', async () => ({ id: 'session-1' }))
+    vi.stubGlobal('checkpointGeneration', vi.fn())
+    vi.stubGlobal('finishGenerationSession', finish)
+    vi.stubGlobal('recordAiUsage', vi.fn())
+    vi.stubGlobal('calculateArticleMetrics', () => ({ totalWords: 1, savedAmount: 0, savedTimeMinutes: 0 }))
+    vi.stubGlobal(
+      'hasUsefulGenerationSnapshot',
+      (await import('../../../server/utils/articleGenerationRecovery')).hasUsefulGenerationSnapshot,
+    )
+    vi.stubGlobal('prisma', {
+      clientSite: { findUnique: async () => ({ plan: 'PRO', articleQuality: 'STANDARD' }) },
+      articleGenerationSession: { findUnique: async () => ({ failureReason: stop ? 'USER_STOP_REQUESTED' : null }) },
+    })
+    let writerSignal!: AbortSignal
+    vi.stubGlobal('streamArticle', async (_tenant: string, _prompt: string, options: { writerSignal: AbortSignal }) => {
+      writerSignal = options.writerSignal
+      return {
+        result: { output: Promise.resolve(article), usage: Promise.resolve({ totalTokens: 900 }) },
+        finalize: async (object: unknown) => ({ ...(object as object), articleImageUrl: '', articleImageCredit: null }),
+        review: async (draft: unknown) => draft,
+        researchTokens: 0,
+        research: { status: 'skipped' },
+        researchSources,
+        knowledge: null,
+        editorialReview: null,
+        editorialTokens: 0,
+        linkTokens: 0,
+        completionTokens: 0,
+      }
+    })
+    vi.stubGlobal('articleWriterStream', async function* () {
+      for (const part of parts) yield part
+      if (stop)
+        await new Promise((_, reject) =>
+          writerSignal.addEventListener('abort', () => reject(new Error('aborted')), { once: true }),
+        )
+    })
+    let work: Promise<unknown> = Promise.resolve()
+    const handler = (await import('../../../server/api/articles/generate/index.post')).default
+    const response = (await handler({
+      waitUntil: (promise: Promise<unknown>) => (work = promise),
+    } as never)) as Response
+    const events = (await response.text())
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+      .filter((entry) => entry.type !== 'heartbeat')
+    await work
+    return { events, settle, finish, log }
+  }
+
+  it('charges the reserved article once the run completes', async () => {
+    const { events, settle } = await stream()
+    expect(settle).toHaveBeenCalledTimes(1)
+    expect(settle).toHaveBeenCalledWith(expect.objectContaining({ id: 'operation-1' }), true, expect.anything())
+    expect(events.find((entry) => entry.type === 'billing')).toEqual({
+      type: 'billing',
+      articlesCharged: 1,
+      articlesRemaining: 4,
+    })
+    expect(events.some((entry) => entry.type === 'error')).toBe(false)
+  })
+
+  it('returns the credit on a provider failure and never shows the provider’s message', async () => {
+    const { events, settle, finish } = await stream({
+      parts: [{ type: 'error', error: new Error('Provider 500: org-1234 quota for sk-live-key exceeded') }],
+    })
+    expect(settle.mock.calls.map(([, charge]) => charge)).toEqual([false])
+    expect(finish).toHaveBeenCalledWith(expect.objectContaining({ status: 'FAILED', charged: false }))
+    expect(events.find((entry) => entry.type === 'error')).toMatchObject({
+      message: 'articles.editor.aiContentFailed',
+      creditReturned: true,
+    })
+    expect(JSON.stringify(events)).not.toContain('sk-live-key')
+  })
+
+  it('charges a stopped run only when the author can restore what it wrote', async () => {
+    const written = await stream({ stop: true, parts: [{ type: 'partial', output: { content: '<p>Half</p>' } }] })
+    expect(written.settle).toHaveBeenCalledWith(
+      expect.anything(),
+      true,
+      expect.objectContaining({ interrupted: true, recoverable: true }),
+    )
+
+    const empty = await stream({ stop: true, parts: [{ type: 'partial', output: { content: '<p></p>' } }] })
+    expect(empty.settle.mock.calls.map(([, charge]) => charge)).toEqual([false])
+    expect(empty.finish).toHaveBeenCalledWith(expect.objectContaining({ status: 'INTERRUPTED', charged: false }))
+  }, 15_000)
+})
+
 beforeEach(stubImports)

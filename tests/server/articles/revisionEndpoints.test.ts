@@ -57,13 +57,6 @@ describe('article revision endpoints', () => {
   const runDetail = async () =>
     (await import('../../../server/api/articles/[id]/revisions/[revisionId].get')).default({} as never)
 
-  it.each(['list', 'detail'])('requires article write/ownership access before serving %s', async (kind) => {
-    access.mockRejectedValue(createError({ statusCode: 403 }))
-    await expect(kind === 'list' ? runList() : runDetail()).rejects.toMatchObject({ statusCode: 403 })
-    expect(list).not.toHaveBeenCalled()
-    expect(find).not.toHaveBeenCalled()
-  })
-
   it('requests only bounded revision summaries for the authorized article', async () => {
     const result = await runList()
     expect(access).toHaveBeenCalledWith({}, 'article-a')
@@ -76,15 +69,6 @@ describe('article revision endpoints', () => {
     })
     expect(result[0]).not.toHaveProperty('snapshot')
     expect(result[0]).not.toHaveProperty('actorId')
-  })
-
-  it('binds detail lookup to both IDs and returns 404 for an unrelated revision', async () => {
-    find.mockResolvedValue(null)
-    await expect(runDetail()).rejects.toMatchObject({ statusCode: 404 })
-    expect(find).toHaveBeenCalledWith({
-      where: { id: 'revision-a', articleId: 'article-a' },
-      select: { snapshot: true },
-    })
   })
 
   it('returns only restorable fields and sanitizes stored HTML again before preview', async () => {

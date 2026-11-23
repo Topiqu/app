@@ -1,4 +1,3 @@
-import { createError } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 afterEach(() => {
@@ -28,13 +27,6 @@ const setup = async () => {
 }
 
 describe('series article picker endpoint', () => {
-  it('requires write access before querying articles', async () => {
-    const state = await setup()
-    state.scope.mockRejectedValue(createError({ statusCode: 403 }))
-    await expect(state.run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(state.db).not.toHaveBeenCalled()
-  })
-
   it('paginates title search with explicit selection, standalone, tenant and author restrictions', async () => {
     const state = await setup()
     const result = await state.run()
@@ -55,13 +47,5 @@ describe('series article picker endpoint', () => {
     expect(state.count).toHaveBeenCalledWith({ where })
     expect(result.total).toBe(22)
     expect(result.data.map(({ scheduled }) => scheduled)).toEqual([true, false])
-  })
-
-  it('retains tenant isolation when the member can edit other authors', async () => {
-    const state = await setup()
-    state.canEditOthers.mockReturnValue(true)
-    await state.run()
-    expect(state.findMany.mock.calls[0]![0].where).not.toHaveProperty('userId')
-    expect(state.findMany.mock.calls[0]![0].where.clientSiteId).toBe('site')
   })
 })

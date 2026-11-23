@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { AGENCY_START_QUERY, agencyIntentFromQuery } from '../../app/utils/agencyIntent'
@@ -93,7 +92,5 @@ describe('agency intent from the landing', () => {
   it('opens the agency only for the sign-in that carried the intent', () => {
     expect(agencyIntentFromQuery(AGENCY_START_QUERY)).not.toBeNull()
     expect(agencyIntentFromQuery({})).toBeNull()
-    // The cookie of an earlier agency visit sent later blog sign-ups to the agency checkout.
-    expect(readFileSync('app/pages/start.vue', 'utf8')).not.toContain('useAgencyIntent')
   })
 })

@@ -167,6 +167,14 @@ describe.skipIf(!enabled)('translation claims and source conflicts on PostgreSQL
     expect(await f.current()).toMatchObject({ status: 'PUBLISHED', content: f.output.content })
   })
 
+  it('stores the translated answer, takeaways and FAQ with the body', async () => {
+    const f = await fixture()
+    const faq = [{ question: 'Pourquoi ?', answer: 'Parce que.' }]
+    f.generate.mockResolvedValueOnce({ ...f.output, answer: 'Réponse', keyTakeaways: ['Point'], faq } as never)
+    await f.run()
+    expect(await f.current()).toMatchObject({ status: 'PUBLISHED', answer: 'Réponse', keyTakeaways: ['Point'], faq })
+  })
+
   it('preserves a human save during remote translation', async () => {
     const f = await fixture()
     f.generate.mockImplementationOnce(async () => {

@@ -1,5 +1,3 @@
-import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -91,66 +89,5 @@ describe('shouldIssueVerificationCode', () => {
 
   it('never issues for an unknown email, so the endpoint cannot enumerate accounts', () => {
     expect(shouldIssueVerificationCode(null, NOW)).toBe(false)
-  })
-})
-
-describe('unverified accounts cannot sign in with a password', () => {
-  const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
-
-  it('rejects at the credentials sign-in boundary, after the password is proven', () => {
-    const code = source('server/utils/auth.ts')
-    const passwordCheck = code.indexOf('await argon.verify(user.password, parsed.data.password)')
-    const verifiedCheck = code.indexOf("failure === 'email_unverified'")
-
-    expect(passwordCheck).toBeGreaterThan(-1)
-    expect(verifiedCheck).toBeGreaterThan(passwordCheck)
-  })
-
-  it('selects emailVerified so the guard cannot read undefined', () => {
-    expect(source('server/utils/auth.ts')).toContain('emailVerified: true }')
-  })
-
-  it('rejects at the totp pre-flight with a machine-readable code', () => {
-    const code = source('server/api/users/totp.post.ts')
-
-    expect(code).toContain("failure !== 'email_unverified'")
-    expect(code).toContain("code: 'email_not_verified'")
-    expect(code).toMatch(/statusCode:\s*403/)
-  })
-
-  it('keeps the pre-flight and authorize() in sync on soft-deleted accounts', () => {
-    expect(source('server/api/users/totp.post.ts')).toContain("mode: 'insensitive' }, deletedAt: null")
-  })
-})
-
-describe('the resend endpoint is safe to expose unauthenticated', () => {
-  const source = readFileSync(resolve(process.cwd(), 'server/api/auth/resend-verification.post.ts'), 'utf8')
-
-  it('never resolves a session, so a locked-out user can reach it', () => {
-    expect(source).not.toContain('getSessionUser')
-    expect(source).not.toContain('requireUser')
-  })
-
-  it('returns the same success shape whatever the outcome', () => {
-    expect(source.match(/return \{ success: true/g)).toHaveLength(1)
-    expect(source).not.toMatch(/statusCode:\s*40[134]/)
-  })
-
-  it('uses the same budgeted, atomic issuer as registration and the authenticated send path', () => {
-    for (const path of [
-      'server/api/auth/resend-verification.post.ts',
-      'server/api/auth/register.post.ts',
-      'server/api/users/send-verification.post.ts',
-    ]) {
-      const route = readFileSync(resolve(process.cwd(), path), 'utf8')
-      expect(route).toContain('allowEmailVerificationRequest(')
-      expect(route).toContain('issueEmailVerification(')
-    }
-  })
-
-  it('excludes soft-deleted accounts', () => {
-    expect(readFileSync(resolve(process.cwd(), 'server/utils/emailVerification.ts'), 'utf8')).toContain(
-      'deletedAt: null',
-    )
   })
 })

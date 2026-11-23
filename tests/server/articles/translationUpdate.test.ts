@@ -87,13 +87,6 @@ afterEach(() => vi.unstubAllGlobals())
 describe('translation optimistic updates', () => {
   const run = async () => (await import('../../../server/api/translations/[id]/index.patch')).default({} as never)
 
-  it('requires publication scope to edit content that is already public', async () => {
-    existingStatus = 'PUBLISHED'
-    scope.mockRejectedValue(createError({ statusCode: 403 }))
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(update).not.toHaveBeenCalled()
-  })
-
   it('requires the observed timestamp before any mutation or media effect', async () => {
     delete payload.expectedUpdatedAt
     await expect(run()).rejects.toMatchObject({ statusCode: 428, data: { code: 'ARTICLE_VERSION_REQUIRED' } })
@@ -109,15 +102,6 @@ describe('translation optimistic updates', () => {
     expect(current).not.toHaveBeenCalled()
     expect(media).not.toHaveBeenCalled()
     expect(audit).not.toHaveBeenCalled()
-  })
-
-  it('enforces publication scope before a READY translation can become public', async () => {
-    payload.status = 'PUBLISHED'
-    scope.mockRejectedValue(createError({ statusCode: 403 }))
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(scope).toHaveBeenCalledWith({}, 'ARTICLE_PUBLISH')
-    expect(update).not.toHaveBeenCalled()
-    expect(media).not.toHaveBeenCalled()
   })
 
   it('uses a tenant-constrained timestamp compare and returns the new observed timestamp', async () => {

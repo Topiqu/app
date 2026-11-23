@@ -57,13 +57,6 @@ it('requires an observed version before deleting', async () => {
   expect(remove).not.toHaveBeenCalled()
 })
 
-it('requires publication scope before removing live content', async () => {
-  const { run, remove, scope } = await setup({ published: true, denied: true })
-  await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-  expect(scope).toHaveBeenCalledWith({}, 'ARTICLE_PUBLISH')
-  expect(remove).not.toHaveBeenCalled()
-})
-
 it('preserves an intervening edit instead of deleting it', async () => {
   const { run } = await setup({ lostRace: true })
   await expect(run()).rejects.toMatchObject({ statusCode: 409, data: { code: 'ARTICLE_EDIT_CONFLICT' } })

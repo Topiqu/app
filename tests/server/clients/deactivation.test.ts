@@ -85,35 +85,6 @@ const setup = async (
 }
 
 describe('owner-authorized blog deactivation', () => {
-  it('rejects an anonymous request before reading or writing tenant data', async () => {
-    const { run, lookup, transaction } = await setup({ anonymous: true })
-    await expect(run()).rejects.toMatchObject({ statusCode: 401 })
-    expect(lookup).not.toHaveBeenCalled()
-    expect(transaction).not.toHaveBeenCalled()
-  })
-
-  it('rejects a regular member without changing the blog or its sessions', async () => {
-    const { run, lookup, transaction } = await setup({ member: true })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(lookup).not.toHaveBeenCalled()
-    expect(transaction).not.toHaveBeenCalled()
-  })
-
-  it('rejects a foreign tenant through the membership guard before accessing its data', async () => {
-    const { run, event, membership, lookup, transaction } = await setup({ foreign: true })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(membership).toHaveBeenCalledWith(event, 'other-site')
-    expect(lookup).not.toHaveBeenCalled()
-    expect(transaction).not.toHaveBeenCalled()
-  })
-
-  it('does not let an owner escalate deactivation into permanent deletion', async () => {
-    const { run, lookup, transaction } = await setup({ hard: true })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(lookup).not.toHaveBeenCalled()
-    expect(transaction).not.toHaveBeenCalled()
-  })
-
   it('requires the exact blog confirmation before writing anything', async () => {
     const { run, transaction, invalidation, audit } = await setup({ confirmation: 'wrong-blog' })
     await expect(run()).rejects.toMatchObject({ statusCode: 400 })

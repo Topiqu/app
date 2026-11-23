@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { expiredTrialWhere } from '../../../server/utils/trialDowngrade'
@@ -49,32 +48,6 @@ const matchesWhere = (candidate: Row, now: Date) => {
 describe('expiredTrialWhere', () => {
   it('starts a trial with five complete AI articles', () => {
     expect(TRIAL_ARTICLE_CREDITS).toBe(5)
-  })
-
-  it('backfills trial provenance only from an issued trial credit grant', () => {
-    const migration = readFileSync('prisma/migrations/20260913150000_explicit_trial_lifecycle/migration.sql', 'utf8')
-
-    expect(migration).toContain('WHERE "source" = \'TRIAL\'')
-    expect(migration).toContain('"trialEndsAt" = trial."endsAt"')
-    expect(migration).not.toMatch(/WHERE[\s\S]*"plan"\s*=\s*'PREMIUM'/)
-  })
-
-  it('derives the modal state on the server and keeps raw lifecycle fields off the client', () => {
-    const status = readFileSync('server/api/clients/status.get.ts', 'utf8')
-    const dashboard = readFileSync('app/pages/admin/index.vue', 'utf8')
-
-    expect(status).toContain('const state = trialState(clientSite)')
-    expect(status).toContain("const daysLeft = state === 'ACTIVE' ? trialDaysLeft(clientSite) : 0")
-    expect(dashboard).toContain("status.value?.trial.state === 'EXPIRED'")
-    expect(dashboard).not.toContain('trialExpired(')
-  })
-
-  it('changes entitlement without resetting wallet credit', () => {
-    const source = readFileSync('server/utils/trialDowngrade.ts', 'utf8')
-
-    expect(source).not.toContain('tokenLimit')
-    expect(source).not.toContain('tokenRemaining')
-    expect(source).toContain("data: { plan: 'BASIC' }")
   })
 
   it('uses the stored immutable deadline', () => {

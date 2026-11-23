@@ -1,6 +1,6 @@
-import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import {
   CONSENT_VERSION,
@@ -13,6 +13,11 @@ import {
 } from '../../shared/utils/consent'
 
 const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
+const appFiles = (directory: string): string[] =>
+  readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name)
+    return entry.isDirectory() ? appFiles(path) : /\.(ts|vue)$/.test(entry.name) ? [path] : []
+  })
 
 describe('tenant consent capabilities', () => {
   it('offers first-party view statistics on every tenant publication', () => {
@@ -122,70 +127,14 @@ describe('consent settings launcher', () => {
 describe('consent integration contracts', () => {
   it('keeps external measurement manual', () => {
     const config = source('nuxt.config.ts')
-    const clientSite = source('app/composables/useClientSite.ts')
 
     expect(config).toContain("initMode: 'manual'")
     expect(config).toContain("cookie_domain: 'none'")
-    expect(clientSite).not.toContain('useGtag')
-    expect(clientSite).not.toContain('gtag.initialize')
+    expect(appFiles('app').filter((path) => source(path).includes('useGtag('))).toEqual([
+      join('app', 'composables', 'useGoogleAnalyticsConsent.ts'),
+    ])
     const sentry = source('sentry.client.config.ts')
     expect(sentry).not.toContain('replayIntegration')
     expect(sentry).not.toContain('tracesSampleRate')
-  })
-
-  it('mounts one global consent manager and gates analytics and advertising', () => {
-    expect(source('app/app.vue')).toMatch(
-      /<ConsentManager\b[^>]*:site="liveClientSite"[^>]*:enabled="isPublicationSurface"/,
-    )
-    expect(source('app/composables/useArticleTracking.ts')).toContain('useAnalyticsConsent()')
-    expect(source('app/app.vue')).not.toContain('marketingGranted')
-    expect(source('app/composables/useGam.ts')).not.toContain('EnabledForPlan(client.plan)')
-    const footer = source('app/components/Footer.vue')
-    expect(footer).not.toContain('v-if="hasOptionalServices"')
-    expect(source('app/app.vue')).toContain('<LazyClientVersion v-if="consentLauncher === \'client-version\'" />')
-    expect(source('app/app.vue')).toContain(
-      '<ConsentSettingsButton v-else-if="consentLauncher === \'cookie-button\'" />',
-    )
-    expect(source('app/components/ConsentSettingsButton.vue')).toContain(
-      'bottom-action-bar fixed right-6 bottom-4 z-overlay',
-    )
-    const clientVersion = source('app/components/Client/Version.vue')
-    expect(clientVersion).toContain('openConsentSettings')
-    expect(clientVersion).toContain('consentSettingsOpen.value = true')
-    expect(clientVersion).toContain('show.value = false')
-    expect(clientVersion).toContain('data-client-version-bar')
-    // The cog sits inside the bottom bar, after the version trigger — not loose in the slideover.
-    expect(clientVersion.indexOf('data-consent-settings')).toBeGreaterThan(
-      clientVersion.indexOf('data-client-version-bar'),
-    )
-    expect(source('app/assets/styles/main.css')).toContain('body:has(.bottom-action-bar) .back-to-top')
-    expect(source('app/components/ConsentManager.vue')).toContain('window.location.reload()')
-    expect(source('app/composables/useGoogleAnalyticsConsent.ts')).toContain(
-      "const adConsent = marketing ? 'granted' : 'denied'",
-    )
-    expect(source('i18n/locales/cs/common.json')).not.toContain('Počítá zobrazení článků')
-  })
-
-  it('gives the consent banner a role its element is allowed to carry', () => {
-    const banner = source('app/components/ConsentManager.vue').split('</template>')[0]!
-
-    // `aside` implies `complementary`, which does not allow `dialog` — the banner then lands in
-    // the accessibility tree as a malformed node, and agents navigate by that tree.
-    expect(banner).not.toContain('<aside')
-    expect(banner).toContain('role="dialog"')
-    expect(banner).toContain('aria-labelledby="consent-title"')
-  })
-
-  it('renders one consent-gated tenant GAM sidebar placement', () => {
-    const article = source('app/pages/clanky/[slug].vue')
-
-    expect(article.match(/<AdSlot/g)).toHaveLength(1)
-    expect(article).toContain('<template v-if="showAds" #sidebar>')
-    expect(article).toContain('adUnitPath="/article/sidebar"')
-    expect(article).toContain('{ viewport: [0, 0], sizes: [] }')
-    expect(article).toContain('marketingGranted.value && tenantGamEnabled(clientSite)')
-    // The slot mounts only once the separate rail is visible and has width.
-    expect(article).toMatch(/<ClientOnly>\s*<AdSlot\s+v-if="isAdDesktop"/)
-    expect(source('app/components/AdSlot.vue')).toContain('if (!defined)')
   })
 })

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getUpgradeTarget, getUpgradeTargets, manualBillingPlan, planName } from '~~/shared/utils/plans'
 
@@ -25,10 +24,6 @@ describe('plan upgrade ladder', () => {
     expect(manualBillingPlan('PREMIUM')).toBe('PERMANENT')
     expect(manualBillingPlan('BASIC')).toBeUndefined()
     expect(manualBillingPlan('CUSTOM')).toBeUndefined()
-
-    const create = readFileSync('server/api/clients/index.post.ts', 'utf8')
-    expect(create).toContain('billingPlan: manualBillingPlan(body.plan)')
-    expect(create).toContain('await syncPlanFeatures(tx, clientSite.id)')
   })
 
   it('names plans as the pricing page does', () => {

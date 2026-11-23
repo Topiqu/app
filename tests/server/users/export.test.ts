@@ -85,15 +85,6 @@ describe('userExportChunks', () => {
     for (const { model, args } of calls) expect(args.select, model).toBeDefined()
   })
 
-  it('binds every query to the signed-in user or a blog they own', async () => {
-    const { db, calls } = fakeDb()
-    await collect(userExportChunks(db, account))
-
-    for (const { model, args } of calls) expect(JSON.stringify(args.where), model).toContain(USER_ID)
-    const sharedWithOwnedBlogs = calls.filter(({ args }) => JSON.stringify(args.where).includes(OWNED_SITE))
-    expect(sharedWithOwnedBlogs.map(({ model }) => model).sort()).toEqual(['article', 'knowledgeSource', 'mediaAsset'])
-  })
-
   it("marks whether an owned blog's article was written by the user, without exposing the other author", async () => {
     const { db } = fakeDb((model) =>
       model === 'article'
@@ -198,13 +189,6 @@ describe('GET /api/users/export', () => {
     const handler = (await import('../../../server/api/users/export.get')).default as (event: never) => Promise<unknown>
     return { handler, findUnique, logAction, sendStream, setResponseHeaders }
   }
-
-  it('rejects an anonymous request', async () => {
-    const { handler, findUnique } = await setup({ user: null })
-
-    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 401 })
-    expect(findUnique).not.toHaveBeenCalled()
-  })
 
   it('rate-limits before reading any data', async () => {
     const { handler, findUnique } = await setup({ allowed: false })

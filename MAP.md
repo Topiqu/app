@@ -743,6 +743,10 @@ Now: **`ClientFeature` decides, everywhere.** The booleans are dropped (migratio
 
 - ESLint 9 (`@nuxt/eslint` + `eslint-plugin-perfectionist`), Prettier 3.
 - Testing: Vitest 4 with `@nuxt/test-utils`, jsdom, V8 coverage. Config in `vitest.config.ts` (jsdom env). Tests live in `tests/**`, co-located `*.test.ts` is also picked up. First suite: `tests/server/stripe/webhook.test.ts`.
+  - Access control and money are tested over PostgreSQL (`*.integration.test.ts`, skipped unless `TEST_DATABASE_URL` names a separate test database). `tests/helpers/routeHarness.ts` runs a real `server/api` handler on an h3 event with the real session, tenant guards, policy client and `appMutationPlugin`; only the session cookie lookup is replaced. Fixtures write raw rows. A mocked database cannot show that another tenant's row stays out of reach, so cross-tenant and scope tests do not use one; mocked handler tests cover logic only.
+  - `tests/server/tenantScopeMatrix.integration.test.ts` lists a route for every `TENANT_SCOPES` entry: without the scope it must answer 403 and leave the tenant's rows unchanged (an md5 fingerprint over every tenant table), and a route addressing a row by id must refuse another tenant's row and leave it unchanged.
+  - Source-grep tests only for config, locale files and codebase-wide scans (e.g. `tenantGuardWiring`), never for one component's markup.
+  - Browser tests (`tests/e2e`) run only in the CI `release-smoke` job against the compiled server; a spec that is not listed there is not run.
 - Typecheck via `vue-tsc` (`bun run typecheck`); kept out of `build` for fast deploys, run separately in CI.
 - Package manager: **bun** (`bun.lock`), pinned to one version in `package.json`, Docker and CI. `tests/unit/releaseToolchain.test.ts` prevents those declarations, the frozen install gate, the compiled E2E hook, or complete Prisma migration directories from drifting apart.
 - Scripts: `dev`, `build`, `typecheck`, `test`, `test:watch`, `test:coverage`, `lint(:fix)`, `prettier(:fix)`, `fmt`, `zenstack:generate`, `db:migrate:deploy`.

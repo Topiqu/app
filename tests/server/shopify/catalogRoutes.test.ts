@@ -101,9 +101,7 @@ describe('Shopify catalog routes', () => {
     )
   })
 
-  it('requires knowledge permissions and consent before writing a source', async () => {
-    vi.mocked(requireTenantScope).mockRejectedValueOnce(createError({ statusCode: 403 }))
-    await expect(ingest()).rejects.toMatchObject({ statusCode: 403 })
+  it('requires consent before writing a source', async () => {
     input.confirmed = false
     await expect(ingest()).rejects.toThrow()
     expect(upsert).not.toHaveBeenCalled()

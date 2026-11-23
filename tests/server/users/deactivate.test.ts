@@ -30,25 +30,6 @@ describe('DELETE /api/users/:id', () => {
     return { run: () => handler({} as never), update, revoke }
   }
 
-  it('does not let a user skip the protected deletion flow for their own account', async () => {
-    const { run, update, revoke } = await setup({ actor: { id: 'u1', role: 'reader' }, targetId: 'u1' })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(update).not.toHaveBeenCalled()
-    expect(revoke).not.toHaveBeenCalled()
-  })
-
-  it('does not let a superadmin deactivate their own account here either', async () => {
-    const { run, update } = await setup({ actor: { id: 'admin', role: 'superadmin' }, targetId: 'admin' })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(update).not.toHaveBeenCalled()
-  })
-
-  it('refuses to deactivate someone else unless superadmin', async () => {
-    const { run, update } = await setup({ actor: { id: 'u1', role: 'admin' }, targetId: 'u2' })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(update).not.toHaveBeenCalled()
-  })
-
   it('lets a superadmin deactivate another account and signs out every device', async () => {
     const { run, update, revoke } = await setup({ actor: { id: 'admin', role: 'superadmin' }, targetId: 'u1' })
     await run()

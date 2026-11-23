@@ -1,5 +1,3 @@
-import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import type { FactCheckClaim } from '../../shared/types/articleFactCheck'
@@ -19,22 +17,6 @@ const claim = (overrides: Partial<FactCheckClaim> = {}): FactCheckClaim => ({
 })
 
 describe('article fact-check helpers', () => {
-  it('uses the standard AI entitlement and usage logging', () => {
-    const endpoint = readFileSync(resolve(process.cwd(), 'server/api/articles/fact-check.post.ts'), 'utf8')
-    expect(endpoint).toContain("requireTenantScope(event, 'AI_USE'")
-    expect(endpoint).toContain('requireAiPlan(')
-    expect(endpoint).toContain(
-      "recordAiUsage(\n    user.clientSiteId,\n    usage.totalTokens ?? 0,\n    'ARTICLE_FACT_CHECK'",
-    )
-    expect(endpoint).toContain("'ARTICLE_FACT_CHECK'")
-  })
-
-  it('uses the primary language instead of the source-tab sentinel', () => {
-    const editor = readFileSync(resolve(process.cwd(), 'app/components/Article/Editor/Workspace.vue'), 'utf8')
-    expect(editor).toContain('isNew ? newArticleLanguage.value : tr.isSource ? primaryLanguage.value : tr.activeLang')
-    expect(editor).not.toContain('language: editorLanguageModel.value as Language')
-  })
-
   it('normalizes URLs for deterministic duplicate detection', () => {
     expect(normalizeFactCheckUrl('https://EXAMPLE.com:443/report#results')).toBe('https://example.com/report')
   })

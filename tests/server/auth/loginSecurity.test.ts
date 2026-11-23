@@ -1,5 +1,3 @@
-import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
 import { stubNitroImports } from '../../helpers/nitroImports'
@@ -82,33 +80,6 @@ describe('credential login decisions', () => {
       expect.objectContaining({ ipFingerprint: expect.any(String), reason: 'password_mismatch' }),
     )
     expect(JSON.stringify(log.warn.mock.calls)).not.toMatch(/203\.0\.113\.4|Synthetic Browser|client@example\.test/)
-  })
-})
-
-describe('credential login wiring', () => {
-  const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
-
-  it('limits and logs both the public preflight and direct authorize endpoint', () => {
-    for (const path of ['server/api/users/totp.post.ts', 'server/utils/auth.ts']) {
-      const code = source(path)
-      expect(code).toContain('checkLoginRateLimit')
-      expect(code).toContain('logLoginFailure')
-      expect(code).toContain("mode: 'insensitive'")
-    }
-  })
-
-  it('records success and lastLogin only at the server authentication boundary', () => {
-    const auth = source('server/utils/auth.ts')
-    const form = source('app/components/Auth/Form.vue')
-    expect(auth).toContain('data: { lastLogin: new Date() }')
-    expect(auth).toContain('logLoginSuccess')
-    expect(form).not.toContain('lastLogin: Date.now()')
-  })
-
-  it('does not continue after a failed sign-in', () => {
-    const form = source('app/components/Auth/Form.vue')
-    expect(form).toContain('throw createError({ statusCode: e?.statusCode || 401, message: $t(key) })')
-    expect(form.match(/signInWithCredentials\(/g)).toHaveLength(3)
   })
 })
 

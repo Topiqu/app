@@ -67,14 +67,3 @@ describe('landingClientIp', () => {
     expect(landingClientIp(event({ 'x-landing-client-ip': ip, 'x-landing-sig': sign('', ip) }))).toBeNull()
   })
 })
-
-describe('repeat inbox notice', () => {
-  it('reads the same action onboarding writes', async () => {
-    const { readFileSync } = await import('node:fs')
-    const checkout = readFileSync('server/api/onboarding/checkout.post.ts', 'utf8')
-    const status = readFileSync('server/api/clients/status.get.ts', 'utf8')
-    expect(checkout).toContain("action: 'TRIAL_REPEAT_INBOX'")
-    expect(status).toContain("action: 'TRIAL_REPEAT_INBOX'")
-    expect(readFileSync('app/components/Admin/UpgradeBanner.vue', 'utf8')).toContain('status?.trial.repeatInbox')
-  })
-})

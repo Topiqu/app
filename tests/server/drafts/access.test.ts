@@ -27,13 +27,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('LinkedIn workflow draft listing', () => {
-  it('rejects an anonymous request before reading any draft', async () => {
-    scope.mockRejectedValue(createError({ statusCode: 401 }))
-    const handler = (await import('../../../server/api/drafts/index.get')).default
-    await expect(handler({} as never)).rejects.toMatchObject({ statusCode: 401 })
-    expect(findMany).not.toHaveBeenCalled()
-  })
-
   it('requires integration access and an active tenant even for an elevated actor', async () => {
     scope.mockResolvedValue({ user: { ...user, role: 'superadmin' }, membership: {} })
     const handler = (await import('../../../server/api/drafts/index.get')).default

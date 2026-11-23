@@ -106,14 +106,6 @@ describe('POST /api/website-import', () => {
     expect(mocks.kick).toHaveBeenCalledWith('import-2')
   })
 
-  it('stops at the tenant guards before touching the database', async () => {
-    mocks.scope.mockRejectedValueOnce(createError({ statusCode: 403 }))
-    await expect(start()).rejects.toMatchObject({ statusCode: 403 })
-    mocks.aiPlan.mockRejectedValueOnce(createError({ statusCode: 403 }))
-    await expect(start()).rejects.toMatchObject({ statusCode: 403 })
-    expect(transaction).not.toHaveBeenCalled()
-  })
-
   it('requires the current processing confirmation', async () => {
     await expect(start({ url: 'firma.cz' })).rejects.toThrow()
     await expect(start({ url: 'firma.cz', consentVersion: WEBSITE_IMPORT_CONSENT_VERSION + 1 })).rejects.toThrow()
