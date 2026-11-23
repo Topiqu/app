@@ -491,6 +491,7 @@
         "fontFamily": "Schriftfamilie",
         "fontDefault": "Standard",
         "textColor": "Textfarbe",
+        "cellColor": "Zellenfarbe",
         "paragraph": "Absatz",
         "heading": "Überschrift {level}",
         "bulletList": "Aufzählung",

@@ -486,6 +486,7 @@
         "fontFamily": "Písmo",
         "fontDefault": "Výchozí",
         "textColor": "Barva textu",
+        "cellColor": "Barva buňky",
         "paragraph": "Odstavec",
         "heading": "Nadpis {level}",
         "bulletList": "Odrážkový seznam",

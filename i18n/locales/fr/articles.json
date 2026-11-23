@@ -486,6 +486,7 @@
         "fontFamily": "Famille de polices",
         "fontDefault": "Par défaut",
         "textColor": "Couleur du texte",
+        "cellColor": "Couleur de la cellule",
         "paragraph": "Paragraphe",
         "heading": "Titre {level}",
         "bulletList": "Liste à puces",
