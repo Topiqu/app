@@ -35,4 +35,27 @@ describe('stored article HTML metrics', () => {
     const content = `<div data-type="poll" data-poll-id="poll-1" data-question="Chcete český čaj?" data-options='[{"id":"yes","label":"Ano prosím"},{"id":"no","label":"Ne děkuji"}]'></div>`
     expect(calculateArticleMetrics(content, 40, 400).totalWords).toBe(7)
   })
+
+  it('includes the title, every question and its options of a quiz', () => {
+    const questions = JSON.stringify([
+      {
+        pollId: 'p1',
+        question: 'Kolik nohou?',
+        options: [
+          { id: 'a', label: 'Šest' },
+          { id: 'b', label: 'Osm', correct: true },
+        ],
+      },
+      {
+        pollId: 'p2',
+        question: 'Je to hmyz?',
+        options: [
+          { id: 'c', label: 'Ano' },
+          { id: 'd', label: 'Ne', correct: true },
+        ],
+      },
+    ])
+    const content = `<div data-type="quiz" data-quiz-id="z1" data-title="Pavouci" data-questions='${questions}'></div>`
+    expect(calculateArticleMetrics(content, 40, 400).totalWords).toBe(10)
+  })
 })

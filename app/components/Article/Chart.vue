@@ -1,7 +1,7 @@
 <template>
   <!-- Validated categorical slots (dataviz palette); dark steps are re-selected, not flipped. -->
   <figure
-    class="not-prose my-8 rounded-(--topiqu-surface-radius) border border-default bg-default p-4 text-sm shadow-sm [--chart-1:#2a78d6] [--chart-2:#eb6834] [--chart-3:#1baf7a] [--chart-4:#eda100] sm:p-6 dark:[--chart-1:#3987e5] dark:[--chart-2:#d95926] dark:[--chart-3:#199e70] dark:[--chart-4:#c98500]"
+    class="not-prose my-8 rounded-(--topiqu-surface-radius) border border-default bg-default p-4 text-sm [--chart-1:#2a78d6] [--chart-2:#eb6834] [--chart-3:#1baf7a] [--chart-4:#eda100] sm:p-6 dark:[--chart-1:#3987e5] dark:[--chart-2:#d95926] dark:[--chart-3:#199e70] dark:[--chart-4:#c98500]"
     data-article-chart
   >
     <div role="img" :aria-label="label">
@@ -114,7 +114,7 @@
       </div>
     </div>
 
-    <details class="group mt-4 border-t border-default pt-2">
+    <details v-if="html" class="group mt-4 border-t border-default pt-2">
       <summary
         class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md font-medium text-toned hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden"
       >
@@ -138,7 +138,8 @@
 <script setup lang="ts">
 import { chartTicks, readChartUnit, type ChartData } from '~~/shared/utils/articleChart'
 
-const { chart, html } = defineProps<{ chart: ChartData; html: string }>()
+// No `html` in the editor preview: the editable table sits right below it.
+const { chart, html } = defineProps<{ chart: ChartData; html?: string }>()
 const { t, locale } = useI18n()
 
 const color = (index: number) => `var(--chart-${index + 1})`

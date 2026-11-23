@@ -82,8 +82,11 @@ const block = ($: cheerio.CheerioAPI, node: AnyNode): string => {
   if (heading) return `${'#'.repeat(Number(heading[1]))} ${inline($, el.children).trim()}`
 
   switch (el.tagName) {
-    case 'p':
-      return inline($, el.children).trim()
+    case 'p': {
+      const text = inline($, el.children).trim()
+      // A pros/cons title heads its block; an empty one is a placeholder the page hides too.
+      return text && 'data-pros-cons-title' in el.attribs ? `**${text}**` : text
+    }
     case 'ul':
     case 'ol':
       return listItems($, el, el.tagName === 'ol', 0)
@@ -101,9 +104,16 @@ const block = ($: cheerio.CheerioAPI, node: AnyNode): string => {
     case 'hr':
       return '---'
     case 'aside':
-    case 'div':
-      // Poll and quiz blocks carry their question and options in attributes, not in the markup.
-      if (el.attribs['data-type'] === 'poll' || el.attribs['data-type'] === 'quiz') {
+    case 'div': {
+      // Poll and quiz blocks carry their questions and options in attributes, not in the markup.
+      if (el.attribs['data-type'] === 'quiz') {
+        const quiz = readQuizAttrs((name) => el.attribs[name])
+        const questions = quiz.questions.map((q) =>
+          [`**${q.question}**`, ...q.options.map((option) => `- ${option.label}`)].join('\n'),
+        )
+        return [quiz.title ? `**${quiz.title}**` : '', ...questions].filter(Boolean).join('\n\n')
+      }
+      if (el.attribs['data-type'] === 'poll') {
         const question = el.attribs['data-question'] ?? ''
         let options: { label?: string }[]
         try {
@@ -113,10 +123,10 @@ const block = ($: cheerio.CheerioAPI, node: AnyNode): string => {
         }
         return [`**${question}**`, ...options.map((option) => `- ${option?.label ?? ''}`)].filter(Boolean).join('\n')
       }
-      return el.children
-        .map((child) => block($, child))
-        .filter(Boolean)
-        .join('\n\n')
+      // A callout's label (its aria-label) leads it, as the page shows it.
+      const label = el.attribs['data-type'] === 'callout' ? el.attribs['aria-label']?.trim() : ''
+      return [label ? `**${label}**` : '', ...el.children.map((child) => block($, child))].filter(Boolean).join('\n\n')
+    }
     default:
       return inline($, el.children).trim()
   }

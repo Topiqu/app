@@ -455,17 +455,28 @@ export const finalizeArticle = async (
   })
   object.content = applyContentSlots(object.content, 'POLL', polls)
 
-  // Ids come from `syncArticlePolls` on save, as for polls; a quiz whose answer index misses its options is dropped.
+  // Ids come from `syncArticlePolls` on save, as for polls. A question whose answer index misses its options
+  // is dropped, and so is a quiz left without questions.
   const quizzes = (object.quizzes ?? []).flatMap((quiz, idx) => {
-    if (quiz.correct >= quiz.options.length) return []
-    const options = quiz.options.map((label, i) => ({ label, ...(i === quiz.correct && { correct: true }) }))
-    const explanation = quiz.explanation.trim()
+    const questions = quiz.questions.flatMap(({ question, options, correct, explanation }) =>
+      correct < options.length
+        ? [
+            {
+              question,
+              options: options.map((label, i) => ({ label, ...(i === correct && { correct: true }) })),
+              explanation,
+            },
+          ]
+        : [],
+    )
+    if (!questions.length) return []
+    const title = quiz.title.trim()
     return [
       {
         slot: idx + 1,
         html:
-          `<div data-type="quiz" data-question="${escapeHtml(quiz.question)}" data-options="${escapeHtml(JSON.stringify(options))}"` +
-          `${explanation ? ` data-explanation="${escapeHtml(explanation)}"` : ''}></div>`,
+          `<div data-type="quiz"${title ? ` data-title="${escapeHtml(title)}"` : ''}` +
+          ` data-questions="${escapeHtml(quizQuestionsAttr(questions))}"></div>`,
       },
     ]
   })

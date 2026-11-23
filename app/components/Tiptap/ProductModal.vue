@@ -49,6 +49,12 @@
         </ul>
         <p v-else-if="status !== 'pending'" class="text-sm text-muted">
           {{ $t('articles.editor.productPicker.empty') }}
+          <!-- A new tab, so the article being written stays open with its unsaved edits. -->
+          <ULink :to="localePath({ name: 'admin-knowledge' })" target="_blank">
+            <span class="font-medium text-primary underline underline-offset-2">{{
+              $t('articles.editor.productPicker.connect')
+            }}</span>
+          </ULink>
         </p>
       </div>
     </template>
@@ -72,6 +78,7 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ insert: [card: ProductCardRef] }>()
 
 const { locale } = useI18n()
+const localePath = useLocalePath()
 const toast = useToast()
 const query = shallowRef('')
 const search = refDebounced(query, 300)

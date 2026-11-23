@@ -1,7 +1,7 @@
 <template>
   <aside
     :aria-label="$t('articles.productCard.label', { name: product.name })"
-    class="not-prose my-8 flex items-center gap-4 rounded-(--topiqu-surface-radius) border border-default bg-default p-4 shadow-sm sm:gap-5 sm:p-5"
+    class="not-prose my-8 flex items-center gap-4 rounded-(--topiqu-surface-radius) border border-default bg-default p-4 sm:gap-5 sm:p-5"
   >
     <!-- Fixed square box: the copy is at most 480 px on its longer side, any aspect, so it never shifts layout. -->
     <AppMedia

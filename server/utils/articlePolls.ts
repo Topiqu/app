@@ -1,6 +1,13 @@
 import * as cheerio from 'cheerio'
+import { randomUUID } from 'node:crypto'
 
-import { normalizePollOptions, normalizeQuizOptions, type QuizOptionData } from '../../shared/utils/polls'
+import {
+  normalizePollOptions,
+  QUIZ_ID_PATTERN,
+  readQuizAttrs,
+  type PollOptionData,
+  type QuizOptionData,
+} from '../../shared/utils/polls'
 
 /**
  * Minimal surface of the (enhanced) Prisma client this util needs. Kept loose so
@@ -23,24 +30,28 @@ type PollDb = {
 const DEFAULT_QUESTION = 'Q1'
 const DEFAULT_OPTION = 'A1'
 
-// Both normalizers fall back to one default option on anything that is not an array.
-const parseOptions = (raw: string | undefined, normalize: (raw: unknown) => QuizOptionData[]) => {
+// Falls back to one default option on anything that is not an array.
+const parsePollOptions = (raw: string | undefined) => {
   try {
-    return normalize(JSON.parse(raw || '[]'))
+    return normalizePollOptions(JSON.parse(raw || '[]'))
   } catch {
-    return normalize([])
+    return normalizePollOptions([])
   }
 }
 
+/** The single-question quiz attributes that `data-questions` replaced. */
+const LEGACY_QUIZ_ATTRS = ['data-poll-id', 'data-question', 'data-options', 'data-explanation']
+
 /**
- * Reconciles the `Poll` / `PollOption` rows of an article with the poll and quiz blocks
- * embedded in its HTML content, and stamps each block with stable, server-assigned
- * `data-poll-id` (on the block) and option ids (inside `data-options`).
+ * Reconciles the `Poll` / `PollOption` rows of an article with the poll and quiz blocks embedded in
+ * its HTML content, and stamps server-assigned ids back into the blocks: `data-poll-id` and option ids
+ * in `data-options` on a poll; `data-quiz-id` plus a `pollId` and option ids per question inside
+ * `data-questions` on a quiz, where every question is a poll of its own.
  *
- * Question/option labels stay mirrored in the HTML so the editor round-trips and
- * client rendering needs no DB read; votes (`PollResult`) reference the option by
- * FK, so renaming a label never splits counts and removing one cleans up its votes.
- * A quiz is a poll whose correct option is flagged in the HTML only.
+ * Question/option labels stay mirrored in the HTML so the editor round-trips and client rendering
+ * needs no DB read; votes (`PollResult`) reference the option by FK, so renaming a label never splits
+ * counts and removing one cleans up its votes. The correct answer is flagged in the HTML only. A quiz
+ * in the single-question format is rewritten to `data-questions`, keeping its poll and votes.
  *
  * @returns the (possibly mutated) content HTML fragment to persist.
  */
@@ -54,14 +65,10 @@ export const syncArticlePolls = async (db: PollDb, articleId: string, content: s
   // One selector list, so polls and quizzes come back in document order and share `order`.
   const nodes = $('div[data-type="poll"], div[data-type="quiz"]').toArray()
   const seenPollIds: string[] = []
+  const seenQuizIds = new Set<string>()
 
-  for (let order = 0; order < nodes.length; order++) {
-    const $el = $(nodes[order]!)
-    const isQuiz = $el.attr('data-type') === 'quiz'
-    const question = ($el.attr('data-question') || '').trim() || DEFAULT_QUESTION
-    const options = parseOptions($el.attr('data-options'), isQuiz ? normalizeQuizOptions : normalizePollOptions)
-
-    const existingId = $el.attr('data-poll-id')
+  const syncPoll = async <T extends QuizOptionData>(existingId: string | undefined, question: string, options: T[]) => {
+    const order = seenPollIds.length
     let pollId: string | undefined
     let knownOptionIds = new Set<string>()
 
@@ -79,43 +86,63 @@ export const syncArticlePolls = async (db: PollDb, articleId: string, content: s
       }
     }
 
-    if (!pollId) {
-      const created = await db.poll.create({ data: { articleId, question, order } })
-      pollId = created.id
-      $el.attr('data-poll-id', pollId)
-    }
+    if (!pollId) pollId = (await db.poll.create({ data: { articleId, question, order } })).id
 
-    const seenOptionIds: string[] = []
-    for (let oi = 0; oi < options.length; oi++) {
-      const opt = options[oi]!
+    const stamped: (T & { id: string })[] = []
+    for (const [oi, opt] of options.entries()) {
       const label = opt.label.trim() || DEFAULT_OPTION
       if (opt.id && knownOptionIds.has(opt.id)) {
         await db.pollOption.update({ where: { id: opt.id }, data: { label, order: oi } })
-        seenOptionIds.push(opt.id)
+        stamped.push({ ...opt, id: opt.id, label })
       } else {
         const created = await db.pollOption.create({ data: { pollId, label, order: oi } })
-        opt.id = created.id
-        seenOptionIds.push(created.id)
+        stamped.push({ ...opt, id: created.id, label })
       }
     }
 
-    if (seenOptionIds.length) {
-      await db.pollOption.deleteMany({
-        where: { pollId, id: { notIn: seenOptionIds } },
+    if (stamped.length) {
+      await db.pollOption.deleteMany({ where: { pollId, id: { notIn: stamped.map((o) => o.id) } } })
+    }
+    seenPollIds.push(pollId)
+    return { pollId, options: stamped }
+  }
+
+  for (const node of nodes) {
+    const $el = $(node)
+
+    if ($el.attr('data-type') === 'poll') {
+      const question = ($el.attr('data-question') || '').trim() || DEFAULT_QUESTION
+      const poll = await syncPoll<PollOptionData>(
+        $el.attr('data-poll-id'),
+        question,
+        parsePollOptions($el.attr('data-options')),
+      )
+      $el.attr('data-poll-id', poll.pollId)
+      $el.attr('data-options', JSON.stringify(poll.options.map(({ id, label }) => ({ id, label }))))
+      continue
+    }
+
+    const quiz = readQuizAttrs((name) => $el.attr(name))
+    const questions = []
+    for (const q of quiz.questions) {
+      const poll = await syncPoll(q.pollId, q.question || DEFAULT_QUESTION, q.options)
+      questions.push({
+        pollId: poll.pollId,
+        question: q.question,
+        options: poll.options.map(({ id, label, correct }) => ({ id, label, ...(correct && { correct: true }) })),
+        ...(q.explanation && { explanation: q.explanation }),
       })
     }
 
-    $el.attr(
-      'data-options',
-      JSON.stringify(
-        options.map((o) => ({
-          id: o.id,
-          label: o.label.trim() || DEFAULT_OPTION,
-          ...(o.correct ? { correct: true } : {}),
-        })),
-      ),
-    )
-    seenPollIds.push(pollId)
+    // A copied block carries the original's id, and the quiz endpoint finds a block by it.
+    const quizId =
+      quiz.quizId && QUIZ_ID_PATTERN.test(quiz.quizId) && !seenQuizIds.has(quiz.quizId) ? quiz.quizId : randomUUID()
+    seenQuizIds.add(quizId)
+    for (const name of LEGACY_QUIZ_ATTRS) $el.removeAttr(name)
+    $el.attr('data-quiz-id', quizId)
+    if (quiz.title) $el.attr('data-title', quiz.title)
+    else $el.removeAttr('data-title')
+    $el.attr('data-questions', JSON.stringify(questions))
   }
 
   if (seenPollIds.length) {

@@ -1,6 +1,5 @@
 import { ARTICLE_TABLE_CLASS } from './articleProse'
 import { readChart, type ChartData } from './articleChart'
-import { normalizePollOptions, normalizeQuizOptions, type PollOptionData, type QuizOptionData } from './polls'
 import {
   readCta,
   readProductCard,
@@ -9,11 +8,18 @@ import {
   type ProductCardData,
   type XPostData,
 } from './articleEmbeds'
+import {
+  normalizePollOptions,
+  readQuizAttrs,
+  scorableQuizQuestions,
+  type PollOptionData,
+  type ScorableQuizQuestion,
+} from './polls'
 
 export type ArticleBlock =
   | { type: 'html'; html: string }
   | { type: 'poll'; pollId: string; question: string; options: PollOptionData[] }
-  | { type: 'quiz'; pollId: string; question: string; options: QuizOptionData[]; explanation: string }
+  | { type: 'quiz'; quizId: string; title: string; questions: ScorableQuizQuestion[] }
   | { type: 'product'; product: ProductCardData }
   | { type: 'xPost'; post: XPostData }
   | { type: 'cta'; cta: ArticleCtaData }
@@ -80,19 +86,12 @@ const readPoll = (node: ArticleNode): ArticleBlock | null => {
   return { type: 'poll', pollId, question: node.attr('data-question') || '', options }
 }
 
-/** A quiz without a stamped id or a marked answer cannot be scored, so it is left out. */
+/** Shows only the questions the quiz endpoint can score; a quiz with none, or without an id, is left out. */
 const readQuiz = (node: ArticleNode): ArticleBlock | null => {
-  const pollId = node.attr('data-poll-id')
-  if (!pollId) return null
-  let options: QuizOptionData[]
-  try {
-    options = normalizeQuizOptions(JSON.parse(node.attr('data-options') || '[]'))
-  } catch {
-    return null
-  }
-  const question = node.attr('data-question')?.trim()
-  if (!question || options.length < 2 || !options.some((option) => option.correct)) return null
-  return { type: 'quiz', pollId, question, options, explanation: node.attr('data-explanation')?.trim() ?? '' }
+  const quiz = readQuizAttrs(node.attr)
+  const questions = scorableQuizQuestions(quiz)
+  if (!quiz.quizId || !questions.length) return null
+  return { type: 'quiz', quizId: quiz.quizId, title: quiz.title, questions }
 }
 
 /** Shorter bodies get no in-body ad: one there reads as an interruption, not a pause. */

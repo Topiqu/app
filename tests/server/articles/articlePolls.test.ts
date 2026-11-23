@@ -1,5 +1,7 @@
+import { load } from 'cheerio'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { sanitizeHtml } from '../../../server/utils/sanitize'
 import { syncArticlePolls } from '../../../server/utils/articlePolls'
 
 const ARTICLE = 'article-1'
@@ -196,47 +198,144 @@ describe('syncArticlePolls', () => {
   })
 })
 
+const quizzesOf = (html: string) =>
+  load(html)('div[data-type="quiz"]')
+    .toArray()
+    .map((el) => ({ ...el.attribs, questions: JSON.parse(el.attribs['data-questions'] ?? 'null') }))
+
+const questionsAttr = (questions: unknown[]) => JSON.stringify(questions).replace(/"/g, '&quot;')
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
 describe('syncArticlePolls with quizzes', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('stores a quiz like a poll and keeps the correct flag on the option it was written on', async () => {
+  it('stores every question as a poll and stamps quiz, poll and option ids into data-questions', async () => {
     const db = makeDb()
     const content = quizBlock({
-      'data-question': 'Kolik nohou má pavouk?',
-      'data-options': optionsAttr([{ label: 'Šest' }, { label: 'Osm', correct: true }, { label: 'Deset' }]),
-      'data-explanation': 'Pavoukovci mají &quot;osm&quot; noh.',
+      'data-title': 'Pavouci',
+      'data-questions': questionsAttr([
+        {
+          question: 'Kolik nohou má pavouk?',
+          options: [{ label: 'Šest' }, { label: 'Osm', correct: true }],
+          explanation: 'Pavoukovci mají "osm" noh.',
+        },
+        { question: 'Je pavouk hmyz?', options: [{ label: 'Ano' }, { label: 'Ne', correct: true }] },
+      ]),
     })
 
-    const result = await syncArticlePolls(db, ARTICLE, content)
+    const [quiz] = quizzesOf(await syncArticlePolls(db, ARTICLE, content))
 
-    expect(db.poll.create).toHaveBeenCalledWith({
-      data: { articleId: ARTICLE, question: 'Kolik nohou má pavouk?', order: 0 },
-    })
-    expect(db.pollOption.create).toHaveBeenCalledTimes(3)
-    expect(result).toContain('data-type="quiz"')
-    expect(result).toContain('data-poll-id="new-poll-1"')
-    expect(optionsOf(result)).toEqual([
-      [
-        { id: 'new-opt-1', label: 'Šest' },
-        { id: 'new-opt-2', label: 'Osm', correct: true },
-        { id: 'new-opt-3', label: 'Deset' },
-      ],
+    expect(db.poll.create.mock.calls.map(([args]: any) => args.data)).toEqual([
+      { articleId: ARTICLE, question: 'Kolik nohou má pavouk?', order: 0 },
+      { articleId: ARTICLE, question: 'Je pavouk hmyz?', order: 1 },
     ])
-    expect(result).toContain('data-explanation="Pavoukovci mají &quot;osm&quot; noh."')
+    expect(quiz!['data-quiz-id']).toMatch(UUID)
+    expect(quiz!['data-title']).toBe('Pavouci')
+    expect(quiz!.questions).toEqual([
+      {
+        pollId: 'new-poll-1',
+        question: 'Kolik nohou má pavouk?',
+        options: [
+          { id: 'new-opt-1', label: 'Šest' },
+          { id: 'new-opt-2', label: 'Osm', correct: true },
+        ],
+        explanation: 'Pavoukovci mají "osm" noh.',
+      },
+      {
+        pollId: 'new-poll-2',
+        question: 'Je pavouk hmyz?',
+        options: [
+          { id: 'new-opt-3', label: 'Ano' },
+          { id: 'new-opt-4', label: 'Ne', correct: true },
+        ],
+      },
+    ])
   })
 
-  it('keeps one correct option, and a poll never gains the flag', async () => {
+  it('rewrites a single-question quiz in place, keeping its poll, options and votes', async () => {
+    const db = makeDb([{ id: 'quiz-1', options: ['q-a', 'q-b'] }])
+    const content = quizBlock({
+      'data-poll-id': 'quiz-1',
+      'data-question': 'Kolik?',
+      'data-options': optionsAttr([
+        { id: 'q-a', label: 'Jedna' },
+        { id: 'q-b', label: 'Dvě', correct: true },
+      ]),
+      'data-explanation': 'Protože.',
+    })
+
+    const [quiz] = quizzesOf(await syncArticlePolls(db, ARTICLE, content))
+
+    expect(db.poll.create).not.toHaveBeenCalled()
+    expect(db.pollOption.create).not.toHaveBeenCalled()
+    expect(db.poll.update).toHaveBeenCalledWith({ where: { id: 'quiz-1' }, data: { question: 'Kolik?', order: 0 } })
+    expect(db.poll.deleteMany).toHaveBeenCalledWith({ where: { articleId: ARTICLE, id: { notIn: ['quiz-1'] } } })
+    // The legacy poll id becomes the quiz id, so the quiz endpoint finds the block before and after.
+    expect(quiz).toEqual({
+      'data-type': 'quiz',
+      'data-quiz-id': 'quiz-1',
+      'data-questions': expect.any(String),
+      questions: [
+        {
+          pollId: 'quiz-1',
+          question: 'Kolik?',
+          options: [
+            { id: 'q-a', label: 'Jedna' },
+            { id: 'q-b', label: 'Dvě', correct: true },
+          ],
+          explanation: 'Protože.',
+        },
+      ],
+    })
+  })
+
+  it('keeps the quiz id, reorders questions and deletes the poll of a removed one', async () => {
+    const db = makeDb([
+      { id: 'p1', options: ['a1', 'a2'] },
+      { id: 'p2', options: ['b1', 'b2'] },
+      { id: 'p3', options: ['c1', 'c2'] },
+    ])
+    const q = (pollId: string, ids: [string, string]) => ({
+      pollId,
+      question: pollId,
+      options: [
+        { id: ids[0], label: ids[0], correct: true },
+        { id: ids[1], label: ids[1] },
+      ],
+    })
+    const content = quizBlock({
+      'data-quiz-id': 'quiz-1',
+      'data-questions': questionsAttr([q('p3', ['c1', 'c2']), q('p1', ['a1', 'a2'])]),
+    })
+
+    const [quiz] = quizzesOf(await syncArticlePolls(db, ARTICLE, content))
+
+    expect(quiz!['data-quiz-id']).toBe('quiz-1')
+    expect(quiz!.questions.map((x: { pollId: string }) => x.pollId)).toEqual(['p3', 'p1'])
+    expect(db.poll.update.mock.calls.map(([args]: any) => [args.where.id, args.data.order])).toEqual([
+      ['p3', 0],
+      ['p1', 1],
+    ])
+    expect(db.poll.deleteMany).toHaveBeenCalledWith({ where: { articleId: ARTICLE, id: { notIn: ['p3', 'p1'] } } })
+  })
+
+  it('keeps one correct option per question, and a poll never gains the flag', async () => {
     const db = makeDb([
       { id: 'quiz-1', options: ['q-a', 'q-b'] },
       { id: 'poll-1', options: ['p-a'] },
     ])
     const content =
       quizBlock({
-        'data-poll-id': 'quiz-1',
-        'data-question': 'Q',
-        'data-options': optionsAttr([
-          { id: 'q-a', label: 'A (renamed)', correct: true },
-          { id: 'q-b', label: 'B', correct: true },
+        'data-quiz-id': 'quiz-1',
+        'data-questions': questionsAttr([
+          {
+            pollId: 'quiz-1',
+            question: 'Q',
+            options: [
+              { id: 'q-a', label: 'A (renamed)', correct: true },
+              { id: 'q-b', label: 'B', correct: true },
+            ],
+          },
         ]),
       }) +
       pollBlock({
@@ -247,76 +346,95 @@ describe('syncArticlePolls with quizzes', () => {
 
     const result = await syncArticlePolls(db, ARTICLE, content)
 
-    expect(db.poll.create).not.toHaveBeenCalled()
     expect(db.pollOption.update).toHaveBeenCalledWith({
       where: { id: 'q-a' },
       data: { label: 'A (renamed)', order: 0 },
     })
-    expect(optionsOf(result)).toEqual([
-      [
-        { id: 'q-a', label: 'A (renamed)', correct: true },
-        { id: 'q-b', label: 'B' },
-      ],
-      [{ id: 'p-a', label: 'A' }],
+    expect(quizzesOf(result)[0]!.questions[0].options).toEqual([
+      { id: 'q-a', label: 'A (renamed)', correct: true },
+      { id: 'q-b', label: 'B' },
     ])
+    expect(optionsOf(result)).toEqual([[{ id: 'p-a', label: 'A' }]])
   })
 
-  it('orders polls and quizzes together, in document order', async () => {
+  it('orders polls and quiz questions together, in document order', async () => {
     const db = makeDb([
       { id: 'poll-1', options: ['p1'] },
-      { id: 'quiz-1', options: ['q1'] },
+      { id: 'q1', options: ['a'] },
+      { id: 'q2', options: ['b'] },
       { id: 'poll-2', options: ['p2'] },
     ])
     const opts = (id: string) => optionsAttr([{ id, label: id }])
+    const question = (pollId: string, id: string) => ({ pollId, question: pollId, options: [{ id, label: id }] })
     const content =
       pollBlock({ 'data-poll-id': 'poll-1', 'data-question': 'P1', 'data-options': opts('p1') }) +
       '<p>text</p>' +
-      quizBlock({ 'data-poll-id': 'quiz-1', 'data-question': 'Q1', 'data-options': opts('q1') }) +
+      quizBlock({
+        'data-quiz-id': 'quiz-1',
+        'data-questions': questionsAttr([question('q1', 'a'), question('q2', 'b')]),
+      }) +
       pollBlock({ 'data-poll-id': 'poll-2', 'data-question': 'P2', 'data-options': opts('p2') })
 
     await syncArticlePolls(db, ARTICLE, content)
 
     expect(db.poll.update.mock.calls.map(([args]: any) => [args.where.id, args.data.order])).toEqual([
       ['poll-1', 0],
-      ['quiz-1', 1],
-      ['poll-2', 2],
+      ['q1', 1],
+      ['q2', 2],
+      ['poll-2', 3],
     ])
-    // A quiz row is no orphan to the poll cleanup.
     expect(db.poll.deleteMany).toHaveBeenCalledWith({
-      where: { articleId: ARTICLE, id: { notIn: ['poll-1', 'quiz-1', 'poll-2'] } },
+      where: { articleId: ARTICLE, id: { notIn: ['poll-1', 'q1', 'q2', 'poll-2'] } },
     })
   })
 
-  it('gives a quiz that claims a poll’s row a row of its own, leaving the poll’s options alone', async () => {
-    const db = makeDb([{ id: 'poll-1', options: ['opt-a', 'opt-b'] }])
-    const content =
-      pollBlock({
-        'data-poll-id': 'poll-1',
-        'data-question': 'P',
-        'data-options': optionsAttr([
-          { id: 'opt-a', label: 'A' },
-          { id: 'opt-b', label: 'B' },
-        ]),
-      }) +
-      quizBlock({
-        'data-poll-id': 'poll-1',
-        'data-question': 'Q',
-        'data-options': optionsAttr([{ id: 'opt-a', label: 'A', correct: true }]),
-      })
-
-    const result = await syncArticlePolls(db, ARTICLE, content)
-
-    expect(db.poll.findFirst).toHaveBeenCalledTimes(1)
-    expect(db.poll.update).toHaveBeenCalledTimes(1)
-    expect(db.poll.create).toHaveBeenCalledWith({ data: { articleId: ARTICLE, question: 'Q', order: 1 } })
-    // Only the poll pass touches the poll's options; the quiz cannot rename or prune them.
-    expect(db.pollOption.update).toHaveBeenCalledTimes(2)
-    expect(db.pollOption.create).toHaveBeenCalledWith({ data: { pollId: 'new-poll-1', label: 'A', order: 0 } })
-    expect(db.pollOption.deleteMany).toHaveBeenCalledTimes(2)
-    expect(db.pollOption.deleteMany).toHaveBeenLastCalledWith({
-      where: { pollId: 'new-poll-1', id: { notIn: ['new-opt-1'] } },
+  it('gives a copied quiz an id and polls of its own, leaving the original options alone', async () => {
+    const db = makeDb([{ id: 'p1', options: ['a', 'b'] }])
+    const block = quizBlock({
+      'data-quiz-id': 'quiz-1',
+      'data-questions': questionsAttr([
+        {
+          pollId: 'p1',
+          question: 'Q',
+          options: [
+            { id: 'a', label: 'A', correct: true },
+            { id: 'b', label: 'B' },
+          ],
+        },
+      ]),
     })
-    expect(result).toContain('data-poll-id="new-poll-1"')
-    expect(optionsOf(result)[1]).toEqual([{ id: 'new-opt-1', label: 'A', correct: true }])
+
+    const [original, copy] = quizzesOf(await syncArticlePolls(db, ARTICLE, block + block))
+
+    expect(original!['data-quiz-id']).toBe('quiz-1')
+    expect(copy!['data-quiz-id']).toMatch(UUID)
+    expect(copy!.questions[0]).toMatchObject({
+      pollId: 'new-poll-1',
+      options: [
+        { id: 'new-opt-1', label: 'A', correct: true },
+        { id: 'new-opt-2', label: 'B' },
+      ],
+    })
+    expect(db.poll.findFirst).toHaveBeenCalledTimes(1)
+    expect(db.pollOption.deleteMany).toHaveBeenLastCalledWith({
+      where: { pollId: 'new-poll-1', id: { notIn: ['new-opt-1', 'new-opt-2'] } },
+    })
+  })
+
+  it('replaces a quiz id outside the server-minted charset', async () => {
+    const content = quizBlock({
+      'data-quiz-id': 'x&quot; onclick=&quot;alert(1)',
+      'data-questions': questionsAttr([{ question: 'Q', options: [{ label: 'A', correct: true }, { label: 'B' }] }]),
+    })
+    expect(quizzesOf(await syncArticlePolls(makeDb(), ARTICLE, content))[0]!['data-quiz-id']).toMatch(UUID)
+  })
+
+  it('stamps markup that survives sanitizeHtml', async () => {
+    const content = quizBlock({
+      'data-title': 'T',
+      'data-questions': questionsAttr([{ question: 'Q', options: [{ label: 'A', correct: true }, { label: 'B' }] }]),
+    })
+    const synced = await syncArticlePolls(makeDb(), ARTICLE, content)
+    expect(sanitizeHtml(synced)).toBe(synced)
   })
 })

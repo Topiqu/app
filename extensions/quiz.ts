@@ -1,12 +1,14 @@
 import { Node } from '@tiptap/core'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
-import { normalizeQuizOptions } from '~~/shared/utils/polls'
+import { quizQuestionsAttr, readQuizAttrs } from '~~/shared/utils/polls'
 
 import Quiz from './Quiz.vue'
 
-const DEFAULT_QUESTION = 'Q1'
-
-/** Same storage as `poll`; one option carries `correct: true` and `data-explanation` is shown after answering. */
+/**
+ * `<div data-type="quiz" data-quiz-id data-title data-questions>`; each question carries its own
+ * `pollId`, options with ids and one `correct` flag, and an optional explanation. The single-question
+ * format before it parses as a one-question quiz and is written back in the new one.
+ */
 export default Node.create({
   name: 'quiz',
   group: 'block',
@@ -15,10 +17,9 @@ export default Node.create({
   addAttributes() {
     return {
       id: { default: null },
-      pollId: { default: null },
-      question: { default: DEFAULT_QUESTION },
-      options: { default: [{ label: 'A1', correct: true }, { label: 'A2' }] },
-      explanation: { default: '' },
+      quizId: { default: null },
+      title: { default: '' },
+      questions: { default: [] },
     }
   },
   parseHTML() {
@@ -26,18 +27,12 @@ export default Node.create({
       {
         tag: 'div[data-type="quiz"]',
         getAttrs: (elm) => {
-          let raw: unknown = []
-          try {
-            raw = JSON.parse(elm.getAttribute('data-options') || '[]')
-          } catch {
-            // normalizeQuizOptions falls back to one default option.
-          }
+          const quiz = readQuizAttrs((name) => elm.getAttribute(name))
           return {
             id: elm.getAttribute('data-id') || null,
-            pollId: elm.getAttribute('data-poll-id') || null,
-            question: elm.getAttribute('data-question') || DEFAULT_QUESTION,
-            options: normalizeQuizOptions(raw),
-            explanation: elm.getAttribute('data-explanation') || '',
+            quizId: quiz.quizId ?? null,
+            title: quiz.title,
+            questions: quiz.questions,
           }
         },
       },
@@ -46,13 +41,12 @@ export default Node.create({
   renderHTML({ HTMLAttributes }) {
     const attrs: Record<string, string> = {
       'data-type': 'quiz',
-      'data-question': HTMLAttributes.question?.trim() || DEFAULT_QUESTION,
-      'data-options': JSON.stringify(normalizeQuizOptions(HTMLAttributes.options)),
+      'data-questions': quizQuestionsAttr(HTMLAttributes.questions),
     }
     if (HTMLAttributes.id) attrs['data-id'] = HTMLAttributes.id
-    if (HTMLAttributes.pollId) attrs['data-poll-id'] = HTMLAttributes.pollId
-    const explanation = typeof HTMLAttributes.explanation === 'string' ? HTMLAttributes.explanation.trim() : ''
-    if (explanation) attrs['data-explanation'] = explanation
+    if (HTMLAttributes.quizId) attrs['data-quiz-id'] = HTMLAttributes.quizId
+    const title = typeof HTMLAttributes.title === 'string' ? HTMLAttributes.title.trim() : ''
+    if (title) attrs['data-title'] = title
     return ['div', attrs]
   },
   addNodeView() {

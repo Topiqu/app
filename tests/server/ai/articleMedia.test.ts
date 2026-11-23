@@ -244,21 +244,49 @@ describe('article media finalization', () => {
     )
   })
 
-  it('fills a quiz slot with its answer flag and drops one whose answer index misses', async () => {
+  it('fills a quiz slot with its questions, dropping a question whose answer index misses', async () => {
     vi.mocked(findStockImage).mockResolvedValue(null)
-    const object = (correct: number) => ({
+    const question = (correct: number) => ({
+      question: 'Kolik?',
+      options: ['Jedna', 'Dvě "2"'],
+      correct,
+      explanation: ' Protože. ',
+    })
+    const object = (...corrects: number[]) => ({
       ...draft(),
       content: '<p>a</p>[[QUIZ1]]<p>b</p>',
       images: [],
-      quizzes: [{ question: 'Kolik?', options: ['Jedna', 'Dvě "2"'], correct, explanation: ' Protože. ' }],
+      quizzes: [{ title: ' Čísla ', questions: corrects.map(question) }],
     })
 
-    const quiz = load((await finalizeArticle(object(1))).content)('div[data-type="quiz"]')
-    expect(quiz.attr('data-question')).toBe('Kolik?')
-    expect(JSON.parse(quiz.attr('data-options')!)).toEqual([{ label: 'Jedna' }, { label: 'Dvě "2"', correct: true }])
-    expect(quiz.attr('data-explanation')).toBe('Protože.')
+    const quiz = load((await finalizeArticle(object(1, 2, 0))).content)('div[data-type="quiz"]')
+    expect(quiz.attr('data-title')).toBe('Čísla')
+    expect(quiz.attr('data-quiz-id')).toBeUndefined()
+    expect(JSON.parse(quiz.attr('data-questions')!)).toEqual([
+      {
+        question: 'Kolik?',
+        options: [{ label: 'Jedna' }, { label: 'Dvě "2"', correct: true }],
+        explanation: 'Protože.',
+      },
+      {
+        question: 'Kolik?',
+        options: [{ label: 'Jedna', correct: true }, { label: 'Dvě "2"' }],
+        explanation: 'Protože.',
+      },
+    ])
+  })
 
-    expect((await finalizeArticle(object(2))).content).toBe('<p>a</p><p>b</p>')
+  it('drops a quiz left without questions, and its slot', async () => {
+    vi.mocked(findStockImage).mockResolvedValue(null)
+    const finalized = await finalizeArticle({
+      ...draft(),
+      content: '<p>a</p>[[QUIZ1]]<p>b</p>',
+      images: [],
+      quizzes: [
+        { title: '', questions: [{ question: 'Kolik?', options: ['Jedna', 'Dvě'], correct: 2, explanation: '' }] },
+      ],
+    })
+    expect(finalized.content).toBe('<p>a</p><p>b</p>')
   })
 
   it('embeds only an X post the research brief listed, and drops a slot it cannot fill', async () => {

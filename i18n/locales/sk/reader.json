@@ -117,7 +117,8 @@
     "poll": {
       "hpTitle": "Najnovšia anketa",
       "notOpenYet": "Hlasovanie sa otvorí po publikovaní článku.",
-      "yourVote": "Vaša voľba"
+      "yourVote": "Vaša voľba",
+      "label": "Anketa"
     },
     "readingTime": "{0} min čítania",
     "relatedArticles": {
@@ -165,7 +166,13 @@
       "correct": "Správne!",
       "incorrect": "Tentoraz nie. Správna odpoveď je „{answer}“.",
       "correctShare": "{percent} % čitateľov odpovedalo správne",
-      "notOpenYet": "Odpovedať bude možné po zverejnení článku."
+      "notOpenYet": "Odpovedať bude možné po zverejnení článku.",
+      "progress": "Otázka {current} z {total}",
+      "next": "Ďalšia otázka",
+      "showResult": "Zobraziť výsledok",
+      "score": "{score} z {total} správne",
+      "comparison": "Lepší výsledok ako {percent} % ostatných čitateľov, ktorí kvíz dokončili.",
+      "firstFinisher": "Nikto iný kvíz zatiaľ nedokončil."
     },
     "chart": {
       "showData": "Zobraziť údaje",
@@ -482,7 +489,13 @@
     },
     "price": {
       "label": "Kurzy a ceny",
-      "source": "Kurzy ECB, kryptomeny Coinbase · aktualizované"
+      "ecb": "Kurzy ECB",
+      "ecbOn": "Kurzy ECB k {date}",
+      "coinbase": "Kryptomeny: Coinbase",
+      "coinbaseAt": "Kryptomeny: Coinbase, {time}",
+      "change24h": "za 24 hodín",
+      "changeFixing": "oproti predchádzajúcemu kurzu ECB",
+      "trend": "Za 30 dní z {from} na {to}"
     },
     "weather": {
       "clear": "Jasno",

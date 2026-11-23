@@ -96,9 +96,9 @@ describe('body blocks', () => {
   }
 
   const callout =
-    '<aside data-type="callout" data-tone="warning"><p>Pozor na <strong>termín</strong>.</p><ul><li><p>Jedna</p></li></ul></aside>'
+    '<aside data-type="callout" data-tone="warning" aria-label="Upozornění"><p>Pozor na <strong>termín</strong>.</p><ul><li><p>Jedna</p></li></ul></aside>'
   const prosCons =
-    '<div data-type="pros-cons"><div data-side="pros"><p>Výhody</p><ul><li><p>Levné</p></li></ul></div>' +
+    '<div data-type="pros-cons"><p data-pros-cons-title="">Pelety</p><div data-side="pros"><p>Výhody</p><ul><li><p>Levné</p></li></ul></div>' +
     '<div data-side="cons"><p>Nevýhody</p><ul><li><p>Pomalé</p></li></ul></div></div>'
   const cta = ctaHtml({
     title: 'Potřebujete "pomoc" & radu?',
@@ -122,19 +122,28 @@ describe('body blocks', () => {
     const editor = createBlockEditor('<p>Text</p>')
     // StarterKit keeps an empty paragraph after a trailing block so the cursor can leave it.
     const html = () => editor.getHTML().replace(/<p><\/p>$/, '')
-    editor.commands.setCallout('tip')
-    expect(html()).toBe('<aside data-type="callout" data-tone="tip"><p>Text</p></aside>')
-    editor.commands.setCalloutTone('warning')
-    expect(html()).toBe('<aside data-type="callout" data-tone="warning"><p>Text</p></aside>')
+    editor.commands.setCallout('tip', 'Tip')
+    expect(html()).toBe('<aside data-type="callout" data-tone="tip" aria-label="Tip"><p>Text</p></aside>')
+    editor.commands.setCalloutTone('warning', 'Upozornění')
+    expect(html()).toBe('<aside data-type="callout" data-tone="warning" aria-label="Upozornění"><p>Text</p></aside>')
     editor.commands.unsetCallout()
     expect(html()).toBe('<p>Text</p>')
   })
 
-  it('inserts pros and cons with editable labels', () => {
+  it('gives a pros/cons block stored before titles an empty title, which the page hides', () => {
+    const legacy =
+      '<div data-type="pros-cons"><div data-side="pros"><p>A</p><ul><li><p>B</p></li></ul></div>' +
+      '<div data-side="cons"><p>C</p><ul><li><p>D</p></li></ul></div></div>'
+    expect(createBlockEditor(legacy).getHTML()).toBe(
+      legacy.replace('<div data-side="pros">', '<p data-pros-cons-title=""></p><div data-side="pros">'),
+    )
+  })
+
+  it('inserts pros and cons with editable labels and an optional title', () => {
     const editor = createBlockEditor('<p></p>')
-    editor.commands.insertProsCons({ pros: 'Výhody', cons: 'Nevýhody' })
+    editor.commands.insertProsCons({ title: 'Pelety', pros: 'Výhody', cons: 'Nevýhody' })
     expect(editor.getHTML()).toContain(
-      '<div data-type="pros-cons"><div data-side="pros"><p>Výhody</p><ul><li><p></p></li></ul></div>' +
+      '<div data-type="pros-cons"><p data-pros-cons-title="">Pelety</p><div data-side="pros"><p>Výhody</p><ul><li><p></p></li></ul></div>' +
         '<div data-side="cons"><p>Nevýhody</p><ul><li><p></p></li></ul></div></div>',
     )
   })

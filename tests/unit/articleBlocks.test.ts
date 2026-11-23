@@ -130,7 +130,7 @@ describe('quiz, CTA and chart blocks', () => {
   const quiz = (options: unknown, extra = '') =>
     `<div data-type="quiz" data-poll-id="q1" data-question="Kolik?" data-options='${JSON.stringify(options)}'${extra}></div>`
 
-  it('renders a stamped quiz with its answer and explanation', () => {
+  it('renders a stamped single-question quiz as a one-question quiz keyed by its poll id', () => {
     const { blocks } = articleBlocks(
       quiz(
         [
@@ -143,15 +143,49 @@ describe('quiz, CTA and chart blocks', () => {
     expect(blocks).toEqual([
       {
         type: 'quiz',
-        pollId: 'q1',
-        question: 'Kolik?',
-        options: [
-          { id: 'a', label: 'Jedna' },
-          { id: 'b', label: 'Dvě', correct: true },
+        quizId: 'q1',
+        title: '',
+        questions: [
+          {
+            pollId: 'q1',
+            question: 'Kolik?',
+            options: [
+              { id: 'a', label: 'Jedna' },
+              { id: 'b', label: 'Dvě', correct: true },
+            ],
+            explanation: 'Protože.',
+          },
         ],
-        explanation: 'Protože.',
       },
     ])
+  })
+
+  const multi = (questions: unknown[], quizId = 'z1') =>
+    `<div data-type="quiz" data-quiz-id="${quizId}" data-title="Pavouci" data-questions='${JSON.stringify(questions)}'></div>`
+  const question = (pollId: string, correct = true) => ({
+    pollId,
+    question: `Otázka ${pollId}`,
+    options: [
+      { id: `${pollId}-a`, label: 'A', correct },
+      { id: `${pollId}-b`, label: 'B' },
+    ],
+  })
+
+  it('renders a quiz with several questions, leaving out the ones that cannot be scored', () => {
+    const { blocks } = articleBlocks(multi([question('p1'), question('p2', false), { ...question('p3'), pollId: '' }]))
+    expect(blocks).toEqual([
+      {
+        type: 'quiz',
+        quizId: 'z1',
+        title: 'Pavouci',
+        questions: [{ ...question('p1'), explanation: '' }],
+      },
+    ])
+  })
+
+  it('leaves out a quiz without a stamped id or without a scorable question', () => {
+    expect(articleBlocks(multi([question('p1')], '')).blocks).toEqual([])
+    expect(articleBlocks(multi([question('p1', false)])).blocks).toEqual([])
   })
 
   it('leaves out a quiz that cannot be scored', () => {

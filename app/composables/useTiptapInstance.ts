@@ -15,6 +15,7 @@ import { Underline } from '@tiptap/extension-underline'
 import { ProductCard } from '~~/extensions/productCard'
 import { TextAlign } from '@tiptap/extension-text-align'
 import { TextStyle } from '@tiptap/extension-text-style'
+import { ChartPreview } from '~~/extensions/chartPreview'
 import { Typography } from '@tiptap/extension-typography'
 import { Blockquote } from '@tiptap/extension-blockquote'
 import { Dropcursor } from '@tiptap/extension-dropcursor'
@@ -33,6 +34,7 @@ import TiptapCtaNode from '~/components/Tiptap/CtaNode.vue'
 import TiptapFigure from '~/components/File/TiptapFigure.vue'
 import TiptapXPostNode from '~/components/Tiptap/XPostNode.vue'
 import TiptapProductNode from '~/components/Tiptap/ProductNode.vue'
+import TiptapChartPreview from '~/components/Tiptap/ChartPreview.vue'
 
 const CustomBlockquote = Blockquote.extend({
   renderHTML: ({ HTMLAttributes }) => ['blockquote', { class: 'blockquote', ...HTMLAttributes }, 0],
@@ -49,6 +51,8 @@ export interface UseTiptapInstanceOptions {
 }
 
 export function useTiptapInstance(opts: UseTiptapInstanceOptions) {
+  // The global instance: `useI18n` needs vue-i18n installed on the mounting app, which the composable cannot assume.
+  const { $i18n } = useNuxtApp()
   // Save, language switching and navigation must see the latest edit immediately. Recognizing
   // the parent's echo avoids serializing the full document a second time for that same update.
   let lastEmitted: string | null = null
@@ -76,13 +80,14 @@ export function useTiptapInstance(opts: UseTiptapInstanceOptions) {
       }),
       // Matches the 7rem cell min-width in main.css, so dragging cannot go below what CSS renders.
       ChartTable.configure({ resizable: true, cellMinWidth: 112 }),
+      ChartPreview.configure({ component: TiptapChartPreview }),
       TableRow,
       ColoredTableHeader,
       ColoredTableCell,
       Poll,
       Quiz,
       Callout,
-      ProsCons,
+      ProsCons.configure({ titlePlaceholder: $i18n.t('articles.editor.prosCons.titlePlaceholder') }),
       ProsConsSide,
       Cta.extend({ addNodeView: () => VueNodeViewRenderer(TiptapCtaNode) }),
       ProductCard.extend({ addNodeView: () => VueNodeViewRenderer(TiptapProductNode) }),

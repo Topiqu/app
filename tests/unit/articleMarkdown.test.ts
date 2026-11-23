@@ -36,6 +36,18 @@ describe('contentToMarkdown', () => {
     expect(contentToMarkdown(html)).toBe('**Otazka?**\n- Ano\n- Ne')
   })
 
+  it('flattens a quiz into its title and each question with its options', () => {
+    const questions = JSON.stringify([
+      { pollId: 'p1', question: 'Kolik?', options: [{ id: 'a', label: 'Jedna', correct: true }, { label: 'Dvě' }] },
+      { question: 'Proč?', options: [{ label: 'Ano' }, { label: 'Ne', correct: true }] },
+    ])
+    const html = `<div data-type="quiz" data-quiz-id="z1" data-title="Čísla" data-questions='${questions}'></div>`
+    expect(contentToMarkdown(html)).toBe('**Čísla**\n\n**Kolik?**\n- Jedna\n- Dvě\n\n**Proč?**\n- Ano\n- Ne')
+
+    const legacy = `<div data-type="quiz" data-poll-id="p1" data-question="Kolik?" data-options='[{"label":"Jedna"},{"label":"Dvě","correct":true}]'></div>`
+    expect(contentToMarkdown(legacy)).toBe('**Kolik?**\n- Jedna\n- Dvě')
+  })
+
   it('is empty for empty content', () => {
     expect(contentToMarkdown('')).toBe('')
     expect(contentToMarkdown(null)).toBe('')

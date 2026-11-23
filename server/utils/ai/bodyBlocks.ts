@@ -33,14 +33,19 @@ export const normalizeBodyBlocks = (html: string) => {
   $('[data-type="pros-cons"]').each((_, el) => {
     const $el = $(el)
     const $sides = $el.children('[data-side]')
+    // An optional title paragraph leads; the two columns follow.
+    const titled = $el.children().first().is('p[data-pros-cons-title]') ? 1 : 0
     const valid =
       $el.is('div') &&
-      $el.children().length === 2 &&
+      $el.children().length === 2 + titled &&
       $sides.eq(0).attr('data-side') === 'pros' &&
       $sides.eq(1).attr('data-side') === 'cons' &&
       isProsConsSide($sides.eq(0)) &&
       isProsConsSide($sides.eq(1))
-    if (!valid) $el.replaceWith($sides.length ? $sides.contents() : $el.contents())
+    if (!valid) {
+      $el.children('p[data-pros-cons-title]').removeAttr('data-pros-cons-title')
+      $el.replaceWith($sides.length ? [...$el.children('p').toArray(), ...$sides.contents().toArray()] : $el.contents())
+    }
   })
 
   // CTAs are the author's call: one the writer emits would link wherever the model chose.

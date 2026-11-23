@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { normalizePollOptions, normalizeQuizOptions, pollOptionsAttr, quizOptionsAttr } from '../../shared/utils/polls'
+import {
+  normalizePollOptions,
+  normalizeQuizOptions,
+  normalizeQuizQuestions,
+  pollOptionsAttr,
+  quizQuestionsAttr,
+  readQuizAttrs,
+  scorableQuizQuestions,
+} from '../../shared/utils/polls'
 
 describe('normalizePollOptions', () => {
   it('keeps the id/label shape and the legacy plain-string shape', () => {
@@ -81,22 +89,84 @@ describe('normalizeQuizOptions', () => {
   })
 })
 
-describe('quizOptionsAttr', () => {
-  const options = [
-    { id: 'o1', label: 'Šest' },
-    { id: 'o2', label: 'Osm', correct: true },
-  ]
+describe('quiz questions', () => {
+  const question = {
+    pollId: 'p1',
+    question: 'Kolik?',
+    options: [
+      { id: 'o1', label: 'Šest' },
+      { id: 'o2', label: 'Osm', correct: true },
+    ],
+    explanation: 'Protože.',
+  }
 
-  it('carries the ids and the correct flag through', () => {
-    expect(JSON.parse(quizOptionsAttr(options, 'Možnost 1'))).toEqual(options)
+  it('carries poll ids, option ids, the answer and the explanation through, idempotently', () => {
+    const once = quizQuestionsAttr([question])
+    expect(JSON.parse(once)).toEqual([question])
+    expect(quizQuestionsAttr(JSON.parse(once))).toBe(once)
   })
 
-  it('is idempotent', () => {
-    const once = quizOptionsAttr(options, 'Možnost 1')
-    expect(quizOptionsAttr(JSON.parse(once), 'Možnost 1')).toBe(once)
+  it('trims texts, keeps a blank question being retyped and caps the count at ten', () => {
+    expect(normalizeQuizQuestions([{ question: '  ', options: ['A', 'B'], explanation: ' ' }, 'x', null])).toEqual([
+      { question: '', options: [{ label: 'A' }, { label: 'B' }] },
+    ])
+    expect(normalizeQuizQuestions(Array.from({ length: 12 }, () => question))).toHaveLength(10)
+    expect(normalizeQuizQuestions('nope')).toEqual([])
   })
 
-  it('falls back to the caller-supplied label only when there is nothing to normalize', () => {
-    expect(quizOptionsAttr(undefined, 'Option 1')).toBe(JSON.stringify([{ label: 'Option 1' }]))
+  it('reads the stored format', () => {
+    const attrs: Record<string, string> = {
+      'data-quiz-id': 'quiz-1',
+      'data-title': ' Pavouci ',
+      'data-questions': JSON.stringify([question]),
+    }
+    expect(readQuizAttrs((name) => attrs[name])).toEqual({ quizId: 'quiz-1', title: 'Pavouci', questions: [question] })
+  })
+
+  it('reads the single-question format as a one-question quiz keyed by its poll id', () => {
+    const attrs: Record<string, string> = {
+      'data-poll-id': 'p1',
+      'data-question': 'Kolik?',
+      'data-options': JSON.stringify(question.options),
+      'data-explanation': 'Protože.',
+    }
+    expect(readQuizAttrs((name) => attrs[name])).toEqual({ quizId: 'p1', title: '', questions: [question] })
+  })
+
+  it('scores only stamped questions with text and exactly one answer', () => {
+    const quiz = (questions: unknown[]) => ({ title: '', questions: normalizeQuizQuestions(questions) })
+    expect(scorableQuizQuestions(quiz([question]))).toEqual([question])
+    expect(scorableQuizQuestions(quiz([{ ...question, pollId: undefined }]))).toEqual([])
+    expect(scorableQuizQuestions(quiz([{ ...question, question: ' ' }]))).toEqual([])
+    expect(scorableQuizQuestions(quiz([{ ...question, options: [{ id: 'o1', label: 'A', correct: true }] }]))).toEqual(
+      [],
+    )
+    expect(
+      scorableQuizQuestions(
+        quiz([
+          {
+            ...question,
+            options: [
+              { id: 'o1', label: 'A' },
+              { label: 'B', correct: true },
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([])
+    expect(
+      scorableQuizQuestions(
+        quiz([
+          {
+            ...question,
+            options: [
+              { id: 'o1', label: 'A' },
+              { id: 'o2', label: 'B' },
+            ],
+          },
+        ]),
+      ),
+    ).toEqual([])
+    expect(scorableQuizQuestions(quiz([{ ...question, explanation: undefined }]))[0]!.explanation).toBe('')
   })
 })

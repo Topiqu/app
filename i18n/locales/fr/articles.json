@@ -355,7 +355,12 @@
       "noPolls": "Aucun sondage",
       "addOption": "Ajouter une option",
       "yourVote": "Votre vote",
-      "notOpenYet": "Le vote ouvre dès la publication de l'article."
+      "notOpenYet": "Le vote ouvre dès la publication de l'article.",
+      "label": "Sondage",
+      "edit": "Modifier le sondage",
+      "question": "Question",
+      "options": "Options",
+      "removeOption": "Supprimer l’option {index}"
     },
     "activity": {
       "filterTags": "Filtrer par étiquette",
@@ -464,7 +469,8 @@
         "title": "Insérer un produit",
         "description": "Produits de votre flux connecté ou de votre boutique Shopify. La carte affiche le prix et la disponibilité du jour.",
         "search": "Rechercher des produits",
-        "empty": "Aucun produit en stock ne correspond. Connectez un flux de produits ou Shopify dans Connaissances.",
+        "empty": "Aucun produit en stock ne correspond.",
+        "connect": "Connectez vos produits dans Connaissances",
         "failed": "Le produit n'a pas pu être inséré.",
         "card": "Fiche produit"
       },
@@ -1231,11 +1237,20 @@
           "info": "Discret"
         },
         "defaultTitle": "Besoin d’aide à ce sujet ?",
-        "defaultLabel": "Contactez-nous"
+        "defaultLabel": "Contactez-nous",
+        "edit": "Modifier l’appel à l’action",
+        "incomplete": "Renseignez le titre et le libellé du bouton. Sans eux, l’encadré n’est pas affiché."
       },
       "prosCons": {
         "pros": "Avantages",
-        "cons": "Inconvénients"
+        "cons": "Inconvénients",
+        "titlePlaceholder": "Titre, p. ex. l’option évaluée (facultatif)"
+      },
+      "block": {
+        "done": "Terminé"
+      },
+      "chart": {
+        "unreadable": "Les lecteurs verront un tableau plutôt qu’un graphique. Les colonnes après la première doivent contenir des nombres dans une même unité."
       }
     },
     "image": {
@@ -1263,13 +1278,26 @@
       "notOpenYet": "Les réponses seront ouvertes à la publication de l’article.",
       "defaultQuestion": "Saisissez la question du quiz",
       "question": "Question du quiz",
-      "delete": "Supprimer le quiz",
       "options": "Réponses – cochez la bonne",
       "markCorrect": "Marquer l’option {index} comme bonne réponse",
       "removeOption": "Retirer l’option {index}",
       "correctMissing": "Cochez une réponse renseignée comme bonne, sinon les réponses ne pourront pas être évaluées.",
       "explanation": "Explication (facultative)",
-      "explanationHelp": "Affichée aux lecteurs après leur réponse."
+      "explanationHelp": "Affichée aux lecteurs après leur réponse.",
+      "progress": "Question {current} sur {total}",
+      "next": "Question suivante",
+      "showResult": "Voir le résultat",
+      "score": "Score : {score} sur {total}",
+      "comparison": "Mieux que {percent} % des autres lecteurs ayant terminé le quiz.",
+      "firstFinisher": "Personne d’autre n’a encore terminé ce quiz.",
+      "edit": "Modifier le quiz",
+      "title": "Titre du quiz (facultatif)",
+      "questionNumber": "Question {index}",
+      "addQuestion": "Ajouter une question",
+      "removeQuestion": "Supprimer la question {index}",
+      "moveUp": "Monter la question {index}",
+      "moveDown": "Descendre la question {index}",
+      "questionLimit": "Un quiz peut compter au plus {max} questions."
     },
     "chart": {
       "showData": "Afficher les données",
