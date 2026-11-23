@@ -964,13 +964,7 @@ export default defineMonitoredTask({
           })
         continue
       }
-      // The guarded write is the claim: an overlapping run or replica that read the same slot
-      // updates nothing and leaves the site alone.
-      const claimed = await prisma.clientSite.updateMany({
-        where: { id: client.id, nextReleaseAt: client.nextReleaseAt },
-        data: { nextReleaseAt: plan.following },
-      })
-      if (claimed.count) due.push({ client, slot: plan.slot })
+      if (await claimSlot(client.id, client.nextReleaseAt, plan.following)) due.push({ client, slot: plan.slot })
     }
     const clients = due.map(({ client }) => client)
 

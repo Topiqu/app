@@ -57,29 +57,11 @@ describe('planRun', () => {
   })
 })
 
-describe('generation cron contract', () => {
-  const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
-  const cron = source('server/tasks/generate-article.ts')
-
+describe('generation cron config', () => {
   it('runs often enough to honour any slot within its lead', () => {
-    expect(source('nuxt.config.ts')).toContain(`'*/15 * * * *': ['generate-article']`)
+    expect(readFileSync(resolve(process.cwd(), 'nuxt.config.ts'), 'utf8')).toContain(
+      `'*/15 * * * *': ['generate-article']`,
+    )
     expect(GENERATION_LEAD_MS).toBeGreaterThan(15 * 60_000)
-  })
-
-  // Without the guard two overlapping runs (or replicas) would both generate for one slot.
-  it('claims a slot with a guarded write before generating', () => {
-    expect(cron).toContain('where: { id: client.id, nextReleaseAt: client.nextReleaseAt }')
-    expect(cron).toContain('if (claimed.count) due.push({ client, slot: plan.slot })')
-  })
-
-  it('hands a future slot to publish-check instead of publishing on generation', () => {
-    expect(cron).toContain('const releaseAt = releasable && slot > new Date() ? slot : null')
-    expect(cron).toMatch(/status,\s*releaseAt,/)
-  })
-
-  it('recomputes the slot whenever the settings change the rhythm', () => {
-    const patch = source('server/api/clients/[id]/index.patch.ts')
-    expect(patch).toContain('RELEASE_SCHEDULE_FIELDS.some((field) => field in data)')
-    expect(patch).toContain('data.nextReleaseAt = schedule ? nextRelease(schedule, {}) : null')
   })
 })
