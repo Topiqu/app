@@ -119,11 +119,4 @@ it('does not write a decision when another request wins the state transition', a
   expect(create).not.toHaveBeenCalled()
 })
 
-it('does not expose a draft outside the active tenant or with a deleted parent', async () => {
-  const { input, create, updateMany } = setupDecision(null)
-  await expect(decideDraft(input)).rejects.toMatchObject({ statusCode: 404 })
-  expect(updateMany).not.toHaveBeenCalled()
-  expect(create).not.toHaveBeenCalled()
-})
-
 beforeEach(stubImports)

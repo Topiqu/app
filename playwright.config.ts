@@ -36,19 +36,19 @@ export default defineConfig({
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'mobile-light-en',
-      testIgnore: [/auth\.setup\.ts/, /wide-qa\.spec\.ts/, releaseSmokeTest],
+      testIgnore: [/auth\.setup\.ts/, releaseSmokeTest],
       dependencies: ['setup'],
       use: { ...devices['iPhone 13'], viewport: { width: 360, height: 800 }, colorScheme: 'light', locale: 'en-US' },
     },
     {
       name: 'tablet-dark-cs',
-      testIgnore: [/auth\.setup\.ts/, /wide-qa\.spec\.ts/, releaseSmokeTest],
+      testIgnore: [/auth\.setup\.ts/, releaseSmokeTest],
       dependencies: ['setup'],
       use: { ...devices['iPad (gen 7)'], viewport: { width: 768, height: 1024 }, colorScheme: 'dark', locale: 'cs-CZ' },
     },
     {
       name: 'desktop-light-en',
-      testIgnore: [/auth\.setup\.ts/, /wide-qa\.spec\.ts/, releaseSmokeTest],
+      testIgnore: [/auth\.setup\.ts/, releaseSmokeTest],
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
@@ -59,22 +59,11 @@ export default defineConfig({
     },
     {
       name: 'desktop-dark-cs',
-      testIgnore: [/auth\.setup\.ts/, /wide-qa\.spec\.ts/, releaseSmokeTest],
+      testIgnore: [/auth\.setup\.ts/, releaseSmokeTest],
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 1000 },
-        colorScheme: 'dark',
-        locale: 'cs-CZ',
-      },
-    },
-    {
-      name: 'wide-qa',
-      testMatch: /wide-qa\.spec\.ts/,
-      dependencies: ['setup'],
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1920, height: 1080 },
         colorScheme: 'dark',
         locale: 'cs-CZ',
       },

@@ -117,7 +117,8 @@
     "poll": {
       "hpTitle": "Najnowsza ankieta",
       "notOpenYet": "Głosowanie rozpocznie się po publikacji artykułu.",
-      "yourVote": "Twój głos"
+      "yourVote": "Twój głos",
+      "label": "Ankieta"
     },
     "readingTime": "{0} min czytania",
     "relatedArticles": {
@@ -165,7 +166,13 @@
       "correct": "Dobrze!",
       "incorrect": "Nie tym razem. Poprawna odpowiedź to „{answer}”.",
       "correctShare": "{percent}% czytelników odpowiedziało poprawnie",
-      "notOpenYet": "Odpowiadać można po publikacji artykułu."
+      "notOpenYet": "Odpowiadać można po publikacji artykułu.",
+      "progress": "Pytanie {current} z {total}",
+      "next": "Następne pytanie",
+      "showResult": "Pokaż wynik",
+      "score": "{score} z {total} poprawnie",
+      "comparison": "Lepiej niż {percent}% pozostałych czytelników, którzy ukończyli quiz.",
+      "firstFinisher": "Nikt inny nie ukończył jeszcze tego quizu."
     },
     "chart": {
       "showData": "Pokaż dane",
@@ -482,7 +489,13 @@
     },
     "price": {
       "label": "Kursy i ceny",
-      "source": "Kursy: EBC, kryptowaluty: Coinbase · zaktualizowano"
+      "ecb": "Kursy: EBC",
+      "ecbOn": "Kursy: EBC, {date}",
+      "coinbase": "Kryptowaluty: Coinbase",
+      "coinbaseAt": "Kryptowaluty: Coinbase, {time}",
+      "change24h": "w ciągu 24 godzin",
+      "changeFixing": "od poprzedniego kursu EBC",
+      "trend": "W ciągu 30 dni z {from} do {to}"
     },
     "weather": {
       "clear": "Bezchmurnie",

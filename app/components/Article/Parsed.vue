@@ -7,7 +7,7 @@
       <WidgetCta
         v-else-if="block.type === 'cta'"
         :config="{ ...block.cta, button: { url: block.cta.url, label: block.cta.label }, image: null }"
-        heading="p"
+        inline
         class="not-prose my-8"
       />
       <ArticleProductCard v-else-if="block.type === 'product'" :product="block.product" />

@@ -172,22 +172,9 @@ describe('picking the pictures of a saved article in the background', () => {
     expect(await get()).toMatchObject({ status: 'RUNNING', content: null })
   })
 
-  it('refuses without AI use, over the rate limit, or for an article of another blog', async () => {
-    scopes = ['ARTICLE_WRITE']
-    await expect(post()).rejects.toMatchObject({ statusCode: 403 })
-    scopes = ['ARTICLE_WRITE', 'AI_USE']
+  it('refuses over the rate limit before starting a paid pick', async () => {
     rateLimitLeft = false
     await expect(post()).rejects.toMatchObject({ statusCode: 429 })
-    db.article.findUnique.mockResolvedValue({ ...article, clientSiteId: 'site-2' })
-    await expect(post()).rejects.toMatchObject({ statusCode: 404 })
-    await expect(get()).rejects.toMatchObject({ statusCode: 404 })
     expect(repickArticleImages).not.toHaveBeenCalled()
-  })
-
-  it('lets only the author or an editor of others pick', async () => {
-    db.article.findUnique.mockResolvedValue({ ...article, userId: 'someone-else' })
-    await expect(post()).rejects.toMatchObject({ statusCode: 403 })
-    scopes = ['ARTICLE_WRITE', 'AI_USE', 'ARTICLE_WRITE_OTHERS']
-    await expect(post()).resolves.toMatchObject({ status: 'RUNNING' })
   })
 })

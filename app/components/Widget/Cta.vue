@@ -2,7 +2,7 @@
   <section
     class="@container overflow-hidden rounded-(--topiqu-surface-radius)"
     :class="
-      config.tone === 'accent' && !preview
+      config.tone === 'accent' && !preview && !inline
         ? 'bg-[var(--topiqu-cta-bg,var(--ui-primary))] text-[var(--topiqu-cta-fg,var(--ui-bg))] dark:bg-[var(--topiqu-cta-dark-bg,var(--ui-primary))]'
         : 'border border-default bg-default text-default'
     "
@@ -12,9 +12,10 @@
     <div class="grid items-center gap-5 p-5 @md:p-6" :class="{ '@xl:grid-cols-[2fr_1fr]': config.image?.url }">
       <div class="min-w-0 space-y-3">
         <component
-          :is="heading"
+          :is="heading ?? (inline ? 'p' : 'h2')"
           :id="titleId"
-          class="text-lg font-semibold tracking-tight text-balance break-words @md:text-xl"
+          class="text-lg font-semibold tracking-tight text-balance break-words"
+          :class="{ '@md:text-xl': !inline }"
         >
           {{ config.title }}
         </component>
@@ -23,7 +24,8 @@
           :to="config.button.url"
           :target="config.button.url.startsWith('https://') ? '_blank' : undefined"
           size="md"
-          :color="config.tone === 'accent' ? 'neutral' : 'primary'"
+          :color="config.tone === 'accent' && !inline ? 'neutral' : 'primary'"
+          :variant="inline && config.tone === 'info' ? 'outline' : 'solid'"
           class="mt-1 max-w-full"
         >
           {{ config.button.label }}
@@ -44,11 +46,13 @@
 <script setup lang="ts">
 import type { CtaConfig } from '~~/shared/utils/widgets'
 
-// Inside an article body the title is a paragraph: a heading there would join the article outline.
+// `inline` is the CTA inside an article body: the hairline frame every body block shares, so it never reads as
+// an advert, and a paragraph title, since a heading there would join the article outline. Tone picks the button.
 const {
   config,
   preview = false,
-  heading = 'h2',
-} = defineProps<{ config: CtaConfig; preview?: boolean; heading?: 'h2' | 'p' }>()
+  inline = false,
+  heading,
+} = defineProps<{ config: CtaConfig; preview?: boolean; inline?: boolean; heading?: 'h2' | 'p' }>()
 const titleId = useId()
 </script>

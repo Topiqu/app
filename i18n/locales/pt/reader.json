@@ -117,7 +117,8 @@
     "poll": {
       "hpTitle": "Sondagem do momento",
       "notOpenYet": "A votação abre quando o artigo for publicado.",
-      "yourVote": "O seu voto"
+      "yourVote": "O seu voto",
+      "label": "Sondagem"
     },
     "readingTime": "{0} min de leitura",
     "relatedArticles": {
@@ -165,7 +166,13 @@
       "correct": "Correto!",
       "incorrect": "Não exatamente. A resposta correta é «{answer}».",
       "correctShare": "{percent}% dos leitores acertaram",
-      "notOpenYet": "Poderá responder assim que o artigo for publicado."
+      "notOpenYet": "Poderá responder assim que o artigo for publicado.",
+      "progress": "Pergunta {current} de {total}",
+      "next": "Pergunta seguinte",
+      "showResult": "Ver o resultado",
+      "score": "{score} de {total} certas",
+      "comparison": "Melhor do que {percent}% dos outros leitores que concluíram o quiz.",
+      "firstFinisher": "Mais ninguém concluiu ainda este quiz."
     },
     "chart": {
       "showData": "Mostrar os dados",
@@ -482,7 +489,13 @@
     },
     "price": {
       "label": "Câmbios e preços",
-      "source": "Câmbios: BCE, cripto: Coinbase · atualizado"
+      "ecb": "Câmbios: BCE",
+      "ecbOn": "Câmbios: BCE, {date}",
+      "coinbase": "Cripto: Coinbase",
+      "coinbaseAt": "Cripto: Coinbase, {time}",
+      "change24h": "em 24 horas",
+      "changeFixing": "desde o câmbio anterior do BCE",
+      "trend": "Em 30 dias, de {from} para {to}"
     },
     "weather": {
       "clear": "Céu limpo",

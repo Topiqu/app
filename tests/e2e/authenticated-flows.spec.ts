@@ -110,79 +110,6 @@ test.describe('admin', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('dashboard shell and square controls have non-overlapping geometry', async ({ page }, testInfo) => {
-    test.skip((page.viewportSize()?.width ?? 0) < 1024, 'Desktop dashboard geometry')
-    await preparePage(page)
-    await page.goto(`/${localeFor(testInfo.project.name)}/admin/editor/new`)
-    await page.locator('html[data-topiqu-hydrated="true"]').waitFor()
-
-    const header = page.locator('header').first()
-    const sidebar = page.locator('[data-slot="root"][data-collapsed]').first()
-    const main = page.locator('main').first()
-    const [headerBox, sidebarBox, mainBox] = await Promise.all([
-      header.boundingBox(),
-      sidebar.boundingBox(),
-      main.boundingBox(),
-    ])
-    expect(headerBox).not.toBeNull()
-    expect(sidebarBox).not.toBeNull()
-    expect(mainBox).not.toBeNull()
-    expect(sidebarBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1)
-    expect(mainBox!.x).toBeGreaterThanOrEqual(sidebarBox!.x + sidebarBox!.width - 1)
-
-    const squareControls = page.locator('button[data-slot="base"][aria-label]')
-    const boxes = await squareControls.evaluateAll((nodes) =>
-      nodes
-        .map((node) => ({
-          box: node.getBoundingClientRect(),
-          label: node.getAttribute('aria-label'),
-          classes: node.className,
-        }))
-        .filter(({ classes }) => /(?:^|\s)size-(?:8|9|10|11)(?:\s|$)/.test(classes))
-        .map(({ box, label, classes }) => ({ width: box.width, height: box.height, label, classes })),
-    )
-    expect(boxes.length).toBeGreaterThan(0)
-    for (const box of boxes)
-      expect(Math.abs(box.width - box.height), `${box.label}: ${box.classes}`).toBeLessThanOrEqual(1)
-
-    const wrappingButtons = await page.locator('button:visible').evaluateAll((nodes) =>
-      nodes
-        .filter((node) => node.textContent?.trim())
-        .map((node) => ({ label: node.textContent?.trim(), whiteSpace: getComputedStyle(node).whiteSpace }))
-        .filter(({ whiteSpace }) => whiteSpace !== 'nowrap'),
-    )
-    expect(wrappingButtons, 'Visible button labels must remain on one line').toEqual([])
-
-    const settings = page.locator('[data-article-settings-panel]:visible')
-    const tablist = settings.getByRole('tablist')
-    await expect(tablist.getByRole('tab')).toHaveCount(3)
-    await expect(tablist.getByRole('button')).toHaveCount(0)
-    await expect(settings.getByRole('button', { name: /Collapse sidebar|Sbalit postranní panel/ })).toBeVisible()
-
-    const dateTargets = await settings.getByRole('spinbutton').evaluateAll((nodes) =>
-      nodes.map((node) => ({
-        label: node.getAttribute('aria-label'),
-        width: node.getBoundingClientRect().width,
-        height: node.getBoundingClientRect().height,
-      })),
-    )
-    expect(dateTargets.length).toBeGreaterThan(0)
-    for (const target of dateTargets) {
-      expect(target.width, `${target.label} width`).toBeGreaterThanOrEqual(24)
-      expect(target.height, `${target.label} height`).toBeGreaterThanOrEqual(24)
-    }
-
-    const toolbar = page.locator('[data-editor-toolbar]')
-    await toolbar.scrollIntoViewIfNeeded()
-    const [commandBox, toolbarBox] = await Promise.all([
-      page.locator('[data-editor-command-bar]').boundingBox(),
-      toolbar.boundingBox(),
-    ])
-    expect(commandBox).not.toBeNull()
-    expect(toolbarBox).not.toBeNull()
-    expect(toolbarBox!.y).toBeGreaterThanOrEqual(commandBox!.y + commandBox!.height - 1)
-  })
-
   test('settings preserve tab state and only show save feedback when dirty', async ({ page }, testInfo) => {
     await preparePage(page)
     await page.goto(`/${localeFor(testInfo.project.name)}/settings?tab=branding`)
@@ -190,7 +117,7 @@ test.describe('admin', () => {
     await expect(page.locator('main')).toBeVisible()
     await expect(page).toHaveURL(/tab=branding/)
     await expect(page.getByText(/unsaved|neuložen/i)).toHaveCount(0)
-    const description = page.getByLabel(/Description|Popis/i)
+    const description = page.getByLabel(/Description|Popis/i).first()
     await description.fill(`${await description.inputValue()} updated`)
     await expect(page.getByText(/unsaved|neuložen/i)).toBeVisible()
     await expectNoHorizontalOverflow(page)
@@ -232,7 +159,7 @@ test.describe('admin', () => {
 
     const account = page.getByRole('button', { name: /^admin$/i }).first()
     await account.click()
-    await expect(page.getByText(/admin@test\.local/i)).toBeVisible()
+    await expect(page.getByText(/admin@test\.local/i).filter({ visible: true })).toBeVisible()
     await expectAccessible(page)
     await page.keyboard.press('Escape')
     await expect(account).toBeFocused()

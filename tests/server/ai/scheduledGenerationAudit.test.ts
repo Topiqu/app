@@ -78,7 +78,7 @@ const setup = async (
     communityInsight,
     articleQuality,
   }
-  const generated = {
+  const generated: Record<string, unknown> = {
     title: 'Generated article',
     perex: 'An introduction',
     content: '<p>A useful article.</p>',
@@ -189,8 +189,27 @@ const setup = async (
     linkCluster,
     linkBatchItem,
     reservedTopic,
+    generated,
   }
 }
+
+// The cron writes its own Article row instead of going through `POST /api/articles`.
+describe('scheduled article row', () => {
+  it('persists the cover, its credit, the linkable sources and the picked format', async () => {
+    const { run, createArticle, generated, reservation } = await setup()
+    generated.articleImageCredit = { author: 'AI', license: 'generated' }
+    generated.sources = ['https://example.com/a', 'not a url']
+    await run()
+    expect(createArticle.mock.calls[0]![0].data).toMatchObject({
+      imageUrl: 'https://images.test/cover',
+      imageCredit: { author: 'AI', license: 'generated' },
+      sources: ['https://example.com/a'],
+      format: 'guide',
+    })
+    expect(reservation).toHaveBeenCalledTimes(1)
+    expect(reservation.mock.calls[0]![1]).toBe('SCHEDULED_ARTICLE')
+  })
+})
 
 describe('generation client', () => {
   it('loads the saved quality, or the autopilot would always write and charge Standard', async () => {

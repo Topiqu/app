@@ -30,3 +30,13 @@ export const ARTICLE_TABLE_CLASS = [
  * `.tableWrapper` scroll box, column-resize handles and selected-cell overlay.
  */
 export const EDITOR_TABLE_CLASS = 'editor-table'
+
+/**
+ * The one frame every interactive or embedded body block uses (quiz, poll, chart, CTA, product, X post): a hairline
+ * and no shadow or tint, so blocks read as part of the article. Colour belongs to small details only.
+ */
+export const ARTICLE_BLOCK_CLASS =
+  'not-prose my-8 rounded-(--topiqu-surface-radius) border border-default bg-default p-5 sm:p-6'
+
+/** The small caption above a block ("Kvíz", "Anketa"). */
+export const ARTICLE_BLOCK_LABEL_CLASS = 'text-xs font-semibold uppercase tracking-wider text-muted'

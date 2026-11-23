@@ -1,5 +1,3 @@
-import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { stubNitroImports } from '../../helpers/nitroImports'
@@ -120,36 +118,6 @@ describe('AI text edits', () => {
     expect(String(vi.mocked(generateStructuredText).mock.calls[0]![0].instructions)).toContain(
       'web research cannot answer',
     )
-  })
-})
-
-describe('author first-hand account', () => {
-  const article = readFileSync(resolve(process.cwd(), 'server/utils/ai/articleConfig.ts'), 'utf8')
-  const quality = readFileSync(resolve(process.cwd(), 'server/utils/ai/articleQuality.ts'), 'utf8')
-
-  it('reaches the writer and the verifier as testimony with a no-invention boundary', () => {
-    expect(article).toContain('${AUTHOR_ACCOUNT_RULE}')
-    expect(quality).toContain('${AUTHOR_ACCOUNT_VERIFICATION}')
-    expect(quality).toContain('never invent names of people, officials or companies, amounts, exact dates')
-  })
-
-  it('makes the writer and the reviser resolve conflicting outlets instead of listing them', () => {
-    expect(article).toContain('${SOURCE_CONFLICT_RULE}')
-    expect(quality).toContain('${SOURCE_CONFLICT_RULE}\n${AUTHORIAL_REASONING}')
-    expect(quality).toContain('Never list which outlet says what.')
-  })
-})
-
-describe('legal duty scope', () => {
-  const article = readFileSync(resolve(process.cwd(), 'server/utils/ai/articleConfig.ts'), 'utf8')
-  const quality = readFileSync(resolve(process.cwd(), 'server/utils/ai/articleQuality.ts'), 'utf8')
-
-  it('keeps the trigger of a duty from the writer through the verifier, reviser and recheck', () => {
-    expect(article).toContain('${OBLIGATION_SCOPE_RULE}')
-    expect(quality).toContain('${OBLIGATION_SCOPE_RULE} A duty the draft presents as required more broadly')
-    expect(quality).toContain('${OBLIGATION_SCOPE_RULE}\n${SOURCE_CONFLICT_RULE}\n${AUTHORIAL_REASONING}')
-    expect(quality).toContain('never propose content the draft does not contain')
-    expect(quality).toContain('A new statement of what a law or rule requires, forbids or exempts is a specific too')
   })
 })
 

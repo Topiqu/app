@@ -166,4 +166,14 @@ describe('body blocks in Markdown exports', () => {
       ),
     ).toBe('Výhody\n\n- A\n\nNevýhody\n\n- B')
   })
+
+  it('leads with a callout label and a pros/cons title, and skips an empty title', () => {
+    expect(contentToMarkdown('<aside data-type="callout" data-tone="tip" aria-label="Tip"><p>Text.</p></aside>')).toBe(
+      '**Tip**\n\nText.',
+    )
+    const block = (title: string) =>
+      `<div data-type="pros-cons"><p data-pros-cons-title="">${title}</p><div data-side="pros"><p>Výhody</p><ul><li><p>A</p></li></ul></div><div data-side="cons"><p>Nevýhody</p><ul><li><p>B</p></li></ul></div></div>`
+    expect(contentToMarkdown(block('Pelety'))).toBe('**Pelety**\n\nVýhody\n\n- A\n\nNevýhody\n\n- B')
+    expect(contentToMarkdown(block(''))).toBe('Výhody\n\n- A\n\nNevýhody\n\n- B')
+  })
 })

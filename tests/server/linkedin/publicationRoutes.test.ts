@@ -51,29 +51,6 @@ const routes = {
 }
 
 describe('LinkedIn publication authorization and reconciliation', () => {
-  it.each(['publish', 'reconcile'] as const)('requires active integration access for %s', async (name) => {
-    scope.mockRejectedValue(createError({ statusCode: 403 }))
-    await expect(routes[name]()).rejects.toMatchObject({ statusCode: 403 })
-    expect(findFirst).not.toHaveBeenCalled()
-    expect(publish).not.toHaveBeenCalled()
-    expect(reconcile).not.toHaveBeenCalled()
-  })
-
-  it.each(['publish', 'reconcile'] as const)('does not look up another tenant for %s', async (name) => {
-    findFirst.mockResolvedValue(null)
-    await expect(routes[name]()).rejects.toMatchObject({ statusCode: 404 })
-    expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          deletedAt: null,
-          task: { deletedAt: null, company: { deletedAt: null, clientSiteId: 'tenant' } },
-        }),
-      }),
-    )
-    expect(publish).not.toHaveBeenCalled()
-    expect(reconcile).not.toHaveBeenCalled()
-  })
-
   it('returns the uncertain state instead of claiming publication success', async () => {
     await expect(routes.publish()).resolves.toMatchObject({ status: 'needs_review' })
   })

@@ -1,6 +1,6 @@
 <template>
   <figure
-    class="not-prose my-8 flex flex-col gap-3 rounded-(--topiqu-surface-radius) border border-default bg-default p-4 shadow-sm sm:p-5"
+    class="not-prose my-8 flex flex-col gap-3 rounded-(--topiqu-surface-radius) border border-default bg-default p-4 sm:p-5"
   >
     <figcaption class="flex min-w-0 items-center gap-3">
       <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-inverted text-inverted">

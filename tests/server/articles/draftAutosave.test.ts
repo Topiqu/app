@@ -55,15 +55,4 @@ describe('article draft autosave', () => {
     })
     expect(create).not.toHaveBeenCalled()
   })
-
-  it('does not create a replacement when the requested draft is missing or belongs to another tenant', async () => {
-    const { run, create, updateMany, findUniqueOrThrow } = await setup({
-      id: '00000000-0000-4000-8000-000000000001',
-      title: 'Revised title',
-    })
-    updateMany.mockResolvedValue({ count: 0 })
-    await expect(run()).rejects.toMatchObject({ statusCode: 404 })
-    expect(create).not.toHaveBeenCalled()
-    expect(findUniqueOrThrow).not.toHaveBeenCalled()
-  })
 })

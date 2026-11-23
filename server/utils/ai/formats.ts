@@ -260,7 +260,7 @@ const moduleRules = (selected: readonly ArticleModule[]) => {
       ? 'The author explicitly requested a reader poll. Include exactly one concise poll with 2-5 meaningful options.'
       : 'This article must NOT contain a reader poll.',
     has('quiz')
-      ? 'The author explicitly requested a reader quiz. Include exactly one quiz that tests a fact the article explains.'
+      ? 'The author explicitly requested a reader quiz. Include exactly one quiz with 1-5 questions on facts the article explains: only as many as the article genuinely supports, never padded to reach a number.'
       : 'This article must NOT contain a reader quiz.',
     has('images')
       ? 'This article must contain 1-4 useful images in the body, each represented by a numbered image slot and matching image instruction.'

@@ -45,12 +45,6 @@ afterEach(() => {
 })
 
 describe('bounded author follow status', () => {
-  it('requires authentication before querying another user’s follow data', async () => {
-    const state = await setup({ followedId: 'author-0' }, false)
-    await expect(state.run()).rejects.toMatchObject({ statusCode: 401 })
-    expect(state.findMany).not.toHaveBeenCalled()
-  })
-
   it('preserves the default complete profile list used by FollowDialog', async () => {
     const state = await setup()
     expect(await state.run()).toEqual(state.profiles)

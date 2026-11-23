@@ -173,19 +173,23 @@ const insertPoll = () =>
     }),
   )
 
-// The first option starts as the correct one, so a new quiz is never saved without an answer.
+// One question whose first option is the answer, so a new quiz is never saved unscoreable.
 const insertQuiz = () =>
   run((c) =>
     c.insertContent({
       type: 'quiz',
       attrs: {
         id: crypto.randomUUID(),
-        question: $t('articles.quiz.defaultQuestion'),
-        options: [1, 2].map((i) => ({
-          label: $t('articles.poll.option', { index: i }),
-          ...(i === 1 && { correct: true }),
-        })),
-        explanation: '',
+        title: '',
+        questions: [
+          {
+            question: $t('articles.quiz.defaultQuestion'),
+            options: [1, 2].map((i) => ({
+              label: $t('articles.poll.option', { index: i }),
+              ...(i === 1 && { correct: true }),
+            })),
+          },
+        ],
       },
     }),
   )
@@ -197,11 +201,15 @@ const insertCta = () =>
       text: '',
       label: $t('articles.editor.cta.defaultLabel'),
       url: '',
-      tone: 'accent',
+      // Subtle by default: a full accent fill in the middle of an article reads as an advert.
+      tone: 'info',
     }),
   )
 
-const toggleCallout = () => run((c) => (editor.value?.isActive('callout') ? c.unsetCallout() : c.setCallout('note')))
+const toggleCallout = () =>
+  run((c) =>
+    editor.value?.isActive('callout') ? c.unsetCallout() : c.setCallout('note', $t('articles.editor.callout.note')),
+  )
 
 const insertProsCons = () =>
   run((c) => c.insertProsCons({ pros: $t('articles.editor.prosCons.pros'), cons: $t('articles.editor.prosCons.cons') }))
@@ -237,18 +245,12 @@ const validateContent = (html: string) => {
       p.setAttribute('data-options', options)
     }
   })
-  // Same pass for quizzes, whose options also carry the correct-answer flag.
+  // Same pass for quizzes: every question's poll and option ids and its answer flag must survive.
   doc.querySelectorAll('div[data-type="quiz"]').forEach((quiz) => {
-    let raw: unknown = []
-    try {
-      raw = JSON.parse(quiz.getAttribute('data-options') ?? '[]')
-    } catch (e) {
-      console.error(e)
-    }
-    const options = quizOptionsAttr(raw, $t('articles.poll.defaultOption'))
-    if (options !== quiz.getAttribute('data-options')) {
+    const questions = quizQuestionsAttr(readQuizAttrs((name) => quiz.getAttribute(name)).questions)
+    if (questions !== quiz.getAttribute('data-questions')) {
       changed = true
-      quiz.setAttribute('data-options', options)
+      quiz.setAttribute('data-questions', questions)
     }
   })
   return changed ? doc.body.innerHTML : html

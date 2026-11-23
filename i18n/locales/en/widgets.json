@@ -178,10 +178,16 @@
     },
     "price": {
       "label": "Rates and prices",
-      "source": "Rates: ECB, crypto: Coinbase · updated",
       "assets": "What to show",
       "assetsHint": "Up to 6 items",
-      "quote": "Price in"
+      "quote": "Price in",
+      "ecb": "Rates: ECB",
+      "ecbOn": "Rates: ECB, {date}",
+      "coinbase": "Crypto: Coinbase",
+      "coinbaseAt": "Crypto: Coinbase, {time}",
+      "change24h": "over 24 hours",
+      "changeFixing": "since the previous ECB rate",
+      "trend": "Over 30 days from {from} to {to}"
     },
     "weather": {
       "source": "Weather data: MET Norway",

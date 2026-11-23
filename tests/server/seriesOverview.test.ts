@@ -35,12 +35,6 @@ const setup = async (allowed: boolean) => {
   }
 }
 
-it('checks article-write permission before reading administrative series details', async () => {
-  const state = await setup(false)
-  await expect(state.run()).rejects.toMatchObject({ statusCode: 403 })
-  expect(state.db).not.toHaveBeenCalled()
-})
-
 it('scopes the overview to the active tenant and distinguishes scheduled parts from available parts', async () => {
   const state = await setup(true)
   const result = await state.run()

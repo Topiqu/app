@@ -9,7 +9,7 @@
       icon="mdi:translate"
       trailingIcon="mdi:chevron-down"
       class="uppercase tracking-wide text-muted hover:text-highlighted"
-      :aria-label="$t('articles.translations.languageTabs')"
+      :aria-label="`${$t('articles.translations.languageTabs')}: ${activeTab?.code.toUpperCase() ?? ''}`"
     >
       {{ activeTab?.code }}
     </UButton>

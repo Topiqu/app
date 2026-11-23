@@ -207,6 +207,30 @@ describe.skipIf(!enabled)('subscription invoice allowances on PostgreSQL', () =>
     expect((await db!.clientSite.findUniqueOrThrow({ where: { id: f.site.id } })).firstPaidAt).toEqual(firstPaidAt)
   })
 
+  it('credits an article pack once it is paid, and only once', async () => {
+    const f = await fixture()
+    const session = {
+      id: `cs_${randomUUID()}`,
+      mode: 'payment',
+      client_reference_id: f.site.id,
+      metadata: { articles: '25' },
+      payment_status: 'unpaid',
+    }
+    await deliver('checkout.session.completed', session)
+    expect(await db!.articleCreditGrant.count({ where: { clientSiteId: f.site.id } })).toBe(0)
+
+    session.payment_status = 'paid'
+    await deliver('checkout.session.async_payment_succeeded', session)
+    await deliver('checkout.session.async_payment_succeeded', session)
+    expect(
+      await db!.articleCreditGrant.findMany({
+        where: { clientSiteId: f.site.id },
+        select: { amount: true, source: true },
+      }),
+    ).toEqual([{ amount: 25, source: 'PURCHASE' }])
+    expect((await db!.articleCreditWallet.findUniqueOrThrow({ where: { id: f.site.id } })).balance).toBe(25)
+  })
+
   it('keeps annual prorations in the existing monthly slot and carries the discounted recurring budget', async () => {
     const f = await fixture()
     const start = new Date(Date.now() - 86400000)

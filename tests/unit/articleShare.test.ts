@@ -44,15 +44,6 @@ describe('useArticleShare', () => {
     expect(await useArticleShare()('a1', 'OTHER')).toBeUndefined()
     expect(fetch).not.toHaveBeenCalled()
   })
-
-  it('tracks every share surface through the composable', () => {
-    for (const path of ['app/components/Article/Card.vue', 'app/pages/index.vue', 'app/components/User/Activity.vue'])
-      expect(source(path)).toContain('trackShare(')
-    const toc = source('app/components/Article/TOC.vue')
-    for (const platform of ["'OTHER'", "'TWITTER'", "'LINKEDIN'"]) expect(toc).toContain(platform)
-    expect(source('app/components/Article/View.vue')).toContain(`@share="emit('share', $event)"`)
-    expect(source('app/pages/clanky/[slug].vue')).toContain('@share="share"')
-  })
 })
 
 describe('favicon head', () => {

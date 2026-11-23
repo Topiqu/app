@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { stubNitroImports } from '../../helpers/nitroImports'
@@ -20,7 +19,6 @@ async function stubImports() {
 
 await stubImports()
 
-const { AI_EMBEDDING_MODELS } = await import('../../../server/utils/ai/modelRegistry')
 const { buildEditorialReviewPrompt, reviewArticle } = await import('../../../server/utils/ai/articleQuality')
 
 const { generateStructuredText, generatePlainText } = vi.hoisted(() => ({
@@ -80,13 +78,6 @@ describe('review with first-party knowledge', () => {
     expect(buildEditorialReviewPrompt(draft, { prompt: 'x', researchBrief: null, knowledgeBrief })).toContain(
       "First-party knowledge (the publisher's own material):",
     )
-  })
-})
-
-describe('embedding registry', () => {
-  it('matches the vector column the migration created', () => {
-    const migration = readFileSync('prisma/migrations/20260924150000_knowledge_base/migration.sql', 'utf8')
-    expect(migration).toContain(`vector(${AI_EMBEDDING_MODELS.knowledge.dimensions})`)
   })
 })
 

@@ -118,7 +118,7 @@ type ReviewDraft = {
   images?: Array<{ query: string }>
   faq?: Array<{ question: string; answer: string }>
   polls?: Array<{ question: string; options: string[] }>
-  quizzes?: Array<{ question: string; options: string[] }>
+  quizzes?: Array<{ title: string; questions: Array<{ question: string; options: string[] }> }>
   videos?: Array<{ url: string; caption?: string }>
   sources?: string[]
 }
@@ -480,7 +480,7 @@ const structureIssues = (draft: ReviewDraft, context: Pick<ReviewContext, 'modul
   )
   requireModule(
     'quiz',
-    (draft.quizzes?.length ?? 0) === 1 && /\[\[QUIZ1\]\]/.test(draft.content),
+    (draft.quizzes?.length ?? 0) === 1 && !!draft.quizzes?.[0]?.questions.length && /\[\[QUIZ1\]\]/.test(draft.content),
     'Add exactly one requested quiz and its [[QUIZ1]] slot.',
   )
   requireModule(

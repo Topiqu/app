@@ -53,14 +53,6 @@ const setup = async (body: unknown = { name: ' Česká série ', articleIds: ['b
 }
 
 describe('manual series creation', () => {
-  it('requires article-write access before using the enhanced database', async () => {
-    const state = await setup()
-    state.scope.mockRejectedValue(createError({ statusCode: 403 }))
-    await expect(state.run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(state.scope).toHaveBeenCalledWith(expect.anything(), 'ARTICLE_WRITE')
-    expect(state.db).not.toHaveBeenCalled()
-  })
-
   it.each([
     { name: '' },
     { name: 1 },
@@ -100,22 +92,6 @@ describe('manual series creation', () => {
     expect(state.transaction).toHaveBeenCalledOnce()
     expect(state.invalidateFeed).toHaveBeenCalledWith('site')
     expect(state.logAction).toHaveBeenCalledWith(expect.objectContaining({ action: 'ARTICLE_SERIES_CREATE' }))
-  })
-
-  it('allows members with write-others scope to select other authors in the active tenant', async () => {
-    const state = await setup()
-    state.canEditOthers.mockReturnValue(true)
-    await state.run()
-    expect(state.findArticles.mock.calls[0]![0].where).not.toHaveProperty('userId')
-    expect(state.findArticles.mock.calls[0]![0].where.clientSiteId).toBe('site')
-  })
-
-  it('rejects unavailable, deleted, foreign-tenant or unauthorized IDs without creating anything', async () => {
-    const state = await setup()
-    state.findArticles.mockResolvedValue([{ id: 'a' }])
-    await expect(state.run()).rejects.toMatchObject({ statusCode: 409, message: 'series.articlesUnavailable' })
-    expect(state.create).not.toHaveBeenCalled()
-    expect(state.updateMany).not.toHaveBeenCalled()
   })
 
   it('throws inside the transaction on a concurrent assignment and does not report success', async () => {

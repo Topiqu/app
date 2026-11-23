@@ -26,11 +26,13 @@ export default defineEventHandler(async (event) => {
 
   if (!comment) throw createError({ statusCode: 404, message: t('common.errors.commentNotFound')! })
 
+  // The policy hides an article the caller cannot read, so `article` is null on another blog's draft.
+  const tenantId = comment.article?.clientSiteId
   const isOwner = comment.userId === user.id
-  const isAdmin = user.role === 'admin' && user.clientSiteId === comment.article.clientSiteId
+  const isAdmin = user.role === 'admin' && tenantId !== undefined && user.clientSiteId === tenantId
 
   if (!isOwner && !isAdmin) throw createError({ statusCode: 403, message: t('common.errors.forbidden')! })
-  if (!isOwner) await requireTenantScope(event, 'CONTENT_MODERATE', comment.article.clientSiteId)
+  if (!isOwner) await requireTenantScope(event, 'CONTENT_MODERATE', tenantId)
 
   const { reason } = await readValidatedBody(event, (input) => {
     const parsed = bodySchema.safeParse(input)
@@ -61,7 +63,7 @@ export default defineEventHandler(async (event) => {
     } catch (error) {
       await reportCaughtError('Comment deletion email failed after persistence', error, {
         commentId,
-        clientSiteId: comment.article.clientSiteId,
+        clientSiteId: tenantId,
       })
     }
   }

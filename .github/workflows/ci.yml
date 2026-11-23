@@ -255,3 +255,10 @@ jobs:
 
       - name: Test recovery, session controls and operator status
         run: bun run test:e2e production-workflows.spec.ts --project=desktop-light-en --project=desktop-dark-cs --workers=1
+
+      # Serial: custom-domain-auth moves the seeded publication to another domain while it runs.
+      - name: Test browser security, privacy, accessibility and core flows
+        run: >-
+          bun run test:e2e core-web-vitals.spec.ts custom-domain-auth.spec.ts private-session-lifecycle.spec.ts
+          public-accessibility.spec.ts authenticated-flows.spec.ts notifications.spec.ts website-import.spec.ts
+          domain-setup.spec.ts --project=desktop-light-en --workers=1

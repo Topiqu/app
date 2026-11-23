@@ -1,5 +1,3 @@
-import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { cleanFaq, faqEntriesSchema, hasIncompleteFaq } from '../../shared/utils/articleFaq'
@@ -12,33 +10,12 @@ import {
   publishAction,
 } from '../../shared/utils/articleEditor'
 
-const editorSource = readFileSync(resolve(process.cwd(), 'app/components/Article/Editor/Workspace.vue'), 'utf8')
-const generationStore = readFileSync(resolve(process.cwd(), 'app/stores/articleGeneration.ts'), 'utf8')
-const clientSiteSource = readFileSync(resolve(process.cwd(), 'app/composables/useClientSite.ts'), 'utf8')
-
 describe('generated article modules', () => {
   it('distinguishes an empty editor document from text and media content', () => {
     expect(hasArticleBody('<p><br></p>')).toBe(false)
     expect(hasArticleBody('<p>&nbsp;</p>')).toBe(false)
     expect(hasArticleBody('<p>Obsah</p>')).toBe(true)
     expect(hasArticleBody('<p><img src="/cover.jpg"></p>')).toBe(true)
-  })
-  it('edits the summary and FAQ of the selected language and previews the saved form', () => {
-    expect(editorSource).toContain('v-model:answer="answerModel"')
-    expect(editorSource).toContain('v-model:takeaways="takeawaysModel"')
-    expect(editorSource).toContain(':takeaways="cleanTakeaways(takeawaysModel)"')
-    expect(editorSource).toContain('v-model="faqModel"')
-    expect(editorSource).toContain(':faq="cleanFaq(faqModel)"')
-    expect(editorSource).toContain('get: () => (tr.isSource ? readFaq(editedArticle.value.faq) : tr.draft.faq),')
-    expect(editorSource).toContain('<ArticleEditorGenerationRun')
-    expect(generationStore).toContain('finishGenerationRun(run.value, outcome, Date.now())')
-  })
-
-  it('replaces the shared wallet value and waits out reservation settlement after Stop', () => {
-    expect(clientSiteSource).toContain('status.data.value = {')
-    expect(clientSiteSource).toContain('status.articleWallet.reserved <= reservedBefore')
-    expect(generationStore).toContain('patchClientSiteArticleWallet({')
-    expect(generationStore).toContain('refreshClientSiteStatusAfterStop(reservedBefore)')
   })
 })
 

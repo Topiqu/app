@@ -682,9 +682,9 @@ Respond ONLY in valid JSON (schema required).
         answer: Boolean(generated.answer),
         takeaways: Boolean(generated.keyTakeaways?.length),
         faq: Boolean(generated.faq?.length),
-        // A quiz carries `data-poll-id` too, so the type decides which module was delivered.
+        // A stamped quiz has `data-quiz-id`; its questions' poll ids live inside `data-questions`.
         poll: /<div\b[^>]*\bdata-type="poll"[^>]*\bdata-poll-id=/i.test(contentWithPolls),
-        quiz: /<div\b[^>]*\bdata-type="quiz"[^>]*\bdata-poll-id=/i.test(contentWithPolls),
+        quiz: /<div\b[^>]*\bdata-type="quiz"[^>]*\bdata-quiz-id=/i.test(contentWithPolls),
         table: /<table\b/i.test(contentWithPolls),
         images: /<img\b/i.test(contentWithPolls),
         youtube: /data-youtube-video/i.test(contentWithPolls),
@@ -964,13 +964,7 @@ export default defineMonitoredTask({
           })
         continue
       }
-      // The guarded write is the claim: an overlapping run or replica that read the same slot
-      // updates nothing and leaves the site alone.
-      const claimed = await prisma.clientSite.updateMany({
-        where: { id: client.id, nextReleaseAt: client.nextReleaseAt },
-        data: { nextReleaseAt: plan.following },
-      })
-      if (claimed.count) due.push({ client, slot: plan.slot })
+      if (await claimSlot(client.id, client.nextReleaseAt, plan.following)) due.push({ client, slot: plan.slot })
     }
     const clients = due.map(({ client }) => client)
 

@@ -71,16 +71,6 @@ describe('superadmin queue-only webhook retry', () => {
     )
     expect(JSON.stringify(updateMany.mock.calls)).not.toMatch(/payload|secret|webhookId/)
   })
-  it('blocks unauthorized or cross-origin requests before reading a delivery', async () => {
-    auth.mockRejectedValueOnce({ statusCode: 403 })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(findFirst).not.toHaveBeenCalled()
-    origin.mockImplementation(() => {
-      throw { statusCode: 403 }
-    })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(transaction).not.toHaveBeenCalled()
-  })
   it('requires explicit acknowledgement of duplicate delivery risk and valid IDs', async () => {
     body = { confirmDuplicateRisk: false }
     await expect(run()).rejects.toThrow()

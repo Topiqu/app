@@ -19,7 +19,13 @@
       :variant="current === tone.value ? 'soft' : 'ghost'"
       size="sm"
       :aria-pressed="current === tone.value"
-      @click="editor.chain().focus().setCalloutTone(tone.value).run()"
+      @click="
+        editor
+          .chain()
+          .focus()
+          .setCalloutTone(tone.value, $t(`articles.editor.callout.${tone.value}`))
+          .run()
+      "
     >
       {{ $t(`articles.editor.callout.${tone.value}`) }}
     </UButton>

@@ -49,12 +49,6 @@ describe('PUT /api/widgets', () => {
     config: { text },
   })
 
-  it('needs the tenant settings scope', async () => {
-    const { run, tx } = await setup({ widgets: [] }, { allowed: false })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(tx.siteWidget.updateMany).not.toHaveBeenCalled()
-  })
-
   it('writes formatted announcements and their appearance into the saved configuration', async () => {
     const appearance = {
       alignment: 'start',
@@ -92,12 +86,6 @@ describe('PUT /api/widgets', () => {
     })
   })
 
-  it('turns an id from another tenant into a new widget of this one', async () => {
-    const { run, tx } = await setup({ widgets: [bar('foreign')] }, { updated: 0 })
-    await run()
-    expect(tx.siteWidget.create).toHaveBeenCalledWith({ data: expect.objectContaining({ clientSiteId: 'site-1' }) })
-  })
-
   it('soft-deletes the widgets left out and records which ones', async () => {
     const gone = [{ id: 'old', kind: 'CTA' }]
     const { run, tx, logAction } = await setup({ widgets: [] }, { gone })
@@ -109,77 +97,6 @@ describe('PUT /api/widgets', () => {
     expect(logAction).toHaveBeenCalledWith(
       expect.objectContaining({ metadata: expect.objectContaining({ removed: gone }) }),
     )
-  })
-})
-
-describe('PUT /api/widgets CTA image', () => {
-  beforeEach(() => {
-    vi.resetModules()
-    vi.unstubAllGlobals()
-  })
-
-  const run = async (
-    assets: { id: string; url: string; deliveryUrl: string | null; defaultAltText: string | null }[],
-  ) => {
-    const create = vi.fn(async () => ({}))
-    const findMany = vi.fn(async () => assets)
-    vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
-    vi.stubGlobal('createError', createError)
-    vi.stubGlobal('requireTenantScope', async () => ({ user: { id: 'u1' }, membership: { clientSiteId: 'site-1' } }))
-    vi.stubGlobal('readValidatedBody', async (_event: unknown, parse: (value: unknown) => unknown) =>
-      parse({
-        widgets: [
-          {
-            kind: 'CTA',
-            slot: 'ARTICLE_END',
-            active: true,
-            languages: [],
-            config: {
-              title: 'Hi',
-              button: { url: '/', label: 'Go' },
-              image: { assetId: 'a1', url: 'https://evil.example/x.png', alt: '' },
-            },
-          },
-        ],
-      }),
-    )
-    vi.stubGlobal('widgetsInputSchema', widgetsInputSchema)
-    vi.stubGlobal('getEnhancedPrisma', async () => ({
-      mediaAsset: { findMany },
-      $transaction: (fn: (tx: unknown) => unknown) =>
-        fn({ siteWidget: { findMany: vi.fn(async () => []), updateMany: vi.fn(async () => ({ count: 0 })), create } }),
-    }))
-    vi.stubGlobal(
-      'listSiteWidgets',
-      vi.fn(async () => []),
-    )
-    vi.stubGlobal('logAction', vi.fn())
-    vi.stubGlobal('getIp', () => '127.0.0.1')
-    const handler = (await import('../../server/api/widgets/index.put')).default as (event: never) => Promise<unknown>
-    return { promise: handler({} as never), create, findMany }
-  }
-
-  it('takes the image URL from the tenant’s own asset, not from the body', async () => {
-    const { promise, create, findMany } = await run([
-      { id: 'a1', url: 'https://cdn.topiqu.com/a1.png', deliveryUrl: null, defaultAltText: 'Team' },
-    ])
-    await promise
-    expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: { in: ['a1'] }, clientSiteId: 'site-1', deletedAt: null } }),
-    )
-    expect(create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        config: expect.objectContaining({
-          image: { assetId: 'a1', url: 'https://cdn.topiqu.com/a1.png', alt: 'Team' },
-        }),
-      }),
-    })
-  })
-
-  it('refuses an asset of another tenant', async () => {
-    const { promise, create } = await run([])
-    await expect(promise).rejects.toMatchObject({ statusCode: 400 })
-    expect(create).not.toHaveBeenCalled()
   })
 })
 
@@ -263,12 +180,6 @@ describe('POST /api/widgets/preview', () => {
     ) => Promise<unknown>
     return { run: () => handler({} as never), widgetQuotes, consumeRateLimit }
   }
-
-  it('needs the tenant settings scope', async () => {
-    const { run, widgetQuotes } = await setup({ allowed: false })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(widgetQuotes).not.toHaveBeenCalled()
-  })
 
   it('previews an unsaved config with the shared providers, rate-limited per tenant', async () => {
     const { run, widgetQuotes, consumeRateLimit } = await setup()

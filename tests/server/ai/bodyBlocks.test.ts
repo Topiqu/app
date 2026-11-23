@@ -24,6 +24,18 @@ describe('normalizeBodyBlocks', () => {
     expect(normalizeBodyBlocks('<aside><p>Bok</p></aside><aside data-type="callout"> </aside>')).toBe('<p>Bok</p>')
   })
 
+  it('keeps a titled pros/cons block and a callout label, and unwraps a titled block it cannot render', () => {
+    const titled = `<div data-type="pros-cons"><p data-pros-cons-title>Pelety</p><div data-side="pros"><p>Výhody</p><ul><li>Levné</li></ul></div><div data-side="cons"><p>Nevýhody</p><ul><li>Pomalé</li></ul></div></div>`
+    expect(normalizeBodyBlocks(titled)).toBe(titled.replace('data-pros-cons-title>', 'data-pros-cons-title="">'))
+    const labelled = '<aside data-type="callout" data-tone="tip" aria-label="Tip"><p>Text</p></aside>'
+    expect(normalizeBodyBlocks(labelled)).toBe(labelled)
+    expect(
+      normalizeBodyBlocks(
+        '<div data-type="pros-cons"><p data-pros-cons-title>Pelety</p><div data-side="pros"><ul><li>Levné</li></ul></div></div>',
+      ),
+    ).toBe('<p>Pelety</p><ul><li>Levné</li></ul>')
+  })
+
   it('unwraps a pros/cons block the page could not render', () => {
     expect(normalizeBodyBlocks(prosCons('<ul><li>Levné</li></ul>', '<p>Nevýhody</p><ul><li>Pomalé</li></ul>'))).toBe(
       '<ul><li>Levné</li></ul><p>Nevýhody</p><ul><li>Pomalé</li></ul>',

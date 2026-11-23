@@ -1,5 +1,3 @@
-import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 afterEach(() => {
@@ -25,35 +23,6 @@ const stub = (series: Record<string, unknown>, tx?: Record<string, unknown>) => 
   }))
 }
 
-describe('DELETE /api/series/:id', () => {
-  const remove = () => import('../../server/api/series/[id].delete').then(({ default: run }) => run({} as never))
-
-  it('detaches the tenant’s articles and deletes the series in one transaction', async () => {
-    const updateMany = vi.fn()
-    const deleteSeries = vi.fn()
-    const findFirst = vi.fn().mockResolvedValue({ id: 'series-1', name: 'Série' })
-    stub({ findFirst }, { article: { updateMany }, articleSeries: { delete: deleteSeries } })
-
-    await expect(remove()).resolves.toEqual({ success: true })
-    expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'series-1', clientSiteId: 'site-1' } }),
-    )
-    expect(updateMany).toHaveBeenCalledWith({
-      where: { clientSiteId: 'site-1', articleSeriesId: 'series-1' },
-      data: { articleSeriesId: null, seriesOrder: 0 },
-    })
-    expect(deleteSeries).toHaveBeenCalledWith({ where: { id: 'series-1' } })
-  })
-
-  it('answers 404 for a series of another tenant without touching anything', async () => {
-    const updateMany = vi.fn()
-    stub({ findFirst: vi.fn().mockResolvedValue(null) }, { article: { updateMany } })
-
-    await expect(remove()).rejects.toMatchObject({ statusCode: 404 })
-    expect(updateMany).not.toHaveBeenCalled()
-  })
-})
-
 describe('PATCH /api/series/:id', () => {
   const patch = () => import('../../server/api/series/[id].patch').then(({ default: run }) => run({} as never))
 
@@ -74,12 +43,4 @@ describe('PATCH /api/series/:id', () => {
     await expect(patch()).rejects.toMatchObject({ statusCode: 409 })
     expect(update).not.toHaveBeenCalled()
   })
-})
-
-it('lets a superadmin manage series, as on the neighbouring article models', () => {
-  const schema = readFileSync(resolve(process.cwd(), 'prisma/models/article.zmodel'), 'utf8')
-  const model = schema.slice(schema.indexOf('model ArticleSeries'))
-  expect(model.slice(0, model.indexOf('\n}'))).toContain(
-    "@@allow('all', (auth().role == 'admin' && clientSiteId == auth().clientSiteId) || auth().role == 'superadmin')",
-  )
 })

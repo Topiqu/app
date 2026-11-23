@@ -355,7 +355,12 @@
       "noPolls": "Žádné ankety",
       "addOption": "Přidat možnost",
       "yourVote": "Vaše volba",
-      "notOpenYet": "Hlasování se otevře po publikování článku."
+      "notOpenYet": "Hlasování se otevře po publikování článku.",
+      "label": "Anketa",
+      "edit": "Upravit anketu",
+      "question": "Otázka",
+      "options": "Možnosti",
+      "removeOption": "Odebrat možnost {index}"
     },
     "activity": {
       "filterTags": "Filtrovat podle štítku",
@@ -464,7 +469,8 @@
         "title": "Vložit produkt",
         "description": "Produkty z připojeného feedu nebo obchodu Shopify. Karta ukazuje aktuální cenu a dostupnost.",
         "search": "Hledat produkty",
-        "empty": "Žádný skladový produkt neodpovídá. Připojte produktový feed nebo Shopify ve Znalostech.",
+        "empty": "Žádný produkt skladem neodpovídá.",
+        "connect": "Připojte produkty ve Znalostech",
         "failed": "Produkt se nepodařilo vložit.",
         "card": "Karta produktu"
       },
@@ -486,6 +492,7 @@
         "fontFamily": "Písmo",
         "fontDefault": "Výchozí",
         "textColor": "Barva textu",
+        "cellColor": "Barva buňky",
         "paragraph": "Odstavec",
         "heading": "Nadpis {level}",
         "bulletList": "Odrážkový seznam",
@@ -1230,11 +1237,20 @@
           "info": "Decentní"
         },
         "defaultTitle": "Potřebujete s tím pomoct?",
-        "defaultLabel": "Kontaktujte nás"
+        "defaultLabel": "Kontaktujte nás",
+        "edit": "Upravit výzvu k akci",
+        "incomplete": "Vyplňte nadpis a text tlačítka. Bez nich se box nezobrazí."
       },
       "prosCons": {
         "pros": "Výhody",
-        "cons": "Nevýhody"
+        "cons": "Nevýhody",
+        "titlePlaceholder": "Nadpis, např. hodnocená možnost (nepovinné)"
+      },
+      "block": {
+        "done": "Hotovo"
+      },
+      "chart": {
+        "unreadable": "Čtenáři uvidí tabulku, ne graf. Sloupce za prvním musí obsahovat čísla v jedné jednotce."
       }
     },
     "image": {
@@ -1262,13 +1278,26 @@
       "notOpenYet": "Odpovídat půjde po zveřejnění článku.",
       "defaultQuestion": "Zadejte otázku kvízu",
       "question": "Otázka kvízu",
-      "delete": "Smazat kvíz",
       "options": "Odpovědi – označte správnou",
       "markCorrect": "Označit možnost {index} jako správnou odpověď",
       "removeOption": "Odebrat možnost {index}",
       "correctMissing": "Označte jednu vyplněnou odpověď jako správnou, jinak nepůjde odpovědi vyhodnotit.",
       "explanation": "Vysvětlení (nepovinné)",
-      "explanationHelp": "Čtenáři ho uvidí po odpovědi."
+      "explanationHelp": "Čtenáři ho uvidí po odpovědi.",
+      "progress": "Otázka {current} z {total}",
+      "next": "Další otázka",
+      "showResult": "Zobrazit výsledek",
+      "score": "{score} z {total} správně",
+      "comparison": "Lepší výsledek než {percent} % ostatních čtenářů, kteří kvíz dokončili.",
+      "firstFinisher": "Nikdo jiný kvíz zatím nedokončil.",
+      "edit": "Upravit kvíz",
+      "title": "Název kvízu (nepovinný)",
+      "questionNumber": "Otázka {index}",
+      "addQuestion": "Přidat otázku",
+      "removeQuestion": "Odebrat otázku {index}",
+      "moveUp": "Posunout otázku {index} výš",
+      "moveDown": "Posunout otázku {index} níž",
+      "questionLimit": "Kvíz může mít nejvýše {max} otázek."
     },
     "chart": {
       "showData": "Zobrazit data",

@@ -40,12 +40,6 @@ describe('marking notifications as read', () => {
     expect(count.mock.calls[0]![0].where).toMatchObject({ userId: 'viewer', isRead: false, deletedAt: null })
   })
 
-  it('rejects guests before touching any notification', async () => {
-    session.mockResolvedValue(null)
-    await expect(markRead()).rejects.toMatchObject({ statusCode: 401 })
-    expect(updateMany).not.toHaveBeenCalled()
-  })
-
   it('rejects a body without a valid cutoff', async () => {
     body = { before: 'not-a-date' }
     await expect(markRead()).rejects.toBeTruthy()

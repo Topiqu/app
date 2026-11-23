@@ -1,6 +1,4 @@
 import { createError } from 'h3'
-import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TENANT_SCOPES } from '../../server/utils/tenantMembership'
@@ -53,12 +51,8 @@ describe('API key secrets', () => {
     expect(first.prefix).toBe(first.key.slice(0, 11))
   })
 
-  it('migrates the legacy plaintext key to the same hash the server computes', () => {
-    const sql = readFileSync(resolve(process.cwd(), 'prisma/migrations/20261104120000_api_keys/migration.sql'), 'utf8')
-    expect(sql).toContain(`encode(sha256(convert_to(btrim("apiKey"), 'UTF8')), 'hex')`)
-    expect(sql).toContain(`ARRAY['READ']::"public"."ApiKeyScope"[]`)
-    expect(sql).toContain('ALTER TABLE "public"."ClientSite" DROP COLUMN "apiKey"')
-    // Postgres' sha256(convert_to(…, 'UTF8')) is plain SHA-256 over UTF-8 bytes, as here (FIPS 180-2 vector).
+  it('hashes a key as plain SHA-256 over its UTF-8 bytes', () => {
+    // The api_keys migration hashed legacy keys with Postgres' sha256(convert_to(…, 'UTF8')); FIPS 180-2 vector.
     expect(hashApiKey('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
   })
 })

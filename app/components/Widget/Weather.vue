@@ -1,5 +1,5 @@
 <template>
-  <section class="rounded-2xl border border-default bg-elevated p-5" :aria-labelledby="titleId">
+  <section class="rounded-(--topiqu-surface-radius) border border-default bg-default p-5" :aria-labelledby="titleId">
     <div class="flex items-center justify-between gap-4">
       <h2 :id="titleId" class="min-w-0 truncate font-semibold text-highlighted" :title="config.place.name">
         {{ config.place.name }}

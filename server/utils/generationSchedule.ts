@@ -59,3 +59,11 @@ export const planRun = (site: ScheduledSite, now: Date, random: () => number = M
   if (slot.getTime() - now.getTime() > GENERATION_LEAD_MS) return { action: 'wait', slot }
   return { action: 'generate', slot, following: nextRelease(schedule, { previous: slot, now, random }) }
 }
+
+/**
+ * The guarded write is the claim: an overlapping run or replica that read the same slot updates
+ * nothing and leaves the site alone.
+ */
+export const claimSlot = async (id: string, read: Date | null, following: Date | null) =>
+  (await prisma.clientSite.updateMany({ where: { id, nextReleaseAt: read }, data: { nextReleaseAt: following } }))
+    .count > 0

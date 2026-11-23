@@ -1,18 +1,25 @@
-import { describe, expect, it, beforeEach } from 'vitest'
+import { load } from 'cheerio'
+import { describe, expect, it, beforeEach, vi } from 'vitest'
 
 import { stubNitroImports } from '../../helpers/nitroImports'
+
+const ai = vi.hoisted(() => ({ generateText: vi.fn() }))
+vi.mock('ai', () => ({ generateText: ai.generateText, Output: { object: () => ({}) } }))
 
 async function stubImports() {
   await stubNitroImports(import('../../../server/utils/sanitize'), 'escapeHtml')
   await stubNitroImports(import('../../../server/utils/ai/reasoning'), 'aiReasoning')
+  vi.stubGlobal('aiModel', () => 'model')
 }
 
 await stubImports()
 
-const { localPassagesRule, maskContentBlocks, rebuildContent } = await import('../../../server/utils/ai/translate')
+const { generateTranslation, localPassagesRule, maskContentBlocks, rebuildContent } =
+  await import('../../../server/utils/ai/translate')
 const { ctaHtml, productCardHtml, xPostHtml } = await import('../../../shared/utils/articleEmbeds')
 
-const optionsAttr = (opts: Array<{ id: string; label: string }>) => JSON.stringify(opts).replace(/"/g, '&quot;')
+const optionsAttr = (opts: Array<{ id: string; label: string; correct?: boolean }>) =>
+  JSON.stringify(opts).replace(/"/g, '&quot;')
 
 const POLL = `<div data-type="poll" data-poll-id="poll-1" data-question="Líbí se ti to?" data-options="${optionsAttr([
   { id: 'opt-a', label: 'Ano' },
@@ -184,43 +191,140 @@ describe('localPassagesRule', () => {
 
 beforeEach(stubImports)
 
+const QUIZ_QUESTIONS = [
+  {
+    pollId: 'p1',
+    question: 'Kolik?',
+    options: [
+      { id: 'q-a', label: 'Jedna' },
+      { id: 'q-b', label: 'Dvě', correct: true },
+    ],
+    explanation: 'Protože dvě.',
+  },
+  {
+    pollId: 'p2',
+    question: 'Proč?',
+    options: [
+      { id: 'r-a', label: 'Ano', correct: true },
+      { id: 'r-b', label: 'Ne' },
+    ],
+  },
+]
+const QUIZ = `<div data-type="quiz" data-quiz-id="quiz-1" data-title="Kvíz o číslech" data-questions="${JSON.stringify(
+  QUIZ_QUESTIONS,
+).replace(/"/g, '&quot;')}"></div>`
+const quizOf = (html: string) => {
+  const el = load(html)('div[data-type="quiz"]')
+  return {
+    quizId: el.attr('data-quiz-id'),
+    title: el.attr('data-title'),
+    questions: JSON.parse(el.attr('data-questions')!),
+  }
+}
+
 describe('quizzes and calls to action', () => {
-  const quiz = `<div data-type="quiz" data-poll-id="quiz-1" data-question="Kolik?" data-options="${optionsAttr([
-    { id: 'q-a', label: 'Jedna' },
-    { id: 'q-b', label: 'Dvě', correct: true } as { id: string; label: string },
-  ])}" data-explanation="Protože dvě."></div>`
   const cta = ctaHtml({ title: 'Poradíme', text: 'Ozvěte se.', label: 'Kontakt', url: '/kontakt', tone: 'info' })
 
-  it('sends only their texts to the model and restores ids, answer and link', () => {
-    const { masked, verbatim, polls, images, attrs, ctas } = maskContentBlocks(`<p>Úvod</p>${quiz}${cta}`)
-    expect(masked).toBe('<p>Úvod</p>[[POLLBLK_0]][[CTABLK_0]]')
-    expect(polls[0]).toMatchObject({ kind: 'quiz', explanation: 'Protože dvě.', question: 'Kolik?' })
+  it('sends only their texts to the model and restores ids, answers and link', () => {
+    const { masked, verbatim, polls, images, attrs, ctas, quizzes } = maskContentBlocks(`<p>Úvod</p>${QUIZ}${cta}`)
+    expect(masked).toBe('<p>Úvod</p>[[QUIZBLK_0]][[CTABLK_0]]')
+    expect(polls).toEqual([])
+    expect(quizzes).toEqual([{ quizId: 'quiz-1', title: 'Kvíz o číslech', questions: QUIZ_QUESTIONS }])
     expect(ctas).toEqual([{ title: 'Poradíme', text: 'Ozvěte se.', label: 'Kontakt', url: '/kontakt', tone: 'info' }])
 
-    const translatedPolls = [
-      {
-        ...polls[0]!,
-        question: 'How many?',
-        options: polls[0]!.options.map((o, i) => ({ ...o, label: ['One', 'Two'][i]! })),
-        explanation: 'Because two.',
-      },
-    ]
+    const translatedQuiz = {
+      ...quizzes[0]!,
+      title: 'A numbers quiz',
+      questions: quizzes[0]!.questions.map((q, i) => ({ ...q, question: ['How many?', 'Why?'][i]! })),
+    }
     const translatedCtas = [{ ...ctas[0]!, title: 'We can help', text: 'Get in touch.', label: 'Contact' }]
-    const rebuilt = rebuildContent(masked, verbatim, translatedPolls, images, attrs, translatedCtas)
+    const rebuilt = rebuildContent(masked, verbatim, polls, images, attrs, translatedCtas, [translatedQuiz])
 
-    expect(rebuilt).toContain('data-type="quiz"')
-    expect(rebuilt).toContain('data-poll-id="quiz-1"')
-    expect(rebuilt).toContain(
-      '&quot;id&quot;:&quot;q-b&quot;,&quot;label&quot;:&quot;Two&quot;,&quot;correct&quot;:true',
-    )
-    expect(rebuilt).toContain('data-explanation="Because two."')
+    expect(quizOf(rebuilt)).toEqual({
+      quizId: 'quiz-1',
+      title: 'A numbers quiz',
+      questions: [
+        { ...QUIZ_QUESTIONS[0], question: 'How many?' },
+        { ...QUIZ_QUESTIONS[1], question: 'Why?' },
+      ],
+    })
     expect(rebuilt).toContain(
       ctaHtml({ title: 'We can help', text: 'Get in touch.', label: 'Contact', url: '/kontakt', tone: 'info' }),
     )
   })
 
+  it('rebuilds a single-question quiz in the current format, keyed by its poll id', () => {
+    const legacy = `<div data-type="quiz" data-poll-id="p1" data-question="Kolik?" data-options="${optionsAttr(
+      QUIZ_QUESTIONS[0]!.options,
+    )}" data-explanation="Protože dvě."></div>`
+    const { masked, verbatim, polls, images, attrs, ctas, quizzes } = maskContentBlocks(legacy)
+    expect(quizOf(rebuildContent(masked, verbatim, polls, images, attrs, ctas, quizzes))).toEqual({
+      quizId: 'p1',
+      title: undefined,
+      questions: [QUIZ_QUESTIONS[0]],
+    })
+  })
+
   it('drops a CTA without a usable link instead of translating its fallback', () => {
     const broken = ctaHtml({ title: 'T', text: '', label: 'L', url: 'http://x.test', tone: 'accent' })
     expect(maskContentBlocks(`<p>a</p>${broken}`).masked).toBe('<p>a</p>')
+  })
+
+  it('maps translated quiz texts back by position, so a model that drops or adds entries moves no id or answer', async () => {
+    ai.generateText.mockImplementation(async ({ prompt }: { prompt: string }) => {
+      const sent = JSON.parse(prompt)
+      expect(sent.quizzes).toEqual([
+        {
+          title: 'Kvíz o číslech',
+          questions: [
+            { question: 'Kolik?', options: ['Jedna', 'Dvě'], explanation: 'Protože dvě.' },
+            { question: 'Proč?', options: ['Ano', 'Ne'], explanation: '' },
+          ],
+        },
+      ])
+      expect(prompt).not.toContain('q-b')
+      return {
+        usage: {},
+        output: {
+          title: 'Numbers',
+          excerpt: '',
+          content: sent.content.replace('Úvod', 'Intro'),
+          polls: [],
+          ctas: [],
+          images: [],
+          attrs: [],
+          answer: '',
+          keyTakeaways: [],
+          faq: [],
+          // The second question is missing and the first has an extra option.
+          quizzes: [
+            {
+              title: 'A numbers quiz',
+              questions: [{ question: 'How many?', options: ['One', 'Two', 'Three'], explanation: 'Because two.' }],
+            },
+          ],
+        },
+      }
+    })
+
+    const { content } = await generateTranslation({ title: 'Čísla', content: `<p>Úvod</p>${QUIZ}` }, 'en')
+
+    expect(content.startsWith('<p>Intro</p>')).toBe(true)
+    expect(quizOf(content)).toEqual({
+      quizId: 'quiz-1',
+      title: 'A numbers quiz',
+      questions: [
+        {
+          pollId: 'p1',
+          question: 'How many?',
+          options: [
+            { id: 'q-a', label: 'One' },
+            { id: 'q-b', label: 'Two', correct: true },
+          ],
+          explanation: 'Because two.',
+        },
+        QUIZ_QUESTIONS[1],
+      ],
+    })
   })
 })

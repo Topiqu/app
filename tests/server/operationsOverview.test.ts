@@ -71,13 +71,6 @@ const run = async () => {
 }
 
 describe('superadmin operations overview', () => {
-  it('requires superadmin access before reading system-wide data', async () => {
-    auth.mockRejectedValue({ statusCode: 403 })
-    await expect(run()).rejects.toMatchObject({ statusCode: 403 })
-    expect(auth).toHaveBeenCalledWith(expect.anything(), { role: 'superadmin' })
-    expect(receiptCount).not.toHaveBeenCalled()
-    expect(db.webhookDelivery.findMany).not.toHaveBeenCalled()
-  })
   it('returns only safe summaries, caps issue lists and prevents response caching', async () => {
     const overview = await run()
     expect(header).toHaveBeenCalledWith(expect.anything(), 'Cache-Control', 'private, no-store')

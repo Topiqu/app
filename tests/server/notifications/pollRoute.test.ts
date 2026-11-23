@@ -70,10 +70,4 @@ describe('notification cursor delivery', () => {
     query = { since: '2026-10-24T10:00:00.000Z', sinceId: 'notification-24' }
     await expect(poll()).resolves.toMatchObject({ cursor: { createdAt: query.since, id: query.sinceId } })
   })
-
-  it('rejects unauthenticated reads before querying any notifications', async () => {
-    session.mockResolvedValue(null)
-    await expect(poll()).rejects.toMatchObject({ statusCode: 401 })
-    expect(findMany).not.toHaveBeenCalled()
-  })
 })

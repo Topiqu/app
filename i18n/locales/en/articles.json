@@ -355,7 +355,12 @@
       "noPolls": "No Poll",
       "addOption": "Add option",
       "yourVote": "Your vote",
-      "notOpenYet": "Voting opens once the article is published."
+      "notOpenYet": "Voting opens once the article is published.",
+      "label": "Poll",
+      "edit": "Edit poll",
+      "question": "Question",
+      "options": "Options",
+      "removeOption": "Remove option {index}"
     },
     "activity": {
       "filterTags": "Filter by tag",
@@ -469,7 +474,8 @@
         "title": "Insert product",
         "description": "Products from your connected feed or Shopify store. The card shows today's price and stock.",
         "search": "Search products",
-        "empty": "No product in stock matches. Connect a product feed or Shopify in Knowledge.",
+        "empty": "No product in stock matches.",
+        "connect": "Connect your products in Knowledge",
         "failed": "The product could not be inserted.",
         "card": "Product card"
       },
@@ -491,6 +497,7 @@
         "fontFamily": "Font family",
         "fontDefault": "Default",
         "textColor": "Text color",
+        "cellColor": "Cell color",
         "paragraph": "Paragraph",
         "heading": "Heading {level}",
         "bulletList": "Bullet list",
@@ -1235,11 +1242,20 @@
           "info": "Subtle"
         },
         "defaultTitle": "Need help with this?",
-        "defaultLabel": "Contact us"
+        "defaultLabel": "Contact us",
+        "edit": "Edit call to action",
+        "incomplete": "Fill in the heading and the button label. Without them, the box is not shown."
       },
       "prosCons": {
         "pros": "Pros",
-        "cons": "Cons"
+        "cons": "Cons",
+        "titlePlaceholder": "Title, e.g. the option you weigh (optional)"
+      },
+      "block": {
+        "done": "Done"
+      },
+      "chart": {
+        "unreadable": "Readers will see this as a table, not a chart. The columns after the first need numbers in a single unit."
       }
     },
     "image": {
@@ -1267,13 +1283,26 @@
       "notOpenYet": "Answers open once the article is published.",
       "defaultQuestion": "Enter a quiz question",
       "question": "Quiz question",
-      "delete": "Delete quiz",
       "options": "Answers — mark the correct one",
       "markCorrect": "Mark option {index} as the correct answer",
       "removeOption": "Remove option {index}",
       "correctMissing": "Mark one answer with text as correct, or readers’ answers cannot be scored.",
       "explanation": "Explanation (optional)",
-      "explanationHelp": "Shown to readers after they answer."
+      "explanationHelp": "Shown to readers after they answer.",
+      "progress": "Question {current} of {total}",
+      "next": "Next question",
+      "showResult": "See your score",
+      "score": "{score} of {total} correct",
+      "comparison": "Better than {percent}% of the other readers who finished the quiz.",
+      "firstFinisher": "No other reader has finished this quiz yet.",
+      "edit": "Edit quiz",
+      "title": "Quiz title (optional)",
+      "questionNumber": "Question {index}",
+      "addQuestion": "Add question",
+      "removeQuestion": "Remove question {index}",
+      "moveUp": "Move question {index} up",
+      "moveDown": "Move question {index} down",
+      "questionLimit": "A quiz can have at most {max} questions."
     },
     "chart": {
       "showData": "Show the data",

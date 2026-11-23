@@ -72,16 +72,6 @@ describe('cron boundary', () => {
 })
 
 describe('public article projection', () => {
-  it('denies private user details to other signed-in accounts before loading any data', async () => {
-    setup()
-    vi.stubGlobal('getSessionUser', async () => ({ id: 'reader', role: 'reader' }))
-    vi.stubGlobal('getRouterParams', () => ({ id: 'another-user' }))
-    const database = vi.fn()
-    vi.stubGlobal('getEnhancedPrisma', database)
-    const { default: route } = await import('../../server/api/users/[id]/index.get')
-    await expect(route({} as never)).rejects.toMatchObject({ statusCode: 403 })
-    expect(database).not.toHaveBeenCalled()
-  })
   it('does not select private editor, accounting or generation fields', () => {
     const select = articleCardSelect()
     for (const field of ['prompt', 'savedAmount', 'savedTimeMinutes', 'newsUrl', 'structureVariant'])

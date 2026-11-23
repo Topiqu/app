@@ -117,7 +117,8 @@
     "poll": {
       "hpTitle": "Actuele peiling",
       "notOpenYet": "Stemmen kan zodra het artikel is gepubliceerd.",
-      "yourVote": "Jouw stem"
+      "yourVote": "Jouw stem",
+      "label": "Peiling"
     },
     "readingTime": "{0} min lezen",
     "relatedArticles": {
@@ -165,7 +166,13 @@
       "correct": "Goed zo!",
       "incorrect": "Niet helemaal. Het juiste antwoord is ‘{answer}’.",
       "correctShare": "{percent}% van de lezers antwoordde goed",
-      "notOpenYet": "Je kunt antwoorden zodra het artikel is gepubliceerd."
+      "notOpenYet": "Je kunt antwoorden zodra het artikel is gepubliceerd.",
+      "progress": "Vraag {current} van {total}",
+      "next": "Volgende vraag",
+      "showResult": "Bekijk je score",
+      "score": "{score} van {total} goed",
+      "comparison": "Beter dan {percent}% van de andere lezers die de quiz hebben afgemaakt.",
+      "firstFinisher": "Nog niemand anders heeft deze quiz afgemaakt."
     },
     "chart": {
       "showData": "Gegevens tonen",
@@ -482,7 +489,13 @@
     },
     "price": {
       "label": "Koersen en prijzen",
-      "source": "Koersen: ECB, crypto: Coinbase · bijgewerkt"
+      "ecb": "Koersen: ECB",
+      "ecbOn": "Koersen: ECB, {date}",
+      "coinbase": "Crypto: Coinbase",
+      "coinbaseAt": "Crypto: Coinbase, {time}",
+      "change24h": "in 24 uur",
+      "changeFixing": "sinds de vorige ECB-koers",
+      "trend": "In 30 dagen van {from} naar {to}"
     },
     "weather": {
       "clear": "Helder",
