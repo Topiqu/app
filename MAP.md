@@ -2,11 +2,6 @@
 
 Single source of truth for the structure of **topiqu-blog**.
 
-Current implementation facts come from source and executable contracts. `PRODUCTION_AUDIT.md`
-preserves dated 20–21 October 2026 observations; its historical assumptions and test counts do
-not certify this working tree or the live deployment. Current acceptance evidence belongs in
-`docs/plans/2026-10-22-optimization-and-production-readiness.md`.
-
 Product work deferred from the current scope is tracked in `ROADMAP.md`.
 
 Bun 1.4.4 is pinned across the package manifest, Docker and CI; Node 26.13.0 is pinned for Nuxt compilation, Vue type checking and browser tooling in `.node-version`, Docker and CI.
@@ -504,7 +499,7 @@ validity and tenant capabilities and atomically consumes the grant.
 - Identity includes the verified publication ID and normalized API URL. Source confirmation is explicit; changing credentials or endpoint cannot update or reconcile another source's posts. Ambiguous legacy posts require explicit adoption, processed in resumable batches of at most 500 while synchronization remains paused. Per-page identity lookup and complete-scan membership use a batched query/set; reconciliation walks 100 local IDs at a time with a keyset cursor.
 - Update policy is tenant-configurable: `safe` hashes the last imported title/slug/excerpt/body and preserves a locally edited post, `overwrite` makes Topiqu authoritative, and `new_only` imports once. `_topiqu_updated_at` avoids unchanged writes.
 - Settings, connection testing, manual runs and the last-run summary are under Settings → Topiqu Sync. Automated runs use a locked WP-Cron event at 15-minute, hourly or daily intervals; production sites can invoke that event from a real system cron. The non-autoloaded durable lock records an owner and heartbeat, with owner-checked compare-and-swap updates/release. It never expires into automatic takeover; recovery requires the expected owner, a heartbeat older than 15 minutes and explicit confirmation that the worker stopped. API credentials are stored as a non-autoloaded WordPress option and are never written to the sync log.
-- Uninstall removes plugin options, durable/legacy locks and the schedule but deliberately retains imported content. Packaging output is `wordpress/dist/topiqu-sync.zip` and is generated from `wordpress/topiqu-sync/`. Native WordPress/MySQL verification passed 32 behavior assertions plus one aggregate PASS, including an actual killed-worker recovery; target versions, isolation and cleanup are recorded in [the dated verification record](docs/audits/2026-10-22-wordpress-mysql-verification.md).
+- Uninstall removes plugin options, durable/legacy locks and the schedule but deliberately retains imported content. Packaging output is `wordpress/dist/topiqu-sync.zip` and is generated from `wordpress/topiqu-sync/`.
 - The settings integration catalog uses minimum-plan lanes (Pro and Premium) with explicit included/locked states derived from the tenant's current plan. It defaults to “available to me” and supports text and plan filtering; locked lanes remain discoverable through the other filters but cannot open their settings. Service cards use their brand colors. Google Ad Manager is its own Pro-lane card and dialog; as a field appended to the Google Analytics dialog it was unreachable by the catalog filter, which matches only card `title + description` — its description therefore names both “Google Ad Manager” and “GAM”. WordPress retains its product description and links to the published Topiqu Sync plugin on WordPress.org; the catalog also exposes the existing Google Search Console OAuth connection. Regenerating an existing API key requires destructive-action confirmation because the old key is revoked immediately.
 - `by-clientsite/[slug]` and `featured/[slug]` may carry `likedByUser` only because their 10-min shared cache is reached without a session (`tests/server/articles/feedPresentation.test.ts` pins that condition).
 - One anonymous identity: `server/utils/anonSession.ts`. Writes issue the `anon_session` cookie, GETs only read it — a minting GET hands one to every crawler. Reactions must never take it from the body as `f4ece21` did with a FingerprintJS `visitorId`: the caller picks that value, so it farms freely and never matches what reads resolve. Abuse budget is `consumeRateLimit` on `ipKey(event)` in `reaction.post.ts`, create path only.
@@ -751,6 +746,7 @@ Now: **`ClientFeature` decides, everywhere.** The booleans are dropped (migratio
   - Source-grep tests only for config, locale files and codebase-wide scans (e.g. `tenantGuardWiring`), never for one component's markup.
   - Browser tests (`tests/e2e`) run only in the CI `release-smoke` job against the compiled server; a spec that is not listed there is not run.
 - Typecheck via `vue-tsc` (`bun run typecheck`); kept out of `build` for fast deploys, run separately in CI.
+- **Version holds:** TypeScript 6 (Vue/Volar needs the JavaScript compiler API that TypeScript 7 dropped), H3 1 (required by Nitro 2), `@nuxtjs/seo` 5 (OG Image 7 calls `node:module.findPackageJSON`, missing in Bun 1.4.4), `vue-tsc` exactly 3.3.13 (3.3.14 reports nonexistent `form.value` accesses in the knowledge-source form). Lift each when its blocker is gone.
 - Package manager: **bun** (`bun.lock`), pinned to one version in `package.json`, Docker and CI. `tests/unit/releaseToolchain.test.ts` prevents those declarations, the frozen install gate, the compiled E2E hook, or complete Prisma migration directories from drifting apart.
 - Scripts: `dev`, `build`, `typecheck`, `test`, `test:watch`, `test:coverage`, `lint(:fix)`, `prettier(:fix)`, `fmt`, `zenstack:generate`, `db:migrate:deploy`.
 - Line endings are LF everywhere, pinned in both `.gitattributes` (`* text=auto eol=lf`) and `.prettierrc` (`endOfLine`). On Windows a checkout under `core.autocrlf=true` writes CRLF, Prettier rewrites it to LF, and every file's cached size then mismatches — `git status` reports the whole tree modified while `git diff` is empty. Recover with `git add --renormalize .`.
@@ -831,8 +827,7 @@ Error tracking complements database audit, bounded external logging and monitore
 
 ## UX reconstruction foundations
 
-The screenshot-driven repairs and their operational limits are recorded in
-`docs/plans/2026-10-24-ui-and-publishing-repairs.md`. Onboarding passwords are hashed
+Onboarding passwords are hashed
 only by `appMutationPlugin`; callers of the shared user writer pass cleartext.
 `Article/GenerationActivity.vue` includes persisted translation and generation
 activity, using owner/tenant-scoped receipts and the existing recovery APIs. Its
