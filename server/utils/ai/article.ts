@@ -195,15 +195,19 @@ const reviseDraft = async (
       audit,
       'revision',
       () =>
-        generateText({
-          ...config,
-          instructions,
-          prompt: buildEditPrompt(input.prompt, draft, review, verificationBrief),
-          // Targeted edits need less thinking than writing; reasoning bills as output, at $10/MTok on Sol.
-          providerOptions: aiReasoning('medium'),
-          output: Output.object({ schema: revisionEditsSchema }),
-          abortSignal: withTimeout(input.abortSignal, REVISION_TIMEOUT_MS),
-        }),
+        askAgainIfUnusable(
+          () =>
+            generateText({
+              ...config,
+              instructions,
+              prompt: buildEditPrompt(input.prompt, draft, review, verificationBrief),
+              // Targeted edits need less thinking than writing; reasoning bills as output, at $10/MTok on Sol.
+              providerOptions: aiReasoning('medium'),
+              output: Output.object({ schema: revisionEditsSchema }),
+              abortSignal: withTimeout(input.abortSignal, REVISION_TIMEOUT_MS),
+            }),
+          'Revision edits',
+        ),
       (result) => ({ revisionMode: 'edits', edits: result.output.edits.length, tokens: result.usage.totalTokens ?? 0 }),
     )
     tokens += edited.usage.totalTokens ?? 0
@@ -228,12 +232,16 @@ const reviseDraft = async (
     audit,
     'revision',
     () =>
-      generateText({
-        ...config,
-        instructions,
-        prompt: buildRevisionPrompt(input.prompt, draft, review, verificationBrief),
-        abortSignal: withTimeout(input.abortSignal, REVISION_TIMEOUT_MS),
-      }),
+      askAgainIfUnusable(
+        () =>
+          generateText({
+            ...config,
+            instructions,
+            prompt: buildRevisionPrompt(input.prompt, draft, review, verificationBrief),
+            abortSignal: withTimeout(input.abortSignal, REVISION_TIMEOUT_MS),
+          }),
+        'Revision rewrite',
+      ),
     (result) => ({ revisionMode: 'rewrite', tokens: result.usage.totalTokens ?? 0 }),
   )
   tokens += rewritten.usage.totalTokens ?? 0

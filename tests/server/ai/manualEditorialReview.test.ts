@@ -1,4 +1,4 @@
-import { streamText } from 'ai'
+import { NoObjectGeneratedError, streamText } from 'ai'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 
 import { stubNitroImports } from '../../helpers/nitroImports'
@@ -66,6 +66,7 @@ async function stubImports() {
   await stubNitroImports(import('../../../server/utils/community'), 'readCommunityInsight')
   await stubNitroImports(
     import('../../../server/utils/ai/articleQuality'),
+    'askAgainIfUnusable',
     'buildRevisionPrompt',
     'buildEditPrompt',
     'buildRemovalPrompt',
@@ -460,6 +461,37 @@ describe('manual editorial review', () => {
 
     expect(await generation.review(draft)).toEqual(draft)
     expect(generation.editorialReview).toMatchObject({ approved: true, revised: false })
+  })
+
+  it('asks for the edit list again when the first one is cut off mid-object', async () => {
+    const edits = {
+      issues: [{ code: 'filler', note: 'Delete the closing sentence that repeats the link.', blocking: false }],
+    }
+    const revision = { ...draft, content: '<h2>Ciri</h2><p>A revised draft.</p>' }
+    const usage = { outputTokens: 16_000, outputTokenDetails: { reasoningTokens: 15_800 } }
+    const truncated = new NoObjectGeneratedError({
+      text: '{"edits":[{"find":"<p>A draft.</p>","replace":"<p>A revised draft.</p>"',
+      response: {} as never,
+      usage: usage as never,
+      finishReason: 'length',
+    })
+    const reported = vi.fn()
+    vi.stubGlobal('reportCaughtError', reported)
+    vi.mocked(generateStructuredText)
+      .mockResolvedValueOnce(response(edits, 10) as never)
+      .mockRejectedValueOnce(truncated)
+      .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
+      .mockResolvedValueOnce(response({ findings: [{ id: 1, resolved: true }], introduced: [] }, 5) as never)
+    const generation = await streamArticle('site', 'Write a guide', { research: false })
+
+    expect(await generation.review(draft)).toEqual(revision)
+    expect(generation.editorialReview).toMatchObject({ approved: true, revised: true, revisionMode: 'edits' })
+    expect(generateStructuredText).toHaveBeenCalledTimes(4)
+    expect(reported).toHaveBeenCalledWith('Revision edits returned no usable answer; asking again', truncated, {
+      finishReason: 'length',
+      outputTokens: 16_000,
+      reasoningTokens: 15_800,
+    })
   })
 
   describe('a revision that adds an ungrounded specific', () => {
