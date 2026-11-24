@@ -95,6 +95,9 @@ describe('imageDepicts', () => {
     expect(own).toContain("from the publisher's own website")
     expect(avoid).toContain('The publisher itself makes or sells this: wooden bow tie')
     expect(plain).not.toContain('publisher')
+    // A blog banner with another article's headline is not a cover; a product's own label is fine.
+    expect(plain).toContain('A headline or slogan laid over the picture')
+    expect(plain).toContain("a product's own logo or label")
   })
 
   it('rejects what is not a readable image without asking the model', async () => {

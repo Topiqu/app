@@ -1,4 +1,4 @@
-import type { KnowledgeProductAvailability } from '~~/generated/zenstack/models'
+import type { KnowledgeProductAvailability, Language } from '~~/generated/zenstack/models'
 
 import { z } from 'zod'
 import { embed, generateText, Output } from 'ai'
@@ -52,7 +52,8 @@ export type KnowledgeCandidate = {
 
 export type KnowledgeUsage = { sourceId: string; title: string; version: number; chunkIds: string[] }
 
-export type KnowledgeLinkTarget = { url: string; title: string; productId: string | null }
+/** `named`: the word of the product's name the assignment spelled out. */
+export type KnowledgeLinkTarget = { url: string; title: string; productId: string | null; named?: string }
 
 export type KnowledgeBrief = {
   brief: string | null
@@ -249,6 +250,137 @@ export const namedProducts = (candidates: readonly KnowledgeCandidate[], topic: 
   return scored.filter(({ line, score }) => score === best.get(line)).map(({ chunk }) => chunk)
 }
 
+const NAMED_WORDS = 12
+const NAMED_LIMIT = 6
+// More products than this share the word: it names a range or the brand, not one product.
+const NAME_SHARE = 12
+
+/** Capitalised words that do not open a sentence: how an assignment spells a product's own name ("motýlek Dolor"). */
+export const properWords = (topic: string) => {
+  const words = topic.split(/[.!?:;\n„“”"()]+/).flatMap((sentence) =>
+    sentence
+      .trim()
+      .split(/\s+/)
+      .slice(1)
+      .map((word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+      .filter((word) => word.length >= 3 && /^\p{Lu}/u.test(word)),
+  )
+  return [...new Set(words)].slice(0, NAMED_WORDS)
+}
+
+const nameStem = (word: string) => word.slice(0, 5)
+
+/**
+ * The one product whose name carries `word` and shares most other name words with the topic; among equals,
+ * the name with the fewest words the topic lacks (the bow tie, not its "Little" children's version). No
+ * other word in common, or a full tie, names nothing: a wrong pin is marked as the author's choice, so it
+ * is worse than none.
+ */
+export const pickNamedProduct = <T extends { name: string; brand: string | null }>(
+  word: string,
+  products: readonly T[],
+  topic: string,
+) => {
+  const wanted = normalizeName(word)
+  const stems = new Set(
+    normalizeName(topic)
+      .split(' ')
+      .filter((item) => item.length >= 4)
+      .map(nameStem),
+  )
+  const scored = products.flatMap((product) => {
+    const words = normalizeName(product.name).split(' ')
+    if (!words.includes(wanted)) return []
+    const brand = normalizeName(product.brand ?? '').split(' ')
+    const shared = words.filter(
+      (item) => item !== wanted && item.length >= 4 && !brand.includes(item) && stems.has(nameStem(item)),
+    )
+    const score = new Set(shared).size
+    return [{ product, score, extra: new Set(words).size - 1 - score }]
+  })
+  const best = Math.max(0, ...scored.map(({ score }) => score))
+  const top = scored.filter(({ score }) => score === best)
+  const fewest = Math.min(...top.map(({ extra }) => extra))
+  const closest = top.filter(({ extra }) => extra === fewest)
+  return best > 0 && closest.length === 1 ? closest[0]!.product : null
+}
+
+/**
+ * Products the assignment names, looked up in the whole catalogue: the shortlist holds 15 excerpts, so a
+ * named product seldom reaches it, and `namedProducts` only knows names with a number.
+ */
+const namedInCatalogue = async (clientSiteId: string, topic: string, language: string | null) => {
+  const found = await Promise.all(
+    properWords(topic).map(async (word) => {
+      const products = await prisma.knowledgeProduct.findMany({
+        where: {
+          clientSiteId,
+          name: { contains: word, mode: 'insensitive' },
+          availability: { not: 'OUT_OF_STOCK' },
+          source: {
+            clientSiteId,
+            useInArticles: true,
+            deletedAt: null,
+            embeddingModel: aiEmbeddingModelId('knowledge'),
+            ...(language ? { language: language as Language } : {}),
+            OR: [{ kind: 'FEED' }, { kind: 'SHOPIFY', shopifyConnection: { status: 'CONNECTED' } }],
+          },
+        },
+        take: NAME_SHARE + 1,
+        select: {
+          id: true,
+          name: true,
+          brand: true,
+          url: true,
+          price: true,
+          currency: true,
+          availability: true,
+          source: {
+            select: {
+              id: true,
+              title: true,
+              version: true,
+              sourceUrl: true,
+              indexedAt: true,
+              validAsOf: true,
+              fetchedAt: true,
+            },
+          },
+          chunks: { select: { id: true, version: true, content: true }, orderBy: { ordinal: 'asc' } },
+        },
+      })
+      const product = products.length > NAME_SHARE ? null : pickNamedProduct(word, products, topic)
+      const chunk = product?.chunks.find(({ version }) => version === product.source.version)
+      if (!product || !chunk) return []
+      const candidate: KnowledgeCandidate = {
+        id: chunk.id,
+        sourceId: product.source.id,
+        version: chunk.version,
+        title: product.source.title,
+        publicUrl: product.url,
+        sourceUrl: product.source.sourceUrl,
+        indexedAt: product.source.indexedAt,
+        validAsOf: product.source.validAsOf,
+        fetchedAt: product.source.fetchedAt,
+        content: chunk.content,
+        similarity: 0,
+        lexicalRank: null,
+        score: 0,
+        productId: product.id,
+        productName: product.name,
+        price: product.price?.toString() ?? null,
+        currency: product.currency,
+        availability: product.availability,
+      }
+      // The name as the catalogue writes it, for the link the article gives it.
+      const written = product.name.split(/[^\p{L}\p{N}]+/u).find((item) => normalizeName(item) === normalizeName(word))
+      return [{ candidate, word: written ?? word }]
+    }),
+  )
+  const unique = new Map(found.flat().map((entry) => [entry.candidate.productId, entry]))
+  return [...unique.values()].slice(0, NAMED_LIMIT)
+}
+
 /** Private entries carry no URL at all, so nothing downstream can turn them into a citation. */
 export const formatKnowledgeBrief = (
   selected: readonly KnowledgeCandidate[],
@@ -373,21 +505,38 @@ export const retrieveKnowledge = async (
         ? AbortSignal.any([abortSignal, AbortSignal.timeout(10_000)])
         : AbortSignal.timeout(10_000),
     })
-    const shortlist = shortlistKnowledge(
-      await searchKnowledge(clientSiteId, embedding, knowledgeSearchTerms(topic), language),
-    )
-    if (!shortlist.length) return { ...EMPTY, tokens: usage.tokens }
+    const [found, catalogue] = await Promise.all([
+      searchKnowledge(clientSiteId, embedding, knowledgeSearchTerms(topic), language),
+      // Pinning is an extra: its failure must not cost the article the rest of its grounding.
+      namedInCatalogue(clientSiteId, topic, language).catch(async (error: unknown) => {
+        await reportCaughtError('Named product lookup failed, continuing without it', error, { clientSiteId })
+        return []
+      }),
+    ])
+    const shortlist = shortlistKnowledge(found)
+    if (!shortlist.length && !catalogue.length) return { ...EMPTY, tokens: usage.tokens }
 
     // A failed gate falls back to the closest matches: the shortlist already passed similarity and term filters.
-    const { selected: chosen, tokens } = await selectRelevant(clientSiteId, topic, shortlist, abortSignal).catch(
-      async (error: unknown) => {
-        if (isAiAllowanceError(error) || abortSignal?.aborted) throw error
-        await reportCaughtError('Knowledge relevance gate failed, using the closest excerpts', error, { clientSiteId })
-        return { selected: shortlist.slice(0, GATE_FALLBACK), tokens: 0 }
-      },
-    )
+    const { selected: chosen, tokens } = shortlist.length
+      ? await selectRelevant(clientSiteId, topic, shortlist, abortSignal).catch(async (error: unknown) => {
+          if (isAiAllowanceError(error) || abortSignal?.aborted) throw error
+          await reportCaughtError('Knowledge relevance gate failed, using the closest excerpts', error, {
+            clientSiteId,
+          })
+          return { selected: shortlist.slice(0, GATE_FALLBACK), tokens: 0 }
+        })
+      : { selected: [], tokens: 0 }
     // The gate judges relevance, not identity: a product the author named is always in the brief.
-    const named = namedProducts(shortlist, topic)
+    const namedWord = new Map(catalogue.map(({ candidate, word }) => [candidate.productId, word]))
+    const named = [
+      ...new Set([
+        ...namedProducts(shortlist, topic),
+        // The shortlist's own copy of a product, so `chosen` and `named` hold the same object.
+        ...catalogue.map(
+          ({ candidate }) => shortlist.find((chunk) => chunk.productId === candidate.productId) ?? candidate,
+        ),
+      ]),
+    ]
     const selected = [...named.filter((chunk) => !chosen.includes(chunk)), ...chosen]
     const used = knowledgeUsage(selected)
     // A statistics write must never cost the article its grounding.
@@ -401,7 +550,10 @@ export const retrieveKnowledge = async (
     return {
       brief: selected.length ? formatKnowledgeBrief(selected, new Date(), language ?? 'en', named) : null,
       publicUrls: [...new Set(selected.flatMap((chunk) => (chunk.publicUrl ? [chunk.publicUrl] : [])))],
-      linkTargets: knowledgeLinkTargets(selected),
+      linkTargets: knowledgeLinkTargets(selected).map((target) => {
+        const word = namedWord.get(target.productId)
+        return word ? { ...target, named: word } : target
+      }),
       // The gate picks facts; a product page it skipped can still hold the picture the article needs.
       pages: knowledgePages([...selected, ...shortlist]),
       used,

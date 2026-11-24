@@ -15,7 +15,8 @@ vi.mock('../../../server/utils/knowledge/productImage', () => ({ copyProductImag
 await stubImports()
 
 const { createArticleGenerationAudit } = await import('../../../server/utils/articleGenerationAudit')
-const { insertArticleLinks, linkArticle, loadLinkCandidates } = await import('../../../server/utils/ai/articleLinks')
+const { insertArticleLinks, linkArticle, linkNamedProducts, loadLinkCandidates } =
+  await import('../../../server/utils/ai/articleLinks')
 
 const { generateStructuredText } = vi.hoisted(() => ({
   generateStructuredText: vi.fn<(typeof import('ai'))['generateText']>(),
@@ -152,6 +153,57 @@ describe('insertArticleLinks', () => {
   })
 })
 
+describe('linkNamedProducts', () => {
+  const bowTie = (name: string, productId: string) => ({
+    url: `https://shop.test/${name.toLowerCase()}`,
+    title: `Dřevěný motýlek ${name}, pánský`,
+    productId,
+    named: name,
+  })
+  const pair =
+    '<h2>Dolor a Corra</h2><p>Ženichovi bychom přiložili <strong>Dolor</strong>.</p>' +
+    '<p>Svědkovi bychom přiložili <strong>Corru</strong>.</p>' +
+    '<table><tr><td>Dolor</td><td>Corra</td></tr></table>'
+
+  it('links each named product at its first mention, declined or not, with a card after that paragraph', () => {
+    const result = linkNamedProducts(pair, [bowTie('Dolor', 'p1'), bowTie('Corra', 'p2')])
+    expect(result.productIds).toEqual(['p1', 'p2'])
+    expect(result.html).toContain(
+      '<strong><a href="https://shop.test/dolor">Dolor</a></strong>.</p><div data-type="product" data-product-id="p1"',
+    )
+    expect(result.html).toContain(
+      '<strong><a href="https://shop.test/corra">Corru</a></strong>.</p><div data-type="product" data-product-id="p2"',
+    )
+    // Headings and the table stay untouched.
+    expect(result.html).toContain('<h2>Dolor a Corra</h2>')
+    expect(result.html).toContain('<td>Dolor</td><td>Corra</td>')
+  })
+
+  it("never takes another product's name for a declined form", () => {
+    const body = '<p>Motýlek Dolor má modrou látku.</p>'
+    const dolo = linkNamedProducts(body, [bowTie('Dolo', 'p3'), { ...bowTie('Dolor', 'p1'), named: undefined }])
+    expect(dolo.productIds).toEqual([])
+    expect(dolo.html).toBe(body)
+  })
+
+  it('leaves products nobody named, unmentioned ones and anything past four alone', () => {
+    const names = ['Aliq', 'Bellis', 'Buteo', 'Choco', 'Coloo']
+    const body = names.map((name) => `<p>Motýlek ${name}.</p>`).join('') + '<p>Konec.</p>'
+    const sites = [
+      ...names.map((name, index) => bowTie(name, `p${index}`)),
+      bowTie('Nuptis', 'p9'),
+      { url: 'https://shop.test/sluzby', title: 'Konec', productId: null },
+    ]
+    const result = linkNamedProducts(body, sites)
+    expect(result.productIds).toEqual(['p0', 'p1', 'p2', 'p3'])
+    expect([...result.urls]).toHaveLength(4)
+    expect(result.html).not.toContain('coloo')
+    expect(result.html).toContain('<p>Konec.</p>')
+    // A second run finds every product already carded.
+    expect(linkNamedProducts(result.html, sites.slice(0, 4)).productIds).toEqual([])
+  })
+})
+
 describe('linkArticle', () => {
   const findMany = vi.fn()
 
@@ -215,6 +267,29 @@ describe('linkArticle', () => {
     expect(vi.mocked(generateStructuredText).mock.calls[0]![0].prompt).toContain(
       '- W1: Kompostéry · https://shop.test/kompostery',
     )
+  })
+
+  it('keeps the named products when the model pass fails, and never offers them to it again', async () => {
+    findMany.mockResolvedValue([{ ...compost, tags: [] }])
+    const named = { url: 'https://shop.test/dolor', title: 'Dřevěný motýlek Dolor', productId: 'p1', named: 'Dolor' }
+    const page = { url: 'https://shop.test/kompostery', title: 'Kompostéry', productId: null }
+    const content = '<p>Motýlek Dolor ladí s oblekem.</p><p>Kompost na zahradě zlepší půdu.</p>'
+    vi.mocked(generateStructuredText).mockResolvedValueOnce({
+      output: { links: [link(1, 'Kompost na zahradě', 'W1')] },
+      usage: { totalTokens: 9 },
+    } as never)
+    const linked = await linkArticle('site', { title: 'Motýlky', content }, 'cs', { siteTargets: [named, page] })
+    expect(linked.content).toContain('<a href="https://shop.test/dolor">Dolor</a>')
+    expect(linked.content).toContain('data-product-id="p1"')
+    expect(linked.content).toContain('<a href="https://shop.test/kompostery">Kompost na zahradě</a>')
+    const prompt = String(vi.mocked(generateStructuredText).mock.calls[0]![0].prompt)
+    expect(prompt).toContain('- W1: Kompostéry')
+    expect(prompt).not.toContain('shop.test/dolor')
+
+    vi.mocked(generateStructuredText).mockRejectedValueOnce(new Error('provider down'))
+    const failed = await linkArticle('site', { title: 'Motýlky', content }, 'cs', { siteTargets: [named, page] })
+    expect(failed.content).toContain('data-product-id="p1"')
+    expect(failed.content).not.toContain('kompostery')
   })
 
   it('returns the article unchanged when linking fails', async () => {

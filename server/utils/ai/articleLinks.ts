@@ -11,6 +11,8 @@ import { copyProductImages } from '../knowledge/productImage'
 
 export const MAX_ARTICLE_LINKS = 3
 export const MAX_SITE_LINKS = 2
+// Products the assignment itself names; the two caps above guard against advertising nobody asked for.
+export const MAX_NAMED_CARDS = 4
 const CANDIDATE_POOL = 200
 // Most sites have fewer published articles, so the model sees all of them; shared tags only decide
 // who is cut beyond this.
@@ -18,7 +20,7 @@ const CANDIDATE_LIMIT = 40
 
 export type LinkCandidate = { id: string; slug: string; title: string; excerpt: string | null }
 /** A citable page or in-stock product the knowledge retrieval selected for this article. */
-export type SiteLinkTarget = { url: string; title: string; productId: string | null }
+export type SiteLinkTarget = { url: string; title: string; productId: string | null; named?: string }
 const siteId = (index: number) => `W${index + 1}`
 
 const articleLinksSchema = z.object({
@@ -72,6 +74,61 @@ const wrapPhrase = ($: cheerio.CheerioAPI, paragraph: AnyNode, phrase: string, h
     return true
   }
   return false
+}
+
+/** The name as a paragraph spells it. Czech declines names, so "Corru" and "Doloru" count; another product's name never does. */
+const findMention = (text: string, name: string, otherNames: ReadonlySet<string>) => {
+  const stem = name.length > 4 && /[aeiouy]$/i.test(name) ? name.slice(0, -1) : name
+  const words = text.match(/[\p{L}\p{N}]+/gu) ?? []
+  return (
+    words.find((word) => word === name) ??
+    words.find((word) => word.startsWith(stem) && word.length - stem.length <= 3 && !otherNames.has(word.toLowerCase()))
+  )
+}
+
+/**
+ * Links each product the assignment named at its first mention and puts its card after that block. No
+ * model is asked and no cap but `MAX_NAMED_CARDS` applies: the author chose these products.
+ */
+export const linkNamedProducts = (html: string, sites: readonly SiteLinkTarget[]) => {
+  const named = sites.filter((page) => page.named && page.productId)
+  if (!named.length) return { html, productIds: [] as string[], urls: new Set<string>() }
+  const $ = cheerio.load(html, null, false)
+  const paragraphs = linkableParagraphs($)
+  const carded = new Set(
+    $('[data-type="product"]')
+      .toArray()
+      .map((el) => $(el).attr('data-product-id')),
+  )
+  const cards = new Map<AnyNode, string[]>()
+  const productIds: string[] = []
+  const urls = new Set<string>()
+  for (const page of named) {
+    if (productIds.length === MAX_NAMED_CARDS) break
+    const linked = $('a[href]')
+      .toArray()
+      .some((el) => $(el).attr('href') === page.url)
+    if (carded.has(page.productId!) || linked) continue
+    const otherNames = new Set(
+      sites
+        .filter((other) => other !== page)
+        .flatMap((other) => other.title.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []),
+    )
+    const element = paragraphs.find((paragraph) => {
+      const mention = findMention($(paragraph).text(), page.named!, otherNames)
+      return !!mention && wrapPhrase($, paragraph, mention, page.url)
+    })
+    if (!element) continue
+    const block = $(element).parents().last()[0] ?? element
+    cards.set(block, [
+      ...(cards.get(block) ?? []),
+      productCardHtml({ productId: page.productId!, url: page.url, name: page.title }),
+    ])
+    productIds.push(page.productId!)
+    urls.add(page.url)
+  }
+  for (const [block, markup] of cards) $(block).after(markup.join(''))
+  return { html: productIds.length ? $.html() : html, productIds, urls }
 }
 
 /**
@@ -220,19 +277,28 @@ export const linkArticle = async (
     siteTargets?: readonly SiteLinkTarget[]
   } = {},
 ) => {
-  const unchanged = { content: article.content, tokens: 0 }
+  // Placed in code before the model is asked, so a failed or empty model pass never costs them.
+  const named = linkNamedProducts(article.content, siteTargets)
+  const sites = siteTargets.filter((page) => !named.urls.has(page.url))
+  const unchanged = { content: named.html, tokens: 0 }
+  const copyImages = (productIds: readonly string[]) =>
+    // A card without its picture is still a card; the copy never costs the links.
+    copyProductImages(clientSiteId, [...productIds]).catch((error) =>
+      reportCaughtError('Product card images failed', error, { clientSiteId }),
+    )
+  await copyImages(named.productIds)
   const step = await audit?.startStep('linking')
   try {
-    const $ = cheerio.load(article.content, null, false)
+    const $ = cheerio.load(named.html, null, false)
     const paragraphs = linkableParagraphs($).map((el) => $(el).text().replace(/\s+/g, ' ').trim())
     if (!paragraphs.length) {
-      await step?.complete({ reason: 'no_paragraphs', tokens: 0 })
+      await step?.complete({ reason: 'no_paragraphs', namedCards: named.productIds.length, tokens: 0 })
       return unchanged
     }
 
     const candidates = await loadLinkCandidates(clientSiteId, language, { tagIds: article.tags, excludeId })
-    if (!candidates.length && !siteTargets.length) {
-      await step?.complete({ reason: 'no_candidates', tokens: 0 })
+    if (!candidates.length && !sites.length) {
+      await step?.complete({ reason: 'no_candidates', namedCards: named.productIds.length, tokens: 0 })
       return unchanged
     }
 
@@ -243,31 +309,22 @@ export const linkArticle = async (
       providerOptions: aiReasoning('medium'),
       instructions:
         'You are a careful editor who adds internal links only where they genuinely help the reader. Return only valid JSON.',
-      prompt: linksPrompt(article.title, paragraphs, candidates, siteTargets),
+      prompt: linksPrompt(article.title, paragraphs, candidates, sites),
       abortSignal: abortSignal
         ? AbortSignal.any([abortSignal, AbortSignal.timeout(30_000)])
         : AbortSignal.timeout(30_000),
     })
 
-    const inserted = insertArticleLinks(
-      article.content,
-      output.links,
-      candidates,
-      language,
-      siteTargets,
-      output.subject ?? null,
-    )
-    // A card without its picture is still a card; the copy never costs the links.
-    await copyProductImages(clientSiteId, inserted.productIds).catch((error) =>
-      reportCaughtError('Product card images failed', error, { clientSiteId }),
-    )
+    const inserted = insertArticleLinks(named.html, output.links, candidates, language, sites, output.subject ?? null)
+    await copyImages(inserted.productIds)
     await step?.complete({
       candidates: candidates.length,
-      siteCandidates: siteTargets.length,
+      siteCandidates: sites.length,
       subject: output.subject ?? null,
       proposedLinks: output.links.length,
       siteLinks: inserted.siteLinks,
       productCards: inserted.productIds.length,
+      namedCards: named.productIds.length,
       tokens: usage.totalTokens ?? 0,
     })
     return {

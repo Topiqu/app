@@ -247,6 +247,68 @@ describe.skipIf(!enabled)('knowledge retrieval on PostgreSQL', () => {
     )
   })
 
+  it('finds a product the assignment names in the catalogue, though no excerpt of it was shortlisted', async () => {
+    const site = await tenant()
+    const feed = await db!.knowledgeSource.create({
+      data: {
+        clientSiteId: site,
+        kind: 'FEED',
+        title: 'shop.test',
+        content: '',
+        contentHash: randomUUID().replace(/-/g, '').padEnd(64, '0'),
+        sourceUrl: 'https://shop.test/feed.xml',
+        language: 'cs',
+        status: 'INDEXED',
+        embeddingModel: aiEmbeddingModelId('knowledge'),
+      },
+    })
+    const products = await Promise.all(
+      [
+        ['bow', 'Dřevěný motýlek Dolor, pánský', 'IN_STOCK'],
+        ['braces', 'Kožené šle Dolor Suspenders', 'IN_STOCK'],
+        ['sold', 'Dřevěný motýlek Corra, pánský', 'OUT_OF_STOCK'],
+      ].map(([externalId, name, availability]) =>
+        db!.knowledgeProduct.create({
+          data: {
+            sourceId: feed.id,
+            clientSiteId: site,
+            externalId: externalId!,
+            name: name!,
+            brand: 'BeWooden',
+            url: `https://shop.test/${externalId}`,
+            price: 1299,
+            currency: 'CZK',
+            availability: availability as 'IN_STOCK',
+          },
+        }),
+      ),
+    )
+    // Orthogonal to the query and without the name in the text: neither search branch can find them.
+    for (const product of products)
+      await db!.$executeRaw`
+        INSERT INTO "KnowledgeChunk" ("id", "sourceId", "clientSiteId", "version", "ordinal", "content", "embedding", "productId")
+        VALUES (gen_random_uuid()::text, ${feed.id}, ${site}, 1, 0, 'Elegantní doplněk.', ${toPgVector(axis(1))}::vector, ${product.id})`
+
+    const result = await retrieveKnowledge(site, 'Napiš, ke kterému obleku se hodí motýlek Dolor a motýlek Corra.', {
+      language: 'cs',
+    })
+    expect(result.linkTargets).toEqual([
+      {
+        url: 'https://shop.test/bow',
+        title: 'Dřevěný motýlek Dolor, pánský',
+        productId: products[0]!.id,
+        named: 'Dolor',
+      },
+    ])
+    expect(result.brief).toContain('NAMED IN THE BRIEF')
+    expect(result.brief).toContain('Elegantní doplněk.')
+    expect(generateText).not.toHaveBeenCalled()
+    // Another language's article never gets this feed's products.
+    expect(
+      (await retrieveKnowledge(site, 'Write about the motýlek Dolor bow tie.', { language: 'en' })).brief,
+    ).toBeNull()
+  })
+
   it('skips the model call entirely when the tenant has nothing indexed', async () => {
     const result = await retrieveKnowledge(await tenant(), 'anything')
     expect(result).toEqual({ brief: null, publicUrls: [], linkTargets: [], pages: [], used: [], names: [], tokens: 0 })
