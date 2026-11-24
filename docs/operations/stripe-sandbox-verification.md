@@ -95,8 +95,7 @@ state revocation; the account-specific dunning policy still needs operator revie
 
 The subsequent 2026-11-04 working tree implements managed CUSTOM seat billing and
 per-blog auxiliary/provider capacity. Its verification is recorded below. See
-[the release checklist](stripe-release-checklist.md) and
-[the implemented policy](ai-economics-proposal.md).
+[the release checklist](stripe-release-checklist.md).
 
 The local listener, browser and application/database containers are stopped after
 verification. Sandbox catalog/configuration and labelled synthetic objects remain

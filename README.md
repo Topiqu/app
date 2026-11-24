@@ -267,7 +267,7 @@ Application logs are single-line JSON records. `LOG_LEVEL` defaults to `info` (`
 
 Custom-domain provisioning configuration, migration order and operational limitations are documented in [Custom domains](./docs/custom-domains.md).
 
-Operations, workflow rollout and field-performance measurement are documented in [Production workflows](./docs/operations/production-workflows.md). Database recovery rehearsals are described in [Backup and restore](./docs/operations/backup-restore.md). The account operator can follow [Stripe release checks](./docs/operations/stripe-release-checklist.md) and the prepared [catalog/webhook rollout](./docs/operations/stripe-catalog-rollout.md). [AI allowances and CUSTOM billing](./docs/operations/ai-economics-proposal.md) documents the per-blog limits, explicit top-ups, CUSTOM pricing and remaining measurement limits.
+Operations, workflow rollout and field-performance measurement are documented in [Production workflows](./docs/operations/production-workflows.md). Database recovery rehearsals are described in [Backup and restore](./docs/operations/backup-restore.md). The account operator can follow [Stripe release checks](./docs/operations/stripe-release-checklist.md) and the prepared [catalog/webhook rollout](./docs/operations/stripe-catalog-rollout.md).
 
 - 🗺️ [Architecture](./MAP.md) — source layout, data flows and implementation details.
 - 📐 [Project conventions](./CLAUDE.md) — coding standards and contribution rules.

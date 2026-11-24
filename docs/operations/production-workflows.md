@@ -31,9 +31,7 @@ against a recent production backup in an isolated environment.
 ## Integration connection smoke checks
 
 The Stripe account operator can use [the release checklist](stripe-release-checklist.md).
-The [AI allowances and CUSTOM billing policy](ai-economics-proposal.md) describes
-the implemented per-blog limits, explicit top-ups and managed seat billing. The
-working tree still requires an operator-controlled production rollout.
+The working tree still requires an operator-controlled production rollout.
 
 Keep `AUTH_ORIGIN` at the central auth origin. LinkedIn's configured redirect URI
 (`APP_URL`-derived) and Search Console's configured redirect URI must have that same
