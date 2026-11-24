@@ -268,7 +268,13 @@ const cacheOfficialImage = async (image: StockImage): Promise<StockImage | null>
       undefined,
       { cacheControl: IMMUTABLE_IMAGE_CACHE_CONTROL },
     )
-    return { ...image, url, width: optimized.width, height: optimized.height }
+    return {
+      ...image,
+      url,
+      width: optimized.width,
+      height: optimized.height,
+      plain: await hasPlainBackground(optimized.data),
+    }
   } catch (error) {
     console.error('[images/official] asset failed:', image.url, error)
     return null
@@ -284,6 +290,7 @@ export const findOwnImage = async (
   query: string,
   accept: ImageAccept,
   cache = new Map<string, Promise<StockImage | null>>(),
+  sceneFirst = false,
 ) => {
   // Product pages first, then page by page in turn, so a blog post's small pictures cannot use up the downloads.
   const byPage = (list: StockImage[]) => {
@@ -308,15 +315,26 @@ export const findOwnImage = async (
       ...byPage(rest),
     ]),
   ]
-  for (const candidate of ordered.slice(0, 12)) {
+  const load = (candidate: StockImage) => {
     let pending = cache.get(candidate.url)
     if (!pending) {
       pending = cacheOfficialImage(candidate)
       cache.set(candidate.url, pending)
     }
-    const image = await pending
-    if (image && (await accept(image))) return image
+    return pending
   }
+  if (!sceneFirst) {
+    for (const candidate of ordered.slice(0, 12)) {
+      const image = await load(candidate)
+      if (image && (await accept(image))) return image
+    }
+    return null
+  }
+  // A gallery opens with packshots and keeps the product in use for its end, past any sequential budget:
+  // all are loaded at once and the scenes looked at first.
+  const loaded = (await Promise.all(ordered.slice(0, 24).map(load))).filter((image) => !!image)
+  for (const image of [...loaded.filter((image) => !image.plain), ...loaded.filter((image) => image.plain)])
+    if (await accept(image)) return image
   return null
 }
 

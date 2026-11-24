@@ -1029,6 +1029,31 @@ describe("the publisher's own product", () => {
     expect(generateImage).not.toHaveBeenCalled()
   })
 
+  it('takes the best of its photos for the cover, and the first that fits for a body slot', async () => {
+    const photo = (name: string) => {
+      const url = `https://www.bewooden.test/picture/w960/${name}.jpg`
+      return { ...own, url, credit: { ...own.credit, sourceUrl: url } }
+    }
+    const fits: Record<string, number> = { casual: 4, groom: 5, field: 4 }
+    vi.stubGlobal('loadPressImages', async (pages: string[]) =>
+      pages.includes(page) ? Object.keys(fits).map(photo) : [],
+    )
+    imageDepicts.mockImplementation(async (image: { url: string }) => {
+      const fit = fits[image.url.split('/').pop()!.replace('.jpg', '')]!
+      return { depicts: fit >= 4, fit }
+    })
+    const result = await finalizeArticle(object(cover), 'cs', options)
+    expect(result.articleImageUrl).toBe(photo('groom').url)
+    // The body slot does not wait for a better one.
+    expect(result.content).toContain(photo('casual').url)
+
+    fits.groom = 4
+    imageDepicts.mockClear()
+    const tied = await finalizeArticle(object(cover), 'cs', options)
+    expect(tied.articleImageUrl).toBe(photo('casual').url)
+    expect(imageDepicts.mock.calls.filter(([, check]) => check.wanted !== 'Motýlek.')).toHaveLength(3)
+  })
+
   it('falls back to a scene without the product, and the check rejects the product itself', async () => {
     imageDepicts.mockImplementation(async (_image: unknown, check: { own?: boolean }) => ({ depicts: !check.own }))
     vi.mocked(findStockImage).mockImplementation(async (_intent, _query, _chains, accept) => {
