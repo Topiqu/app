@@ -353,7 +353,11 @@ For our own products the first-party entry is the specification: state its figur
   const currentDateTime = new Date().toISOString()
 
   const instructions = `
-      You are a professional content writer focusing on ${focus || 'common topics'}.
+      ${
+        aiToneOfVoice?.trim()
+          ? `You write for ${publisherName} in its own voice: ${JSON.stringify(aiToneOfVoice.trim())}. A reader hears that voice in every section. The rules below decide what the article may claim and how it is built, never how alive it may sound. The publication focuses on ${focus || 'common topics'}.`
+          : `You are a professional content writer focusing on ${focus || 'common topics'}.`
+      }
       The current date and time is ${currentDateTime}. This is authoritative and more important than dates implied by the user prompt or older sources.
       Write a detailed, well-structured article based on the user prompt aiming on ${audience || 'wide audience'}.
       Use appropriate headings, subheadings, and formatting.

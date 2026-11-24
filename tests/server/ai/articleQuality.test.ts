@@ -25,6 +25,7 @@ const {
   buildEditPrompt,
   buildRevisionPrompt,
   editorialReviewSchema,
+  hasNewSpecific,
   onlyRemoves,
   supportedSourceUrls,
   verdictLines,
@@ -52,7 +53,9 @@ describe('article copy desk', () => {
 
   it('turns review findings into direct revision instructions', () => {
     const review = editorialReviewSchema.parse({
-      issues: [{ code: 'stale_framing', note: 'Delete the artificial September 2026 framing.', blocking: false }],
+      issues: [
+        { code: 'stale_framing', note: 'Delete the artificial September 2026 framing.', excerpt: '', blocking: false },
+      ],
     })
     const prompt = buildRevisionPrompt('Explain compatibility.', draft, { approved: true, ...review })
 
@@ -75,6 +78,7 @@ describe('article copy desk', () => {
     const issue = {
       code: 'assignment_mismatch',
       note: 'The title replaces the requested argument with a civility lecture. Restore the assigned stance.',
+      excerpt: '',
       blocking: true,
     }
     const review = { approved: false, ...editorialReviewSchema.parse({ issues: [issue] }) }
@@ -85,7 +89,7 @@ describe('article copy desk', () => {
   })
 
   it('accepts a verbose review, whose caps the provider does not enforce', () => {
-    const issue = { code: 'missing_specifics', note: 'Name the passage. '.repeat(30), blocking: false }
+    const issue = { code: 'missing_specifics', note: 'Name the passage. '.repeat(30), excerpt: '', blocking: false }
 
     expect(editorialReviewSchema.safeParse({ issues: Array(8).fill(issue) }).success).toBe(true)
   })
@@ -274,6 +278,22 @@ describe('revision edits', () => {
     expect(added.ok && added.draft.sources).toEqual(sources)
     const removed = applyRevisionEdits(cited, { ...none, edits: [], sources }, { removalOnly: true })
     expect(removed.ok && removed.draft.sources).toEqual(['https://a.test/1'])
+  })
+
+  it('lets an invented detail block only for a number, a quotation or a name the grounding lacks', () => {
+    const grounding =
+      'Dolor a Corra jsou ze zebrana s výraznou kresbou. Odstín přírodního dřeva se může mírně lišit. ' +
+      'Pracujeme s přírodními materiály, každý kousek je originál. Cena 1 299 Kč.'
+    // Both blocked an article on 24 November 2026 although every word is in the grounding.
+    expect(
+      hasNewSpecific('Kresba i odstín přírodního dřeva se mohou mezi jednotlivými kusy mírně lišit.', grounding),
+    ).toBe(false)
+    expect(hasNewSpecific('Pracujeme s přírodními materiály, a tak je každý kousek originál.', grounding)).toBe(false)
+    // A declined grounded name is still that name.
+    expect(hasNewSpecific('Svědkovi vezměte Corru ze zebrana.', grounding)).toBe(false)
+    expect(hasNewSpecific('Dolor vážíme na 45 gramů.', grounding)).toBe(true)
+    expect(hasNewSpecific('Motýlek navrhl designér Novák.', grounding)).toBe(true)
+    expect(hasNewSpecific('Zákazníci říkají „nejlepší dárek“.', grounding)).toBe(true)
   })
 
   it('counts repeated words, so a removal cannot duplicate one', () => {

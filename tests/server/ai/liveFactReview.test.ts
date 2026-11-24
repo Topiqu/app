@@ -304,6 +304,32 @@ it('after a verified revision, trusts the verification but still blocks invented
   expect(result.review).toMatchObject({ approved: false, issues: [quote] })
 })
 
+it('keeps a paraphrase of grounded facts as a finding to revise, never a reason to hold the article', async () => {
+  const paraphrase = {
+    code: 'invented_detail',
+    note: 'The grounding states both facts separately; write them as two statements.',
+    excerpt: 'Small firms have fewer crews, and so they finish later.',
+    blocking: true,
+  }
+  const figure = { ...paraphrase, note: 'Remove the new figure.', excerpt: 'Small firms have 7 crews.' }
+  vi.mocked(generateStructuredText).mockResolvedValue({
+    output: { approved: false, issues: [paraphrase, figure] },
+    usage: { totalTokens: 20 },
+  } as never)
+
+  const { review } = await reviewArticle(draft, {
+    ...context,
+    researchBrief: 'Small firms have fewer crews. They finish later.',
+    verifyFacts: false,
+    factsChecked: true,
+  })
+  expect(review.approved).toBe(false)
+  expect(review.issues).toEqual([
+    { code: 'invented_detail', note: figure.note, blocking: true },
+    { code: 'invented_detail', note: paraphrase.note, blocking: false },
+  ])
+})
+
 it.each([false, true])('keeps assignment mismatches blocking with factsChecked=%s', async (factsChecked) => {
   const issue = {
     code: 'assignment_mismatch',
@@ -517,7 +543,11 @@ describe('tone findings', () => {
     expect(instructions).toContain('is tone_mismatch')
     // A restrained level is missed by judging or mocking, not only an opinionated one by softening.
     expect(instructions).toContain('misses the requested tone or voice in either direction is tone_mismatch')
-    expect(instructions).toContain('or judging, arguing or mocking where it asks for restraint')
+    expect(instructions).toContain('judging, arguing or mocking where it asks for restraint')
+    expect(instructions).toContain(
+      'flat and impersonal (a catalogue or manual register) where the requested tone is warm',
+    )
+    expect(instructions).toContain('never ask for a fact to be added to carry the tone')
     // The eval saw a NONE verdict in the title held as a blocking assignment_mismatch.
     expect(instructions).toContain(
       'is tone_mismatch, never assignment_mismatch, unless it reverses a stance the assignment states',

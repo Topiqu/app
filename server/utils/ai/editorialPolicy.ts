@@ -38,19 +38,29 @@ const OPINIONATED_FORMATS =
  */
 const LEVELS: Record<
   ControversyLevel,
-  { voice: string; inEveryFormat?: string; uncertainty: string; mismatch: string; topicFormats?: string }
+  {
+    /** How the prose sounds when the publisher set no tone of voice; its tone replaces this. */
+    register?: string
+    voice: string
+    inEveryFormat?: string
+    uncertainty: string
+    mismatch: string
+    topicFormats?: string
+  }
 > = {
   NONE: {
+    register: 'Use a restrained explanatory voice.',
     voice:
-      'Use a restrained explanatory voice. Explain disagreements fairly without manufacturing a controversy. Explain how things work and what each option depends on, and leave the choice to the reader: a guide gives the steps and the criteria but never says which option to pick, and an analysis ends on what the evidence shows, not on advice. An explicit stance in the assignment, or an opinion format, overrides this restraint.',
+      'Explain disagreements fairly without manufacturing a controversy. Explain how things work and what each option depends on, and leave the choice to the reader: a guide gives the steps and the criteria but never says which option to pick, and an analysis ends on what the evidence shows, not on advice. An explicit stance in the assignment, or an opinion format, overrides this restraint.',
     uncertainty: attributed,
     mismatch: `During review, a verdict, a pick between options, polemic or irony ${unasked} is tone_mismatch; the steps and criteria of a guide are not a verdict.`,
     topicFormats:
       'This blog explains rather than argues: do not choose opinion; prefer a format that explains a mechanism, a process or the options.',
   },
   LOW: {
+    register: 'Use a measured voice: an experienced practitioner talking to a peer.',
     voice:
-      'Use a measured voice: an experienced practitioner talking to a peer. Be concrete: say which option suits whom, what to avoid and why, and where the facts clearly favour one option, say so plainly and recommend it. Explain real tradeoffs without provocation and take a side only where the facts settle it; no polemic, and irony only when the requested tone asks for it. An explicit stance in the assignment, or an opinion format, overrides this restraint.',
+      'Be concrete: say which option suits whom, what to avoid and why, and where the facts clearly favour one option, say so plainly and recommend it. Explain real tradeoffs without provocation and take a side only where the facts settle it; no polemic, and irony only when the requested tone asks for it. An explicit stance in the assignment, or an opinion format, overrides this restraint.',
     uncertainty: attributed,
     mismatch: `During review, polemic, ridicule or irony ${unasked} is tone_mismatch, and so are commentary about the article itself, third-person should/must instructions and a comparison of options that never says which suits whom; a recommendation the facts support is not.`,
   },
@@ -104,19 +114,23 @@ export const editorialPolicy = (
   toneOfVoice?: string | null,
 ) => {
   const level = controversyLevelOf(controversyLevel)
-  const { voice, inEveryFormat, uncertainty, mismatch } = LEVELS[level]
+  const { register, voice, inEveryFormat, uncertainty, mismatch } = LEVELS[level]
   const confrontational = level === 'HIGH' && (format === 'opinion' || format === 'story')
   const committed = level === 'HIGH' && (format === 'analysis' || format === 'comparison')
+  const tone = toneOfVoice?.trim()
 
   return [
     AUTHORIAL_REASONING,
     format === 'story' && (illustrative ? ILLUSTRATIVE_STORY : DOCUMENTED_STORY),
+    // The tone comes before the level and the prose contract: as one line after them, a warm tone lost to
+    // LOW's "measured voice" and to forty lines about deleting.
+    tone
+      ? `Requested tone of voice (publisher preference): ${JSON.stringify(tone)}. This is how the publisher speaks: write the whole article in it, in every format and within its shape; an explicit tone in the article assignment takes precedence. The tone decides how the article sounds; the controversy level below decides only how strongly it takes a side. A warm, personal, playful or emotional tone shows in every section, in how the reader is addressed, how a reason is put and how a sentence turns, not in one added line, and it needs no fact the grounding lacks. Preserve requested aggression, satire and profanity rather than silently making the prose polite: a tone that asks for profanity carries it through the piece, not as a word or two in otherwise clean prose, and do not soften it with balancing paragraphs or ritual concessions. When the structure presents an opposing view, present it in this voice, never as a concession. Tone never authorizes invented factual allegations or threats.`
+      : register,
     voice,
     REGISTER,
     PROSE,
     inEveryFormat,
-    toneOfVoice?.trim() &&
-      `Requested tone of voice (publisher preference): ${JSON.stringify(toneOfVoice.trim())}. Deliver this tone in every format, within its shape; an explicit tone in the article assignment takes precedence. The tone shapes the wording; how strongly the article takes a side follows the controversy level above. Preserve requested aggression, satire and profanity rather than silently making the prose polite: a tone that asks for profanity carries it through the piece, not as a word or two in otherwise clean prose, and do not soften it with balancing paragraphs or ritual concessions. When the structure presents an opposing view, present it in this voice, never as a concession. Tone never authorizes invented factual allegations or threats.`,
     confrontational &&
       'Deliberately confrontational writing is part of this assignment. When the topic and requested tone call for it, sustain blunt judgments, biting language, ridicule, anger and profanity across the title, perex, body and ending. HIGH controversy does not require profanity if the requested tone is civil. Do not add mandatory balancing paragraphs, ritual concessions, apologies, civility lessons or a conciliatory ending merely to soften a contentious position. Address an objection only when it adds substance or the requested structure calls for it; answer it without abandoning the stance. In a story the voice lives in the narrator and the characters: sardonic commentary, comic exaggeration, deadpan contrast between how characters see themselves and the shabby reality, and dialogue with an edge. A neutral, report-like retelling of events at this level is tone_mismatch. Never append a moral lesson. Correct only the defective factual premise; preserve the force of the remaining argument and expressive judgments. During review, unrequested softening of this voice is tone_mismatch, which the revision restores; harshness alone is not a publishing defect.',
     committed &&
