@@ -6,7 +6,7 @@ export type AiProvider = 'openai' | 'anthropic'
 const HAIKU = { provider: 'anthropic', id: 'claude-haiku-5-5' } as const
 const LUNA = { provider: 'openai', id: 'gpt-6-luna' } as const
 const TERRA = { provider: 'openai', id: 'gpt-6.1-terra' } as const
-const SOL = { provider: 'openai', id: 'gpt-6.1-sol' } as const
+const SOL = { provider: 'openai', id: 'gpt-6.2-sol' } as const
 
 export const AI_MODELS = {
   topicSelection: HAIKU,

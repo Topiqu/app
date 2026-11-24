@@ -4,7 +4,7 @@ import type { EmbeddingModelMiddleware, ImageModelMiddleware, LanguageModelMiddl
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 const spend = new AsyncLocalStorage<{ clientSiteId: string; articleOperationId?: string }>()
-export const AI_PRICE_VERSION = '2026-11-04-standard-v1'
+export const AI_PRICE_VERSION = '2026-11-24-standard-v1'
 
 /** Nested article stages share their blog's funding; a different tenant cannot inherit it. */
 export const withAiSpend = <T>(clientSiteId: string, run: () => T, articleOperationId?: string): T => {
@@ -29,9 +29,11 @@ export const aiTextPrice = (model: string, input: number) => {
     case 'gpt-6-luna':
       return { input: 0.1, output: 0.5 }
     case 'gpt-6.1-terra':
-      return { input: 1, output: 5 }
+      return input > 272_000 ? { input: 2, output: 7.5 } : { input: 1, output: 5 }
+    // 6.1 stays priced for calls reserved before the writer moved to 6.2.
     case 'gpt-6.1-sol':
-      return { input: 2, output: 10 }
+    case 'gpt-6.2-sol':
+      return input > 272_000 ? { input: 4, output: 15 } : { input: 2, output: 10 }
     case 'claude-haiku-5-5':
       return input > 100_000 ? { input: 0.5, output: 2.5 } : { input: 0.1, output: 0.5 }
     case 'text-embedding-3-small':

@@ -192,7 +192,7 @@ describe('AI model integration', () => {
   it.each([
     ['STANDARD', 'gpt-6-luna'],
     ['HIGH', 'gpt-6.1-terra'],
-    ['ULTRA', 'gpt-6.1-sol'],
+    ['ULTRA', 'gpt-6.2-sol'],
   ] as const)('writes %s with its own writer at its effort and matching thinking headroom', async (quality, writer) => {
     const result = await generateText({
       model: aiModel('articleWriter', articleWriterId(quality)),
