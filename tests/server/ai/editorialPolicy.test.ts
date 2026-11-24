@@ -83,7 +83,7 @@ describe('editorial policy', () => {
   it('carries the publisher tone into every format without ritual concessions', () => {
     for (const format of ['news', 'guide', 'opinion'] as const) {
       const policy = editorialPolicy(format, 'HIGH', false, 'sarcastic')
-      expect(policy).toContain('Deliver this tone in every format')
+      expect(policy).toContain('write the whole article in it, in every format')
       expect(policy).toContain('do not soften it with balancing paragraphs or ritual concessions')
     }
     expect(editorialPolicy('news', 'HIGH', false, 'sarcastic')).toContain(
@@ -211,9 +211,25 @@ describe('editorial policy', () => {
 
   it('keeps the tone on the wording and the level on the strength of the position', () => {
     expect(editorialPolicy('guide', 'NONE', false, 'sarcastic')).toContain(
-      'The tone shapes the wording; how strongly the article takes a side follows the controversy level above',
+      'The tone decides how the article sounds; the controversy level below decides only how strongly it takes a side',
     )
   })
+
+  it.each(['NONE', 'LOW'] as const)(
+    "lets the publisher's tone replace the %s register and lead the policy",
+    (level) => {
+      const warm = editorialPolicy('guide', level, false, 'Vřelý, osobní a hravý')
+      // The level keeps its stance; only how the prose sounds passes to the tone.
+      expect(warm).not.toContain('Use a measured voice')
+      expect(warm).not.toContain('Use a restrained explanatory voice')
+      expect(warm).toContain(level === 'NONE' ? 'leave the choice to the reader' : 'say which option suits whom')
+      expect(warm).toContain('shows in every section')
+      const at = (text: string) => warm.indexOf(text)
+      expect(at('Requested tone of voice')).toBeGreaterThan(-1)
+      expect(at('Requested tone of voice')).toBeLessThan(at('Write directly, without stock AI phrasing'))
+      expect(warm).toContain('is not empty, though it adds no fact')
+    },
+  )
 
   it.each([
     ['NONE', 'do not choose opinion'],

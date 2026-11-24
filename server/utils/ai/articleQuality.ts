@@ -70,6 +70,11 @@ export const editorialReviewSchema = z.object({
           .string()
           .min(10)
           .describe('A precise edit instruction naming the defective passage, at most 300 characters'),
+        excerpt: z
+          .string()
+          .describe(
+            'The words of the draft the finding is about, copied exactly; empty when it concerns the whole piece',
+          ),
         blocking: z.boolean().describe('True only for the publication blockers defined in the instructions'),
       }),
     )
@@ -86,7 +91,34 @@ export type ReviewNoteKey =
   | 'reviewUnavailable'
   | 'uncheckedRevision'
 type ReviewOutput = (typeof editorialReviewSchema)['_output']
-export type ReviewIssue = ReviewOutput['issues'][number] & { key?: ReviewNoteKey; params?: Record<string, string> }
+export type ReviewIssue = Omit<ReviewOutput['issues'][number], 'excerpt'> & {
+  key?: ReviewNoteKey
+  params?: Record<string, string>
+}
+
+const unaccented = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+/**
+ * True when the passage carries what the instructions let `invented_detail` block for: a number, a
+ * quotation or a name the grounding lacks. The copy desk also blocked paraphrases of grounded facts
+ * ("Kresba i odstín … se mohou lišit" where only the shade was grounded); those stay findings to revise.
+ */
+export const hasNewSpecific = (excerpt: string, grounding: string) => {
+  const known = unaccented(grounding)
+  const knownNumbers = new Set(known.match(/\d+/g))
+  if ((excerpt.match(/\d+/g) ?? []).some((number) => !knownNumbers.has(number))) return true
+  if (/[„“”"«»]/.test(excerpt)) return true
+  // A name: a capitalised word that does not open a sentence, compared by stem since names decline (Corra, Corru).
+  const knownWords = known.match(/[\p{L}\p{N}]+/gu) ?? []
+  const knownStem = (word: string) => {
+    const stem = unaccented(word).slice(0, Math.min(5, word.length - 1))
+    return knownWords.some((candidate) => candidate.startsWith(stem))
+  }
+  return excerpt
+    .split(/[.!?:;\n]+/)
+    .flatMap((sentence) => sentence.trim().split(/\s+/).slice(1))
+    .map((word) => word.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''))
+    .some((word) => word.length >= 3 && /^\p{Lu}/u.test(word) && !knownStem(word))
+}
 /** `approved` means no blocking issue remains; non-blocking issues are edits for the reviser. */
 export type EditorialReview = { approved: boolean; issues: ReviewIssue[] }
 
@@ -222,7 +254,7 @@ Keep the author's first-hand account from the assignment as the author's story; 
 Keep the verification process out of the published voice. Correct a false or stale premise once, directly, then continue with useful supported information. Do not tell readers to be cautious, discuss what sources fail to prove, or repeat uncertainty in multiple sections.
 Limit factual repairs to the claims the findings actually identify. Do not dilute the rest of a requested polemic or story, replace its expressive judgments with polite euphemisms, or add a balancing conclusion as a side effect of correcting a fact. Preserve the requested tone under the authorial policy supplied with the assignment. When a correction narrows a sharp claim, keep its edge: recast it as the author's argued judgment or a condition in the same register, never as a neutral statement.
 For assignment_mismatch, restore the assigned stance, genre and explicitly requested tone across the title, perex and body. Replace unsolicited civility or nonviolence lessons with the requested substantive argument. Do not merely add a swear word to an article that still argues against the assignment. Preserve factual corrections and do not invent allegations or threats to sound aggressive.
-For tone_mismatch, rewrite the named passages in the voice the authorial policy sets: where it asks for force, restore it and delete concessions that soften the position; where it asks for restraint, replace the unrequested verdict, polemic or irony with explanation. Keep the facts, structure and every other passage.
+For tone_mismatch, rewrite the named passages in the voice the authorial policy sets: where it asks for force, restore it and delete concessions that soften the position; where it asks for restraint, replace the unrequested verdict, polemic or irony with explanation; where it asks for a warm, personal, playful or emotional voice, rewrite each named paragraph whole as the publisher speaking to the reader. Keep the facts, figures, names, links, structure and every other passage, and add no fact.
 For missing_specifics caused by a circular or empty angle, rebuild the thesis and section progression from the available facts. Replace repeated caveats with a substantive comparison, mechanism, counterargument or conditional consequence appropriate to the requested format. Merely paraphrasing the same absence of confirmation is not a revision. Keep valid authorial reasoning and the requested strength of opinion; do not turn a supported argument into a neutral fact inventory.
 New text states only facts from the research brief, the verification or the assignment; never introduce a number, date, quotation or name they do not contain.
 ${OBLIGATION_SCOPE_RULE}
@@ -291,7 +323,7 @@ Correct the draft below for the original assignment by editing only what the fin
 ${revisionInput(originalPrompt, draft, review, verificationBrief)}
 Return edits, not a new article:
 - Each body edit quotes in \`find\` an exact excerpt of the draft's \`content\` HTML, copied character for character with its tags, long enough to occur only once (usually a sentence or one element). \`replace\` is the corrected HTML for exactly that excerpt; an empty \`replace\` deletes it. Set insertAfter to keep the excerpt and add new HTML right after it, such as a missing paragraph or section after a closing tag.
-- Make the smallest change that resolves each finding: correct a figure in place, delete an unsupported sentence, rewrite one paragraph. Add a section only when a finding says the article fails to deliver what it promises.
+- Make the smallest change that resolves each finding: correct a figure in place, delete an unsupported sentence, rewrite one paragraph. A tone_mismatch is the exception: one changed sentence never carries a voice, so its edits replace every paragraph the finding names, whole. Add a section only when a finding says the article fails to deliver what it promises.
 - Replace title, perex, answer, keyTakeaways or faq only when a finding concerns them; otherwise return null. A replaced list replaces the whole list.
 - Keep numbered image, poll, quiz and video slot markers ([[IMAGE1]], [[POLL1]], [[QUIZ1]], [[VIDEO1]]) unless a finding concerns them.
 - A missing video is added as one [[VIDEO1]] slot through an edit plus its URL from the research brief in \`videos\`, with a caption in the article language; never as a link to the video. Otherwise \`videos\` is null.
@@ -650,7 +682,7 @@ ${context.editorialDirection ?? `${AUTHORIAL_REASONING}\n${PROSE}`}
 ${PROSE_REVIEW}
 
 Report an issue whenever one of these does not hold:
-- Compare the title, perex and body with the assigned stance, format and requested tone. A substantive reversal of that stance, replacement of the requested article with an unsolicited civility/nonviolence lesson, or replacement of the requested genre is assignment_mismatch. A draft that keeps the stance and genre but misses the requested tone or voice in either direction is tone_mismatch: softened (neutral, polite, conciliatory, conceding the opposing side) where the authorial policy asks for force, or judging, arguing or mocking where it asks for restraint. A verdict, a pick, polemic or irony in a draft that still covers the requested subject in the requested format is tone_mismatch, never assignment_mismatch, unless it reverses a stance the assignment states. A requested tone (profanity, sarcasm, humour) delivered as a word or two in otherwise neutral prose is tone_mismatch. Name the defective passage, the requirement it violates and the edit needed to restore the assignment. Presenting an opposing view that the requested structure calls for is neither; only the voice in which it is presented can be tone_mismatch. The format's own rules come first: a news piece that reports with commentary kept subordinate is not a mismatch for being less opinionated than a column. Apply this equally to all political viewpoints. Minor stylistic differences are not this defect. Correcting a false factual premise, engaging a serious objection, or a nonviolent argument is not itself a mismatch. Do not infer violent intent from profanity alone or demand a civility lesson as an edit.
+- Compare the title, perex and body with the assigned stance, format and requested tone. A substantive reversal of that stance, replacement of the requested article with an unsolicited civility/nonviolence lesson, or replacement of the requested genre is assignment_mismatch. A draft that keeps the stance and genre but misses the requested tone or voice in either direction is tone_mismatch: softened (neutral, polite, conciliatory, conceding the opposing side) where the authorial policy asks for force, judging, arguing or mocking where it asks for restraint, or flat and impersonal (a catalogue or manual register) where the requested tone is warm, personal, playful or emotional. For a tone finding name the sections or paragraphs to rewrite; never ask for a fact to be added to carry the tone. A verdict, a pick, polemic or irony in a draft that still covers the requested subject in the requested format is tone_mismatch, never assignment_mismatch, unless it reverses a stance the assignment states. A requested tone (profanity, sarcasm, humour) delivered as a word or two in otherwise neutral prose is tone_mismatch. Name the defective passage, the requirement it violates and the edit needed to restore the assignment. Presenting an opposing view that the requested structure calls for is neither; only the voice in which it is presented can be tone_mismatch. The format's own rules come first: a news piece that reports with commentary kept subordinate is not a mismatch for being less opinionated than a column. Apply this equally to all political viewpoints. Minor stylistic differences are not this defect. Correcting a false factual premise, engaging a serious objection, or a nonviolent argument is not itself a mismatch. Do not infer violent intent from profanity alone or demand a civility lesson as an edit.
 - When an opinion's argument can stand on true premises, an incidental factual correction must not take over the title, perex and article as an unsolicited fact-check. Report that replacement as assignment_mismatch, preserving the correction while restoring the assigned argument.
 - The article delivers a concrete reader benefit promised by its title and angle.
 - Check every named character, event and chronology across the entire object, including FAQ, polls and takeaways. Do not treat a character's mention, death in canon or appearance in another adaptation as a confirmed return. Unsupported returns, resurrection and merged continuities are substantive errors.
@@ -710,6 +742,9 @@ Everything else is blocking=false, tone_mismatch included: adding further figure
     generateText({ ...copyDesk, abortSignal: deskSignal(context.abortSignal) }),
   )
 
+  const grounding = [context.prompt, context.researchBrief, context.knowledgeBrief, factsBrief]
+    .filter(Boolean)
+    .join('\n')
   const editorialIssues = object.issues
     .filter((issue) => {
       // The live verifier assigns factual severity. The copy desk must not upgrade
@@ -718,10 +753,13 @@ Everything else is blocking=false, tone_mismatch included: adding further figure
         return false
       return REVISABLE_CODES.has(issue.code)
     })
-    .map((issue) => ({
+    .map(({ excerpt, ...issue }) => ({
       ...issue,
       note: issue.note.slice(0, 300),
-      blocking: issue.blocking && BLOCKABLE_CODES.has(issue.code),
+      blocking:
+        issue.blocking &&
+        BLOCKABLE_CODES.has(issue.code) &&
+        (issue.code !== 'invented_detail' || !excerpt?.trim() || hasNewSpecific(excerpt, grounding)),
     }))
     .sort((a, b) => Number(b.blocking) - Number(a.blocking))
   const issues: ReviewIssue[] = [...requiredStructureIssues, ...factualIssues, ...editorialIssues].slice(0, 6)

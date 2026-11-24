@@ -318,6 +318,27 @@ describe('manual editorial review', () => {
     expect(generation.editorialReview).toMatchObject({ approved: true, revised: true, checkedAfterRevision: true })
   })
 
+  it('opens the writer as the publisher in its own voice, ahead of the level and the prose contract', async () => {
+    const tone = 'Vřelý, osobní a hravý'
+    vi.mocked(prisma.clientSite.findFirstOrThrow).mockResolvedValue({
+      language: 'cs',
+      name: 'Dubina',
+      aiControversyLevel: 'LOW',
+      aiToneOfVoice: tone,
+    } as never)
+    await streamArticle('site', 'Jak vybrat motýlek', { research: false, format: 'guide', modules: [] })
+    const warm = vi.mocked(streamText).mock.calls.at(-1)![0].instructions as string
+    expect(warm.trimStart().startsWith(`You write for Dubina in its own voice: "${tone}".`)).toBe(true)
+    expect(warm).not.toContain('professional content writer')
+    expect(warm).not.toContain('Use a measured voice')
+    expect(warm).toContain('say which option suits whom')
+
+    vi.mocked(prisma.clientSite.findFirstOrThrow).mockResolvedValue({ language: 'cs', name: 'Dubina' } as never)
+    await streamArticle('site', 'Jak vybrat motýlek', { research: false, format: 'guide', modules: [] })
+    const plain = vi.mocked(streamText).mock.calls.at(-1)![0].instructions as string
+    expect(plain).toContain('You are a professional content writer')
+    expect(plain).toContain('Use a measured voice')
+  })
   it.each(['news', 'opinion'] as const)('gives the writer and reviewer the same HIGH policy for %s', async (format) => {
     vi.mocked(prisma.clientSite.findFirstOrThrow).mockResolvedValue({
       language: 'en',
