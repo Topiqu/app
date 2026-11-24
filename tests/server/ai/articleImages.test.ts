@@ -28,15 +28,26 @@ const article = {
 const planned = (query: string) => ({ type: 'stock' as const, query, broaderQuery: 'air source heat pump' })
 
 const finalizeArticle = vi.fn()
+const retrieveKnowledge = vi.fn()
+const { publisherPages } = await import('../../../server/utils/ai/articleConfig')
 beforeEach(async () => {
   await stubImports()
   vi.stubGlobal('aiModel', (task: string) => task)
   vi.stubGlobal('imageRules', () => 'IMAGE RULES')
   vi.stubGlobal('finalizeArticle', finalizeArticle)
+  vi.stubGlobal('publisherPages', publisherPages)
+  vi.stubGlobal('retrieveKnowledge', retrieveKnowledge)
+  retrieveKnowledge.mockResolvedValue({
+    pages: [
+      { url: 'https://shop.test/cerpadlo', title: 'Čerpadlo', productId: null },
+      { url: 'https://elsewhere.test/review', title: 'Recenze', productId: null },
+    ],
+  })
   vi.stubGlobal('prisma', {
     article: {
       findMany: async () => [{ title: 'Jak odhadnout hluk', coverMedia: { name: 'outdoor unit by a wall' } }],
     },
+    clientSite: { findUnique: async () => ({ domain: 'blog.topiqu.com', websiteUrl: 'https://shop.test' }) },
   })
   vi.mocked(generateText).mockResolvedValue({
     output: {
@@ -97,6 +108,16 @@ describe('picking the pictures of a saved article again', () => {
       requireClearRights: true,
       coverSubject: 'Zahrada mezi dvěma domy',
     })
+  })
+
+  it("offers the publisher's own pages on its topic as photo sources, never a foreign page", async () => {
+    await repickArticleImages('site', article)
+    expect(retrieveKnowledge).toHaveBeenCalledWith(
+      'site',
+      'Kam umístit tepelné čerpadlo\nVzdálenost od sousedů rozhoduje.',
+      { track: false, language: 'cs' },
+    )
+    expect(finalizeArticle.mock.calls[0]![2].publisherMediaPages).toEqual(['https://shop.test/cerpadlo'])
   })
 
   it('keeps the cover when nothing new was found', async () => {

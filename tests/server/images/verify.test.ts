@@ -83,6 +83,20 @@ describe('imageDepicts', () => {
     )
   })
 
+  it("lets the publisher's own product count, and rejects an archive picture of what it sells", async () => {
+    fetchPublicUrl.mockResolvedValue(jpeg())
+    vi.mocked(generateText).mockResolvedValue({ output: { fit: 4, reason: 'A bow tie.', alt: 'Motýlek.' } } as never)
+    await imageDepicts(image, { ...check, own: true })
+    await imageDepicts(image, { ...check, avoid: 'wooden bow tie' })
+    await imageDepicts(image, check)
+    const [own, avoid, plain] = vi
+      .mocked(generateText)
+      .mock.calls.map(([call]) => (call as any).messages[0].content[1].text as string)
+    expect(own).toContain("from the publisher's own website")
+    expect(avoid).toContain('The publisher itself makes or sells this: wooden bow tie')
+    expect(plain).not.toContain('publisher')
+  })
+
   it('rejects what is not a readable image without asking the model', async () => {
     fetchPublicUrl.mockResolvedValue(new Response('<html>', { headers: { 'content-type': 'text/html' } }))
     await expect(imageDepicts(image, check)).resolves.toMatchObject({ depicts: false, failure: expect.any(String) })

@@ -13,6 +13,8 @@ export interface StockImage {
   /** The library's own description of the picture. Caption fallback, never a replacement for it. */
   alt?: string
   credit: ImageCredit
+  /** Found on a product page (`og:type` product or schema.org `Product`): that product's name. */
+  product?: string
 }
 
 /** Async so a caller can look at the picture itself before taking it. */

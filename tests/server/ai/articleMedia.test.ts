@@ -28,6 +28,7 @@ async function stubImports() {
   await stubNitroImports(
     import('../../../server/utils/images/press'),
     'findPressImage',
+    'findOwnImage',
     'loadPressImages',
     'youtubeThumbnailImage',
   )
@@ -951,7 +952,7 @@ describe('auto-published media rights', () => {
     })
     expect(result.articleImageUrl).toBe(image.url)
     expect(register.mock.calls[0]?.[0].origin).toBe('PUBLISHER')
-    expect(loaded.mock.calls).toEqual([[[page]], [['https://press.test/kit']]])
+    expect(loaded.mock.calls).toEqual([[[page], 6], [['https://press.test/kit']]])
   })
 
   it('uses credited Steam screenshots on autopilot and files them as publisher media', async () => {
@@ -975,6 +976,109 @@ describe('auto-published media rights', () => {
     [undefined, 'EXTERNAL'],
   ])('classifies %s as %s', (license, origin) => {
     expect(stockOrigin(license)).toBe(origin)
+  })
+})
+
+describe("the publisher's own product", () => {
+  const page = 'https://www.bewooden.test/drevene-motylky/buteo'
+  const own = {
+    url: 'https://www.bewooden.test/picture/w960/buteo.jpg',
+    alt: 'Dřevěný motýlek Buteo',
+    credit: {
+      author: 'BeWooden',
+      authorUrl: page,
+      source: 'Official media',
+      sourceUrl: 'https://www.bewooden.test/b.jpg',
+    },
+  }
+  const cover = {
+    type: 'stock' as const,
+    query: 'wooden bow tie groom',
+    broaderQuery: 'groom and best man suits',
+    ownProduct: true,
+  }
+  const object = (coverImage: typeof cover) => ({
+    ...draft(),
+    content: '<h2>Motýlky</h2>[[IMAGE1]]',
+    coverImage,
+    images: [
+      { type: 'stock' as const, query: 'wooden bow tie', broaderQuery: '', ownProduct: true, caption: 'Motýlek.' },
+    ],
+  })
+  const options = { allowGeneratedImages: true, publisherMediaPages: [page] }
+
+  beforeEach(() => {
+    vi.stubGlobal('loadPressImages', async (pages: string[]) => (pages.includes(page) ? [own] : []))
+    vi.stubGlobal(
+      'findOwnImage',
+      async (images: (typeof own)[], _query: string, accept: (image: typeof own) => Promise<boolean>) => {
+        for (const image of images) if (await accept(image)) return image
+        return null
+      },
+    )
+    vi.mocked(generateImage).mockResolvedValue({ url: 'https://images.test/ai', width: 1200, height: 800 } as never)
+  })
+
+  it('shows its own photo, judged by sight, and never asks an archive or draws one', async () => {
+    const result = await finalizeArticle(object(cover), 'cs', options)
+    expect(result.articleImageUrl).toBe(own.url)
+    expect(imageDepicts).toHaveBeenCalledWith(own, expect.objectContaining({ own: true }), undefined)
+    expect(findStockImage).not.toHaveBeenCalled()
+    // The body slot finds the photo already on the cover and stays empty rather than drawn.
+    expect(result.content).not.toContain('<img')
+    expect(generateImage).not.toHaveBeenCalled()
+  })
+
+  it('falls back to a scene without the product, and the check rejects the product itself', async () => {
+    imageDepicts.mockImplementation(async (_image: unknown, check: { own?: boolean }) => ({ depicts: !check.own }))
+    vi.mocked(findStockImage).mockImplementation(async (_intent, _query, _chains, accept) => {
+      const found = hit('scene')
+      return (await accept!(found.image)) ? found : null
+    })
+    const result = await finalizeArticle(object(cover), 'cs', options)
+    expect(findStockImage).toHaveBeenCalledWith('photo', 'groom and best man suits', undefined, expect.any(Function))
+    expect(imageDepicts).toHaveBeenCalledWith(
+      expect.objectContaining({ url: 'https://images.test/scene' }),
+      expect.objectContaining({ avoid: 'wooden bow tie groom' }),
+      undefined,
+    )
+    expect(result.articleImageUrl).toBe('https://images.test/scene')
+    expect(result.articleImageCredit?.kind).toBe('illustration')
+  })
+
+  it('tells every archive check what the publisher sells, even for a picture not marked as its product', async () => {
+    vi.stubGlobal('loadPressImages', async (pages: string[]) =>
+      pages.includes(page) ? [{ ...own, product: 'Dřevěný motýlek Buteo' }] : [],
+    )
+    vi.mocked(findStockImage).mockImplementation(async (_intent, _query, _chains, accept) => {
+      const found = hit('stock')
+      return (await accept!(found.image)) ? found : null
+    })
+    await finalizeArticle(
+      object({ ...cover, query: 'groom and best man suits', broaderQuery: '', ownProduct: false }),
+      'cs',
+      options,
+    )
+    expect(imageDepicts).toHaveBeenCalledWith(
+      expect.objectContaining({ url: 'https://images.test/stock' }),
+      expect.objectContaining({ avoid: 'Dřevěný motýlek Buteo' }),
+      undefined,
+    )
+  })
+
+  it('draws at most the scene, and nothing at all without one', async () => {
+    imageDepicts.mockResolvedValue({ depicts: false })
+    const scene = await finalizeArticle(object(cover), 'cs', options)
+    expect(scene.articleImageUrl).toBe('https://images.test/ai')
+    expect(vi.mocked(generateImage).mock.calls[0]![0]).toContain('groom and best man suits')
+    expect(vi.mocked(generateImage).mock.calls[0]![0]).not.toContain('bow tie')
+
+    vi.mocked(generateImage).mockClear()
+    vi.mocked(findStockImage).mockClear()
+    const none = await finalizeArticle(object({ ...cover, broaderQuery: '' }), 'cs', options)
+    expect(none.articleImageUrl).toBe('')
+    expect(findStockImage).not.toHaveBeenCalled()
+    expect(generateImage).not.toHaveBeenCalled()
   })
 })
 

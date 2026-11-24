@@ -16,7 +16,7 @@ async function stubImports() {
 await stubImports()
 
 const { createImageSelection } = await import('../../../server/utils/images/selection')
-const { ccLicenseName, parsePressImages, pickPressImage, youtubeThumbnailImage } =
+const { ccLicenseName, findOwnImage, parsePressImages, pickPressImage, youtubeThumbnailImage } =
   await import('../../../server/utils/images/press')
 
 describe('official first-party media', () => {
@@ -45,6 +45,77 @@ describe('official first-party media', () => {
     const accept = createImageSelection()
     expect(pickPressImage(images, 'Larian Divinity hero', accept)?.url).toContain('/hero.jpg')
     expect(pickPressImage(images, 'Divinity battle', accept)?.url).toContain('/battle.jpg')
+  })
+
+  it("takes a shop gallery's full-size photos from its own host, never a foreign one", () => {
+    const images = parsePressImages(
+      `<head><meta property="og:image" content="https://www.shop.test/picture/w300/buteo.png"></head>
+      <body>
+        <a href="https://www.shop.test/picture/w960/buteo.jpg" class="colorbox-img"><img src="https://www.shop.test/picture/w550/buteo.jpg" alt="Dřevěný motýlek Buteo"></a>
+        <a href="https://www.shop.test/picture/w960/lifestyle.jpg" rel="product-img" class="hidden"></a>
+        <a href="https://photographer.test/wedding.jpg" class="lightbox"><img src="https://photographer.test/thumb.jpg"></a>
+        <a href="https://www.shop.test/kontakt">Kontakt</a>
+      </body>`,
+      'https://www.shop.test/drevene-motylky/buteo',
+    )
+
+    const urls = images.map((image) => image.url)
+    expect(urls).toContain('https://www.shop.test/picture/w960/buteo.jpg')
+    expect(urls).toContain('https://www.shop.test/picture/w960/lifestyle.jpg')
+    expect(urls.some((url) => url.includes('photographer.test'))).toBe(false)
+    expect(images.find((image) => image.url.endsWith('w960/buteo.jpg'))?.alt).toContain('Dřevěný motýlek Buteo')
+    expect(images.every((image) => image.product === undefined)).toBe(true)
+  })
+
+  it('names the product of a product page and skips menu icons', () => {
+    const images = parsePressImages(
+      `<head><meta property="og:type" content="product"><meta property="og:title" content="Dřevěný motýlek Nuptis"></head>
+      <body>
+        <img src="https://www.shop.test/theme/images/icons/cart.png">
+        <img src="https://www.shop.test/theme/search.svg">
+        <a href="https://www.shop.test/picture/w960/nuptis.jpg" class="colorbox-img"></a>
+      </body>`,
+      'https://www.shop.test/nuptis',
+    )
+    expect(images.map((image) => image.url)).toEqual(['https://www.shop.test/picture/w960/nuptis.jpg'])
+    expect(images[0]?.product).toBe('Dřevěný motýlek Nuptis')
+    const declared = parsePressImages(
+      `<head><script type="application/ld+json">{"@graph":[{"@type":["Product"],"name":"Cubo"}]}</script>
+      <title>x</title></head><body><h1>Cubo</h1><a href="https://www.shop.test/cubo.jpg"><img src="https://www.shop.test/cubo-s.jpg"></a></body>`,
+      'https://www.shop.test/cubo',
+    )
+    expect(declared[0]?.product).toBe('Cubo')
+  })
+
+  it('looks at own photos page by page in turn, so one page cannot use up the downloads', async () => {
+    const photo = (page: string, n: number) => ({
+      url: `https://www.shop.test/${page}-${n}.jpg`,
+      alt: 'Dřevěný motýlek',
+      credit: { authorUrl: `https://www.shop.test/${page}`, sourceUrl: `https://www.shop.test/${page}-${n}.jpg` },
+    })
+    const images = [
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((n) => photo('blog', n)),
+      photo('news', 1),
+      { ...photo('buteo', 1), product: 'Dřevěný motýlek Buteo' },
+    ]
+    const seen: string[] = []
+    const cache = new Map(images.map((image) => [image.url, Promise.resolve(image)]))
+    const found = await findOwnImage(
+      images,
+      'wooden bow tie',
+      async (image) => {
+        seen.push(image.url)
+        return image.url.includes('news')
+      },
+      cache,
+    )
+    expect(found?.url).toBe('https://www.shop.test/news-1.jpg')
+    // The product page's photo first, then the pages in turn.
+    expect(seen).toEqual([
+      'https://www.shop.test/buteo-1.jpg',
+      'https://www.shop.test/blog-1.jpg',
+      'https://www.shop.test/news-1.jpg',
+    ])
   })
 
   it('takes screenshots a store page serves from its own CDN', () => {

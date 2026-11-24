@@ -241,6 +241,7 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
       brief: current.knowledge ?? null,
       publicUrls: [],
       linkTargets: [],
+      pages: [],
       used: current.knowledge
         ? [{ sourceId: 'eval-publisher', title: 'Internal fixture', version: 1, chunkIds: ['fixture'] }]
         : [],

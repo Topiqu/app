@@ -82,6 +82,7 @@ describe('first-party product rules', () => {
       brief: '[K1] "Ilaria 24 idro" · NAMED IN THE BRIEF',
       publicUrls: [],
       linkTargets: [],
+      pages: [],
       used: [],
       names: ['Ilaria 24 idro'],
       tokens: 0,

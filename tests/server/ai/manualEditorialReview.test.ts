@@ -43,6 +43,7 @@ async function stubImports() {
   await stubNitroImports(
     import('../../../server/utils/images/press'),
     'findPressImage',
+    'findOwnImage',
     'loadPressImages',
     'youtubeThumbnailImage',
   )

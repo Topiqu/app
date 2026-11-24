@@ -31,6 +31,8 @@ export type KnowledgeCandidate = {
   version: number
   title: string
   publicUrl: string | null
+  /** Where a URL source was fetched from; an internal page still has one. */
+  sourceUrl: string | null
   indexedAt: Date | null
   validAsOf: Date | null
   fetchedAt: Date | null
@@ -57,6 +59,8 @@ export type KnowledgeBrief = {
   publicUrls: string[]
   /** The citable entries the article may also link in its body. */
   linkTargets: KnowledgeLinkTarget[]
+  /** Pages behind the selected entries, then the rest of the shortlist, citable or not: where the pictures are. */
+  pages: KnowledgeLinkTarget[]
   used: KnowledgeUsage[]
   /** The selected products and documents by name, for the author's view of the run. */
   names: string[]
@@ -65,7 +69,15 @@ export type KnowledgeBrief = {
   shortlist?: { sourceId: string; title: string; excerpt: string; similarity: number; selected: boolean }[]
 }
 
-const EMPTY: KnowledgeBrief = { brief: null, publicUrls: [], linkTargets: [], used: [], names: [], tokens: 0 }
+const EMPTY: KnowledgeBrief = {
+  brief: null,
+  publicUrls: [],
+  linkTargets: [],
+  pages: [],
+  used: [],
+  names: [],
+  tokens: 0,
+}
 
 /**
  * Words only, left unfolded: `searchKnowledge` folds them with the index's own `knowledge_unaccent`,
@@ -99,7 +111,7 @@ export const searchKnowledge = (
   return prisma.$queryRaw<KnowledgeCandidate[]>`
     WITH eligible AS (
       SELECT c."id", c."sourceId", c."version", c."content", c."embedding", c."searchVector",
-             s."title", COALESCE(p."url", s."publicUrl") AS "publicUrl", s."indexedAt", s."validAsOf", s."fetchedAt",
+             s."title", COALESCE(p."url", s."publicUrl") AS "publicUrl", s."sourceUrl", s."indexedAt", s."validAsOf", s."fetchedAt",
              c."productId", p."name" AS "productName", p."price"::text AS "price", p."currency",
              p."availability"::text AS "availability"
       FROM "KnowledgeChunk" c
@@ -151,7 +163,7 @@ export const searchKnowledge = (
       ORDER BY ts_rank_cd(e."searchVector", query.q) DESC
       LIMIT ${CANDIDATES}
     )
-    SELECT e."id", e."sourceId", e."version", e."title", e."publicUrl", e."indexedAt", e."validAsOf", e."fetchedAt", e."content",
+    SELECT e."id", e."sourceId", e."version", e."title", e."publicUrl", e."sourceUrl", e."indexedAt", e."validAsOf", e."fetchedAt", e."content",
            e."productId", e."productName", e."price", e."currency", e."availability",
            (1 - (e."embedding" <=> ${vector}::vector))::float8 AS similarity,
            l.rank::int AS "lexicalRank",
@@ -261,6 +273,16 @@ export const knowledgeLinkTargets = (selected: readonly KnowledgeCandidate[]): K
   for (const { publicUrl, productId, productName, title } of selected)
     if (publicUrl && !byUrl.has(publicUrl))
       byUrl.set(publicUrl, { url: publicUrl, title: productName || title, productId })
+  return [...byUrl.values()]
+}
+
+/** A feed product's page, else the page a source was fetched from; notes and files have none. */
+export const knowledgePages = (chunks: readonly KnowledgeCandidate[]): KnowledgeLinkTarget[] => {
+  const byUrl = new Map<string, KnowledgeLinkTarget>()
+  for (const { publicUrl, sourceUrl, productId, productName, title } of chunks) {
+    const url = productId ? publicUrl : (sourceUrl ?? publicUrl)
+    if (url && !byUrl.has(url)) byUrl.set(url, { url, title: productName || title, productId })
+  }
   return [...byUrl.values()]
 }
 
@@ -380,6 +402,8 @@ export const retrieveKnowledge = async (
       brief: selected.length ? formatKnowledgeBrief(selected, new Date(), language ?? 'en', named) : null,
       publicUrls: [...new Set(selected.flatMap((chunk) => (chunk.publicUrl ? [chunk.publicUrl] : [])))],
       linkTargets: knowledgeLinkTargets(selected),
+      // The gate picks facts; a product page it skipped can still hold the picture the article needs.
+      pages: knowledgePages([...selected, ...shortlist]),
       used,
       names: [...new Set(selected.map((chunk) => chunk.productName || chunk.title))],
       tokens: usage.tokens + tokens,

@@ -14,6 +14,7 @@ const { filterResearchSources } = await import('../../../server/utils/ai/researc
 const {
   formatKnowledgeBrief,
   knowledgeLinkTargets,
+  knowledgePages,
   knowledgeSearchTerms,
   knowledgeUsage,
   namedProducts,
@@ -26,6 +27,7 @@ const candidate = (overrides: Partial<KnowledgeCandidate>): KnowledgeCandidate =
   version: 1,
   title: 'Source',
   publicUrl: null,
+  sourceUrl: null,
   indexedAt: new Date('2026-08-02T10:00:00Z'),
   validAsOf: null,
   fetchedAt: null,
@@ -155,6 +157,34 @@ describe('knowledge retrieval', () => {
     ).toEqual([
       { url: 'https://firma.test/cenik', title: 'Pricing', productId: null },
       { url: 'https://firma.test/ryc', title: 'Rýč', productId: 'p' },
+    ])
+  })
+
+  it('lists the page behind every entry for photos, internal ones included, notes never', () => {
+    expect(
+      knowledgePages([
+        candidate({ id: '1', title: 'Buteo', sourceUrl: 'https://shop.test/buteo' }),
+        candidate({ id: '2', title: 'Buteo', sourceUrl: 'https://shop.test/buteo' }),
+        candidate({
+          id: '3',
+          title: 'Ceník',
+          publicUrl: 'https://shop.test/cenik-public',
+          sourceUrl: 'https://shop.test/cenik',
+        }),
+        candidate({ id: '4', title: 'Internal notes' }),
+        candidate({
+          id: '5',
+          title: 'Shop feed',
+          productId: 'p',
+          productName: 'Cubo',
+          publicUrl: 'https://shop.test/cubo',
+          sourceUrl: 'https://shop.test/feed.xml',
+        }),
+      ]),
+    ).toEqual([
+      { url: 'https://shop.test/buteo', title: 'Buteo', productId: null },
+      { url: 'https://shop.test/cenik', title: 'Ceník', productId: null },
+      { url: 'https://shop.test/cubo', title: 'Cubo', productId: 'p' },
     ])
   })
 

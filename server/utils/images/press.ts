@@ -17,7 +17,8 @@ const imageUrl = (raw: string | undefined, source: string) => {
   try {
     const url = new URL(raw, source)
     if (url.protocol !== 'https:' || url.port || url.username || url.password) return null
-    if (/\b(?:logo|icon|avatar|favicon|sprite|tracking|pixel)\b/i.test(url.pathname)) return null
+    // Plural folders too: a shop's menu icons (`/images/icons/cart.svg`) used up the downloads before its photos.
+    if (/\b(?:logos?|icons?|avatars?|favicons?|sprites?|tracking|pixel)\b|\.svg$/i.test(url.pathname)) return null
     return url.href
   } catch {
     return null
@@ -71,6 +72,13 @@ const jsonLdImages = (value: unknown): JsonLdImage[] => {
   return [...own, ...Object.values(record).flatMap(jsonLdImages)]
 }
 
+const declaresProduct = (value: unknown): boolean => {
+  if (Array.isArray(value)) return value.some(declaresProduct)
+  if (!value || typeof value !== 'object') return false
+  const type = (value as Record<string, unknown>)['@type']
+  return [type].flat().includes('Product') || Object.values(value).some(declaresProduct)
+}
+
 /** Parse only assets explicitly embedded by a provider-verified official page. Asset hosts may be
  * separate CDNs; trust comes from the first-party page reference, not a global publisher list. */
 export const parsePressImages = (html: string, source: string): StockImage[] => {
@@ -78,6 +86,7 @@ export const parsePressImages = (html: string, source: string): StockImage[] => 
   const $ = cheerio.load(html)
   const title = $('meta[property="og:title"]').attr('content')?.trim() || $('h1').first().text().trim()
   const site = $('meta[property="og:site_name"]').attr('content')?.trim() || page.hostname.replace(/^www\./, '')
+  let productPage = /^product\b/i.test($('meta[property="og:type"]').attr('content')?.trim() ?? '')
   const licenseLink = $('a[rel~="license"], link[rel~="license"]').first()
   const licenseUrl = linkedHttpsUrl(licenseLink.attr('href'), source) ?? undefined
   const pageLicense = ccLicenseName(licenseUrl) ?? (licenseLink.text().replace(/\s+/g, ' ').trim() || undefined)
@@ -111,7 +120,9 @@ export const parsePressImages = (html: string, source: string): StockImage[] => 
   ]
   $('script[type="application/ld+json"]').each((_, element) => {
     try {
-      jsonLdImages(JSON.parse($(element).text())).forEach(({ url: raw, license, licenseUrl }) =>
+      const data: unknown = JSON.parse($(element).text())
+      productPage ||= declaresProduct(data)
+      jsonLdImages(data).forEach(({ url: raw, license, licenseUrl }) =>
         candidates.push({ raw, alt: title, priority: 2, publisherDeclared: true, license, licenseUrl }),
       )
     } catch {
@@ -136,19 +147,27 @@ export const parsePressImages = (html: string, source: string): StockImage[] => 
   $('a[download], a[href]').each((_, element) => {
     const node = $(element)
     const raw = node.attr('href')
-    if (
-      !raw ||
-      (!node.is('[download]') && !/\.(?:jpe?g|png|webp|avif)(?:\?|#|$)/i.test(raw)) ||
-      !/press|media|download|gallery|screenshot|key.?art|asset/i.test(
+    if (!raw) return
+    const imageFile = /\.(?:jpe?g|png|webp|avif)(?:\?|#|$)/i.test(raw)
+    const pressAsset =
+      (node.is('[download]') || imageFile) &&
+      /press|media|download|gallery|screenshot|key.?art|asset/i.test(
         `${node.attr('class') ?? ''} ${node.attr('id') ?? ''} ${node.text()} ${raw}`,
       )
-    )
-      return
+    // A shop gallery links each photo's full size; the <img> it shows is often a 300 px preview.
+    const fullSize =
+      imageFile &&
+      (node.find('img').length > 0 ||
+        /lightbox|colorbox|fancybox|photoswipe|zoom|product/i.test(
+          `${node.attr('class') ?? ''} ${node.attr('rel') ?? ''}`,
+        ))
+    if (!pressAsset && !fullSize) return
     candidates.push({
       raw,
-      alt: node.attr('title')?.trim() || node.text().trim() || title,
+      alt: node.attr('title')?.trim() || node.find('img').attr('alt')?.trim() || node.text().trim() || title,
       priority: 2,
-      publisherDeclared: true,
+      // Only a press link may point elsewhere; a gallery photo counts on the page's own hosts.
+      publisherDeclared: pressAsset,
     })
   })
 
@@ -176,6 +195,7 @@ export const parsePressImages = (html: string, source: string): StockImage[] => 
             license,
             licenseUrl: imageLicenseUrl ?? (pageWide ? licenseUrl : undefined),
           },
+          ...(productPage && title && { product: title }),
         },
       ]
     })
@@ -193,10 +213,10 @@ export const youtubeThumbnailImage = (url: string, caption?: string): StockImage
     : null
 }
 
-export const loadPressImages = async (sources: string[]) =>
+export const loadPressImages = async (sources: string[], limit = 4) =>
   (
     await Promise.all(
-      [...new Set(sources)].slice(0, 4).map(async (source) => {
+      [...new Set(sources)].slice(0, limit).map(async (source) => {
         try {
           const response = await fetchPublicUrl(source)
           if (!response.ok || !/^text\/html\b/i.test(response.headers.get('content-type') ?? '')) return []
@@ -253,6 +273,45 @@ const cacheOfficialImage = async (image: StockImage): Promise<StockImage | null>
     console.error('[images/official] asset failed:', image.url, error)
     return null
   }
+}
+
+/**
+ * The publisher's own photos are described in its own language ("Dřevěný motýlek Buteo" for an English
+ * "wooden bow tie" query), so words only order them; `accept` looks at each one.
+ */
+export const findOwnImage = async (
+  images: StockImage[],
+  query: string,
+  accept: ImageAccept,
+  cache = new Map<string, Promise<StockImage | null>>(),
+) => {
+  // Product pages first, then page by page in turn, so a blog post's small pictures cannot use up the downloads.
+  const byPage = (list: StockImage[]) => {
+    const pages = new Map<string, StockImage[]>()
+    for (const image of list) {
+      const page = image.credit.authorUrl ?? ''
+      pages.set(page, [...(pages.get(page) ?? []), image])
+    }
+    const turns = Math.max(0, ...[...pages.values()].map((page) => page.length))
+    return Array.from({ length: turns }, (_, turn) => [...pages.values()].flatMap((page) => page[turn] ?? [])).flat()
+  }
+  const ordered = [
+    ...new Set([
+      ...rankPressImages(images, query),
+      ...byPage(images.filter((image) => image.product)),
+      ...byPage(images.filter((image) => !image.product)),
+    ]),
+  ]
+  for (const candidate of ordered.slice(0, 12)) {
+    let pending = cache.get(candidate.url)
+    if (!pending) {
+      pending = cacheOfficialImage(candidate)
+      cache.set(candidate.url, pending)
+    }
+    const image = await pending
+    if (image && (await accept(image))) return image
+  }
+  return null
 }
 
 /** Validate and cache only ranked candidates, avoiding a download storm for every image on a page. */
