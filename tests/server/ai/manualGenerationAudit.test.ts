@@ -59,7 +59,7 @@ describe('manual generation preflight audit', () => {
   it.each([
     ['STANDARD', 'gpt-6-luna', 1],
     ['HIGH', 'gpt-6.1-terra', 2],
-    ['ULTRA', 'gpt-6.1-sol', 3],
+    ['ULTRA', 'gpt-6.2-sol', 3],
   ] as const)('reserves the saved %s price before starting provider work', async (quality, writer, amount) => {
     const { run, reserve, settle } = await setup('session', quality)
     await expect(run()).rejects.toThrow('Recovery session unavailable')
