@@ -17,6 +17,11 @@ const imageInstruction = z.object({
     .describe(
       'Short English archive search keywords naming the exact subject and installment, for every type including generate. No layout or poster instructions.',
     ),
+  ownProduct: z
+    .boolean()
+    .describe(
+      "True when the picture should show something the publisher itself makes or sells: only the publisher's own photos may show it",
+    ),
 })
 
 const broaderQuery = z
@@ -38,6 +43,7 @@ export const imageRules = (inventedStory = false) =>
       ? `This story is invented, so no photo of its scenes exists. Use 'photo' for the real places, institutions, objects and franchise material it passes through, named as an archive catalogues them (e.g. "Vsetin railway station", "Mortal Kombat Johnny Cage"), never for the invented scene. Use 'generate' for an invented scene, described by its setting, light and mood without naming any character or real person.`
       : '',
     'The coverImage and every content image also carry a "broaderQuery" for when the exact subject has no photo: the place, organisation, product line or field it belongs to, or an everyday object alone. Archive search matches every word, so each extra word can leave it empty.',
+    `Set "ownProduct" to true when the picture should show something the publisher itself makes or sells (its own products in the brief, or what the article offers as ours). Such a picture comes only from the publisher's own photos, because an archive photo of the same kind of thing is another maker's product. Its broaderQuery then names a scene without that product (the people, place or occasion it is used in), or stays empty. Otherwise false.`,
     'Preserve the exact product, installment number and named subject in each query. For games, request a screenshot of the actual game, not cosplay, fan art, an older installment, a generic forest or a gaming desk. Do not pad the article with generic mood images. Each visual must contribute distinct relevant information: the cover and each content image show a different main subject. Judge that by what a reader would see, not by the words of the query: another model, brand or variant of the same thing, or the same thing closer up, is the same subject. A picture carries no text, so never ask for a diagram, chart or infographic; numbers and comparisons belong in the text.',
     `Preserve the article's geographic setting where it changes what the picture shows: when the subject is Czech housing, a Czech place, institution or local rule, ask for that Czech place or setting, never a generic American house, US institution or unrelated foreign event, and keep it in broaderQuery too. Infer location from the subject and research, never from the article language alone. An everyday object looks the same in any country (a heat pump unit, a radiator, a coffee machine, oak boards), so its broaderQuery names the object alone, with no country or setting.`,
     `Each content image also needs a "caption": one factual sentence, in the same language as the article, saying what is in the picture — for 'photo' name who or what it is and when. Never write "Illustrative image", "AI generated", "Source:" or any credit into the caption; the system adds those itself.`,
@@ -361,8 +367,8 @@ For our own products the first-party entry is the specification: state its figur
         "keyTakeaways": ["standalone factual sentence", "..."] or [],
         "faq": [{"question": "...", "answer": "..."}] or [],
         "content": "the article body for v-html on frontend, with h2, h3, strong, underline, italic and lists, and blockquote only for an attributed verbatim quotation. Include image slots like [[IMAGE1]], [[IMAGE2]], etc. where images should appear, each as a bare marker between paragraphs: never inside a tag or attribute, and never write <img> or <figure> yourself.",
-        "coverImage": {"type": "stock", "query": "search keyword OR generation prompt", "broaderQuery": "broader subject keywords"},
-        "images": [{"type": "photo", "query": "keyword for IMAGE1", "broaderQuery": "broader subject keywords", "caption": "what IMAGE1 shows"}, {"type": "generate", "query": "prompt for IMAGE2", "broaderQuery": "", "caption": "what IMAGE2 shows"}, ...],
+        "coverImage": {"type": "stock", "query": "search keyword OR generation prompt", "broaderQuery": "broader subject keywords", "ownProduct": false},
+        "images": [{"type": "photo", "query": "keyword for IMAGE1", "broaderQuery": "broader subject keywords", "ownProduct": false, "caption": "what IMAGE1 shows"}, {"type": "generate", "query": "prompt for IMAGE2", "broaderQuery": "", "ownProduct": false, "caption": "what IMAGE2 shows"}, ...],
         "polls": [{"question": "Poll question?", "options": ["Option 1", "Option 2"]}],
         "quizzes": [{"title": "short quiz title or empty", "questions": [{"question": "Quiz question?", "options": ["Option 1", "Option 2", "Option 3"], "correct": 1, "explanation": "why option 2 is right"}]}] or [],
         "videos": [{"url": "https://www.youtube.com/watch?v=...", "caption": "what the video contributes"}],
@@ -471,7 +477,10 @@ For our own products the first-party entry is the specification: state its figur
     language: articleLanguage,
     allowGeneratedImages: allowGeneratedImages && hasAiPlan(plan) && !features?.some((feature) => !feature.isActive),
     officialMediaPages: researchResult.officialMediaPages,
-    publisherMediaPages: publisherPages(knowledge?.linkTargets ?? [], { domain: publisherDomain, websiteUrl }),
+    publisherMediaPages: publisherPages([...(knowledge?.linkTargets ?? []), ...(knowledge?.pages ?? [])], {
+      domain: publisherDomain,
+      websiteUrl,
+    }),
     researchBrief: brief,
     knowledgeBrief,
     editorialDirection,

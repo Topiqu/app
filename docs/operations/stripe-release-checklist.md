@@ -118,8 +118,7 @@ serves the blog while cleanup remains retryable.
 ## Managed CUSTOM seat billing
 
 The approved monthly amounts are USD 159 including the owner and USD 20 per
-additional member, with a minimum package of three members, as recorded in
-`ai-economics-proposal.md`. The minimum costs USD 199 before tax. The 2026-11-04
+additional member, with a minimum package of three members. The minimum costs USD 199 before tax. The 2026-11-04
 implementation buys seat capacity explicitly; an invitation cannot authorize a
 charge. Minimum capacity remains three even with fewer occupants. Old individually
 configured CUSTOM contracts remain unchanged. Deploying and activating the live

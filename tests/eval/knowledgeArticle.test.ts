@@ -174,6 +174,7 @@ describe.skipIf(process.env.AI_EVAL !== '1' || !process.env.FEED_XML)('knowledge
         brief: formatKnowledgeBrief(selected, new Date(), 'cs', named),
         publicUrls: [...new Set(selected.flatMap((entry) => (entry.publicUrl ? [entry.publicUrl] : [])))],
         linkTargets: knowledgeLinkTargets(selected),
+        pages: [],
         used: knowledgeUsage(selected),
         names: selected.map((entry) => entry.productName ?? entry.title),
         tokens: 0,

@@ -16,12 +16,14 @@ const VERIFY_TIMEOUT_MS = 180_000
 const deskSignal = (signal?: AbortSignal) =>
   signal ? AbortSignal.any([signal, AbortSignal.timeout(120_000)]) : AbortSignal.timeout(120_000)
 
-// A failed copy-desk call holds the whole article for a person. The model now and then ends with no
-// answer text or with JSON the schema rejects, and one more ask fixes that.
-const askAgainIfUnusable = async <
+// A failed copy-desk call holds the whole article for a person, a failed revision call drops the revision
+// the article paid for. The model now and then ends with no answer text or with JSON the schema rejects
+// (a revision edit list cut off mid-object), and one more ask fixes that.
+export const askAgainIfUnusable = async <
   T extends { output: unknown; rawFinishReason: string | undefined; usage: LanguageModelUsage },
 >(
   ask: () => Promise<T>,
+  step = 'Copy desk',
 ) => {
   let result: T | undefined
   try {
@@ -33,7 +35,7 @@ const askAgainIfUnusable = async <
     const unparsed = NoObjectGeneratedError.isInstance(error) ? error : null
     const usage = unparsed?.usage ?? result?.usage
     // Tells a spent token budget (`max_tokens`) from a refusal or another stop before anyone raises the budget.
-    await reportCaughtError('Copy desk returned no usable answer; asking again', error, {
+    await reportCaughtError(`${step} returned no usable answer; asking again`, error, {
       finishReason: result?.rawFinishReason ?? unparsed?.finishReason,
       outputTokens: usage?.outputTokens,
       reasoningTokens: usage?.outputTokenDetails.reasoningTokens,

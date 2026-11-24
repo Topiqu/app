@@ -52,6 +52,7 @@ export async function stubArticlePipeline() {
   await stubNitroImports(
     import('../../server/utils/images/press'),
     'findPressImage',
+    'findOwnImage',
     'loadPressImages',
     'youtubeThumbnailImage',
   )
@@ -75,6 +76,7 @@ export async function stubArticlePipeline() {
   await stubNitroImports(import('../../server/utils/community'), 'readCommunityInsight')
   await stubNitroImports(
     import('../../server/utils/ai/articleQuality'),
+    'askAgainIfUnusable',
     'buildRevisionPrompt',
     'buildEditPrompt',
     'buildRemovalPrompt',

@@ -28,6 +28,7 @@
 ## Project Structure & Mapping
 
 - **MAP.md:** Every structural change or new functionality **MUST** be documented in `MAP.md`. Keep it as the single source of truth for the codebase architecture.
+- **No report files.** The repository is public. Never commit audits, plans, verification records, benchmarks, release handoffs or business notes. Findings go in the reply; a lasting technical fact goes in `MAP.md`.
 
 ## Modernization & Best Practices
 

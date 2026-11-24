@@ -196,7 +196,8 @@ export const finalizeArticle = async (
   }
   // Loaded apart so the publisher's pages never use up the research pages' cap; ties rank its own first.
   const [ownImages, researchImages] = await Promise.all([
-    loadPressImages([...publisherMediaPages]),
+    // Six, not four: a shop's product pages, where its photos are, often rank behind its blog posts.
+    loadPressImages([...publisherMediaPages], 6),
     loadPressImages(officialMediaPages.filter((page) => !ownPages.has(page))),
   ])
   const officialImages = [
@@ -208,6 +209,11 @@ export const finalizeArticle = async (
     }),
   ]
   const officialImageCache = new Map<string, Promise<StockImage | null>>()
+  // The products on the publisher's own pages: an archive picture of one is another maker's, even for a picture
+  // the writer did not mark `ownProduct`.
+  const ownProducts =
+    [...new Set(ownImages.flatMap((image) => (image.product ? [image.product] : [])))].slice(0, 5).join('; ') ||
+    undefined
   const storeSearches = [createSteamImageSearch(), createAppStoreImageSearch()]
   // Nobody confirms rights before an auto-publish, so a candidate that would need it is skipped
   // in favour of the next real one; AI stays the last resort.
@@ -226,12 +232,46 @@ export const finalizeArticle = async (
       context: at < 0 ? plainText.slice(0, 2600) : plainText.slice(Math.max(0, at - 1500), at + 1000),
     }
   }
+  // The publisher's own photo of its own product: looked at, not matched by words, since a shop describes
+  // its photos in its own language.
+  const findOwnProductImage = async (
+    query: string,
+    type: ArticleObject['images'][number]['type'],
+    need: ImageNeed,
+    clearOnly: boolean,
+  ): Promise<{ image: StockImage; kind: ImageKind; source: ArticleMediaSource } | null> => {
+    let checks = 0
+    let alt: string | undefined
+    const image = await findOwnImage(
+      ownImages,
+      query,
+      async (candidate) => {
+        if ((clearOnly && !clearCandidate(candidate)) || acceptImage.taken(candidate) || checks >= IMAGE_CHECKS)
+          return false
+        checks += 1
+        const verdict = await auditArticleStep(
+          audit,
+          'image_check',
+          () =>
+            imageDepicts(candidate, { title: object.title, query, type, language, own: true, ...need }, abortSignal),
+          (result) => ({ ...result }),
+          { query, sourceUrl: candidate.credit?.sourceUrl ?? candidate.url },
+        )
+        if (!verdict.depicts || !acceptImage(candidate)) return false
+        alt = verdict.alt
+        return true
+      },
+      officialImageCache,
+    )
+    return image ? { image: { ...image, alt: alt || image.alt }, kind: 'photo', source: 'official' } : null
+  }
   const findExistingImage = async (
     query: string,
     type: ArticleObject['images'][number]['type'],
     need: ImageNeed,
     clearOnly = requireClearRights,
     broader = false,
+    avoid = ownProducts,
   ): Promise<{ image: StockImage; kind: ImageKind; source: ArticleMediaSource } | null> => {
     const clear = clearOnly ? clearCandidate : undefined
     // `acceptImage` records the pick, so it runs only once the candidate passed every other check.
@@ -248,7 +288,11 @@ export const finalizeArticle = async (
         audit,
         'image_check',
         () =>
-          imageDepicts(image, { title: object.title, query: subject, type: intent, language, ...need }, abortSignal),
+          imageDepicts(
+            image,
+            { title: object.title, query: subject, type: intent, language, avoid, ...need },
+            abortSignal,
+          ),
         (result) => ({ ...result }),
         { query: subject, sourceUrl: image.credit?.sourceUrl ?? image.url },
       )
@@ -288,8 +332,17 @@ export const finalizeArticle = async (
     type: ArticleObject['images'][number]['type'],
     need: ImageNeed,
     clearOnly = requireClearRights,
+    ownProduct = false,
   ) => {
     const broader = broaderQuery?.trim()
+    // Any other picture of the publisher's own product shows another maker's: its own photo, else a scene without it.
+    if (ownProduct) {
+      const own = await findOwnProductImage(query, type, need, clearOnly)
+      if (own || !broader || broader === query) return own
+      const avoid = [query, ownProducts].filter(Boolean).join('; ')
+      const scene = await findExistingImage(broader, type, need, clearOnly, true, avoid)
+      return scene && { ...scene, kind: 'illustration' as const }
+    }
     const exact = await findExistingImage(query, type, need, clearOnly)
     const related =
       exact || !broader || broader === query ? null : await findExistingImage(broader, type, need, clearOnly, true)
@@ -318,17 +371,22 @@ export const finalizeArticle = async (
     })
   reportMedia('cover')
   if (object.coverImage) {
-    const { query, broaderQuery, type } = object.coverImage
+    const { query, broaderQuery, type, ownProduct = false } = object.coverImage
     const broader = broaderQuery?.trim()
-    const findCover = (clearOnly: boolean) => findExistingOrBroader(query, broader, type, coverNeed(query), clearOnly)
+    const findCover = (clearOnly: boolean) =>
+      findExistingOrBroader(query, broader, type, coverNeed(query), clearOnly, ownProduct)
     let hit = await findCover(requireClearRights)
     // An article without a cover goes unread, so the cover alone falls back to a labelled AI
     // illustration even for a photo subject — one that shows no person, logo, text or real event.
-    const generated = hit
-      ? null
-      : await tryGenerateImage(
-          type === 'photo' ? illustrationPrompt(broader || query) : coverPrompt(query, object.title, coverSubject),
-        )
+    // A drawn product would be an invented one, so the publisher's own product gets at most its scene.
+    const aiPrompt = ownProduct
+      ? broader && broader !== query
+        ? illustrationPrompt(broader)
+        : null
+      : type === 'photo'
+        ? illustrationPrompt(broader || query)
+        : coverPrompt(query, object.title, coverSubject)
+    const generated = hit || !aiPrompt ? null : await tryGenerateImage(aiPrompt)
     // With no illustration either, a real cover that needs confirming still beats none; the article waits.
     if (!hit && !generated && requireClearRights) hit = await findCover(false)
     articleImageUrl = hit?.image.url ?? generated?.url ?? ''
@@ -359,6 +417,8 @@ export const finalizeArticle = async (
       instruction.broaderQuery,
       instruction.type,
       slotNeed(instruction, idx + 1),
+      requireClearRights,
+      instruction.ownProduct,
     )
     if (hit)
       return {
@@ -373,8 +433,10 @@ export const finalizeArticle = async (
         },
       }
 
-    const prompt =
-      instruction.type !== 'photo'
+    // A body slot of the publisher's own product stays empty rather than show a drawn one.
+    const prompt = instruction.ownProduct
+      ? null
+      : instruction.type !== 'photo'
         ? slotPrompt(instruction)
         : illustrative
           ? illustrationPrompt(instruction.query)
@@ -400,7 +462,9 @@ export const finalizeArticle = async (
       // Inline images are optional: an auto-published article replaces or drops one it cannot clear.
       if (requireClearRights && !registered.rightsClear) {
         const generated =
-          img.type === 'photo' ? null : await tryGenerateImage(slotPrompt(img), { filenameSuffix: idx.toString() })
+          img.type === 'photo' || img.ownProduct
+            ? null
+            : await tryGenerateImage(slotPrompt(img), { filenameSuffix: idx.toString() })
         if (!generated || !acceptImage(generated)) {
           slotSources[idx] = null
           slotUrls[idx] = null

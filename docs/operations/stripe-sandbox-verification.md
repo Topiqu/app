@@ -95,8 +95,7 @@ state revocation; the account-specific dunning policy still needs operator revie
 
 The subsequent 2026-11-04 working tree implements managed CUSTOM seat billing and
 per-blog auxiliary/provider capacity. Its verification is recorded below. See
-[the release checklist](stripe-release-checklist.md) and
-[the implemented policy](ai-economics-proposal.md).
+[the release checklist](stripe-release-checklist.md).
 
 The local listener, browser and application/database containers are stopped after
 verification. Sandbox catalog/configuration and labelled synthetic objects remain
@@ -196,7 +195,7 @@ their amounts/Products/intervals, Customer Portal configuration and the existing
 active webhook's event subscriptions. There were zero provider mutations. Reading
 Dokploy's application environment returned 403 for the restricted domain token;
 the handoff therefore preserves production auth and webhook signing secrets rather
-than copying local assumptions. See [the exact ENV handoff](2026-11-04-release.md).
+than copying local assumptions.
 
 Final application checks after the recovery changes passed: full ESLint, Nuxt
 typecheck, Prettier, OpenAPI and **4,065 tests in 503 files**. Nine files / 45 tests

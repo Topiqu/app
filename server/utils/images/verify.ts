@@ -27,6 +27,10 @@ export type ImageCheck = {
   wanted?: string
   context?: string
   language?: Language
+  /** The picture comes from the publisher's own website. */
+  own?: boolean
+  /** What the publisher itself makes or sells: an archive picture of it is another maker's product. */
+  avoid?: string
 }
 
 /**
@@ -38,7 +42,7 @@ export type ImageCheck = {
  */
 export const imageDepicts = async (
   image: StockImage,
-  { title, query, type, wanted, context, language }: ImageCheck,
+  { title, query, type, wanted, context, language, own, avoid }: ImageCheck,
   abortSignal?: AbortSignal,
 ): Promise<{ depicts: boolean; fit?: number; reason?: string; alt?: string; failure?: string }> => {
   const languageName = LANGUAGE_NAMES[language ?? 'en']
@@ -78,7 +82,7 @@ Would an editor put this picture here, in front of this article's readers? Score
 3 related, but a reader would notice it is a different thing, or from another time or place than the article.
 2 shares only the topic.
 1 unrelated, unreadable or misleading.
-${type === 'photo' ? 'The named person, place, object or event itself is wanted; anything else scores 3 at most.\n' : ''}A stand-in (a cosplayer, costume, figurine, toy, statue, mascot, merchandise or fan art) is a different thing unless that object is what the article is about.
+${type === 'photo' ? 'The named person, place, object or event itself is wanted; anything else scores 3 at most.\n' : ''}${own ? "The picture comes from the publisher's own website. When it plainly shows the publisher's own product of the kind the article is about, score at least 4, even if it is not the exact scene wanted.\n" : ''}${avoid ? `The publisher itself makes or sells this: ${avoid.slice(0, 200)}. A picture whose main subject is such a thing shows another maker's product as the publisher's: score 1.\n` : ''}A stand-in (a cosplayer, costume, figurine, toy, statue, mascot, merchandise or fan art) is a different thing unless that object is what the article is about.
 Judge the country and local setting from the article and the wanted picture. Do not infer country solely from the article language.
 Between two scores, give the lower.
 Write the alt text in ${languageName}, whatever the language of the archive description.`,

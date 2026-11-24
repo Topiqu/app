@@ -250,6 +250,8 @@ recursive deletion, broad globs, and commands whose resolved target has not been
 - Keep API contracts, scripts, environment examples, and operational docs synchronized with code.
 - Documentation must describe current behavior, not planned behavior presented as shipped.
 - Prefer precise repository-relative paths and executable commands over generic prose.
+- The repository is public. Never commit audits, plans, verification records, benchmarks, release
+  handoffs or business notes. Findings go in the reply; a lasting technical fact goes in `MAP.md`.
 
 ## 12. Git and commit rules
 
