@@ -18,6 +18,8 @@ const {
   knowledgeSearchTerms,
   knowledgeUsage,
   namedProducts,
+  pickNamedProduct,
+  properWords,
   shortlistKnowledge,
 } = await import('../../../server/utils/knowledge/retrieve')
 
@@ -186,6 +188,41 @@ describe('knowledge retrieval', () => {
       { url: 'https://shop.test/cenik', title: 'Ceník', productId: null },
       { url: 'https://shop.test/cubo', title: 'Cubo', productId: 'p' },
     ])
+  })
+
+  it('reads the capitalised words of an assignment as possible product names, never a sentence opener', () => {
+    expect(
+      properWords(
+        'Napiš článek pro blog BeWooden o motýlcích Dolor, Corra a Choco. Ženich má oblek: Oba chtějí ladit.\n1. Stejné dřevo: pro ženicha motýlek Dolor.',
+      ),
+    ).toEqual(['BeWooden', 'Dolor', 'Corra', 'Choco'])
+  })
+
+  describe('a product the assignment names', () => {
+    const product = (name: string) => ({ name, brand: 'BeWooden' })
+    const bowTie = product('Dřevěný motýlek Dolor, pánský')
+    const braces = product('Kožené šle Dolor Suspenders BeWooden s dřevěnými detaily')
+    const topic = 'Jak sladit dřevěné motýlky Dolor a Corra k modrému obleku'
+
+    it('is the one sharing most of its other name words with the topic, declined forms included', () => {
+      expect(pickNamedProduct('Dolor', [braces, bowTie], topic)).toBe(bowTie)
+    })
+
+    it('is nothing when only the name matches, or when the name is another word', () => {
+      expect(pickNamedProduct('Dolor', [braces, bowTie], 'Porovnej Dolor a Corra.')).toBeNull()
+      expect(pickNamedProduct('Dolo', [bowTie], topic)).toBeNull()
+    })
+
+    it('prefers the plain product to a longer-named variant, and names nothing on a full tie', () => {
+      const kids = product('Dřevěný dětský motýlek Little Dolor')
+      expect(pickNamedProduct('Dolor', [kids, bowTie], topic)).toBe(bowTie)
+      expect(pickNamedProduct('Dolor', [bowTie, product('Dřevěný motýlek Dolor, dámský')], topic)).toBeNull()
+    })
+
+    it('does not count the brand as a shared word', () => {
+      const bracelet = product('Náramek BeWooden Corra Bracelet')
+      expect(pickNamedProduct('Corra', [bracelet], 'Blog BeWooden: motýlek Corra')).toBeNull()
+    })
   })
 
   it('groups used chunks by source for the generation audit', () => {

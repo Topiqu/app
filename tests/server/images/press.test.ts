@@ -118,6 +118,31 @@ describe('official first-party media', () => {
     ])
   })
 
+  it('looks at product photos before a blog picture whose file name matches the query', async () => {
+    const banner = {
+      url: 'https://www.shop.test/picture/w690/1-bow-tie.jpg',
+      alt: 'Funkčnost — Dřevěný motýlek',
+      credit: { authorUrl: 'https://www.shop.test/blog/motylek' },
+    }
+    const product = {
+      url: 'https://www.shop.test/picture/w960/nuptis.jpg',
+      alt: 'Dřevěný motýlek Nuptis',
+      credit: { authorUrl: 'https://www.shop.test/nuptis' },
+      product: 'Dřevěný motýlek Nuptis',
+    }
+    const seen: string[] = []
+    await findOwnImage(
+      [banner, product],
+      'wooden bow tie groom',
+      async (image) => {
+        seen.push(image.url)
+        return false
+      },
+      new Map([banner, product].map((image) => [image.url, Promise.resolve(image)])),
+    )
+    expect(seen).toEqual([product.url, banner.url])
+  })
+
   it('takes screenshots a store page serves from its own CDN', () => {
     const images = parsePressImages(
       `<body>

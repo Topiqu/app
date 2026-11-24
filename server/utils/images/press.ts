@@ -295,11 +295,17 @@ export const findOwnImage = async (
     const turns = Math.max(0, ...[...pages.values()].map((page) => page.length))
     return Array.from({ length: turns }, (_, turn) => [...pages.values()].flatMap((page) => page[turn] ?? [])).flat()
   }
+  // Words rank only within each group: a blog banner named `1-bow-tie.jpg` matched an English query and went
+  // ahead of every product photo.
+  const products = images.filter((image) => image.product)
+  const rest = images.filter((image) => !image.product)
+  // Pages take turns within the ranked matches too: the brand name in a query matches every own photo.
   const ordered = [
     ...new Set([
-      ...rankPressImages(images, query),
-      ...byPage(images.filter((image) => image.product)),
-      ...byPage(images.filter((image) => !image.product)),
+      ...byPage(rankPressImages(products, query)),
+      ...byPage(products),
+      ...byPage(rankPressImages(rest, query)),
+      ...byPage(rest),
     ]),
   ]
   for (const candidate of ordered.slice(0, 12)) {
