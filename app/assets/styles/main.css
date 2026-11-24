@@ -572,12 +572,14 @@ main {
   margin-block: 0.375rem;
 }
 
-.article-content a {
+/* Embedded widgets (`not-prose`) keep their own colours: this rule outranks a utility class, so a solid
+   primary button in a product card or CTA showed primary text on a primary fill. */
+.article-content a:not(:where(.not-prose *)) {
   color: var(--ui-primary);
   text-decoration: none;
 }
 
-.article-content a:hover {
+.article-content a:not(:where(.not-prose *)):hover {
   text-decoration: underline;
 }
 
