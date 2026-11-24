@@ -1,7 +1,7 @@
 <template>
   <aside
     :aria-label="$t('articles.productCard.label', { name: product.name })"
-    class="not-prose my-8 flex items-center gap-4 rounded-(--topiqu-surface-radius) border border-default bg-default p-4 sm:gap-5 sm:p-5"
+    class="not-prose relative my-6 flex items-center gap-4 rounded-(--topiqu-surface-radius) border border-default bg-default p-4 transition-shadow hover:shadow-md sm:gap-5 sm:p-5"
   >
     <!-- Fixed square box: the copy is at most 480 px on its longer side, any aspect, so it never shifts layout. -->
     <AppMedia
@@ -15,10 +15,12 @@
       :height="480"
       containerClass="size-24 shrink-0 rounded-lg sm:size-32"
     />
-    <div class="flex min-w-0 flex-1 flex-col gap-2">
-      <p class="line-clamp-2 font-semibold text-highlighted">{{ product.name }}</p>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span v-if="price" class="font-semibold tabular-nums text-highlighted">
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span v-if="shop" class="truncate text-xs text-muted">{{ shop }}</span>
+      <!-- Not a `p`: `.article-content p` would add a paragraph's margins inside the card. -->
+      <span class="line-clamp-2 font-semibold leading-snug text-highlighted">{{ product.name }}</span>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span v-if="price" class="text-lg font-semibold tabular-nums text-highlighted">
           {{ $t('articles.productCard.from', { price }) }}
         </span>
         <UBadge
@@ -30,7 +32,14 @@
           {{ $t(`articles.productCard.availability.${product.availability}`) }}
         </UBadge>
       </div>
-      <UButton :to="product.url" external size="sm" trailingIcon="mdi:arrow-right" class="self-start">
+      <!-- The one link covers the whole card, so the photo and the name open the product too. -->
+      <UButton
+        :to="product.url"
+        external
+        size="sm"
+        trailingIcon="mdi:arrow-right"
+        class="mt-1.5 self-start after:absolute after:inset-0"
+      >
         {{ $t('articles.productCard.view') }}<span class="sr-only">: {{ product.name }}</span>
       </UButton>
     </div>
@@ -42,6 +51,14 @@ import type { ProductCardData } from '~~/shared/utils/articleEmbeds'
 
 const { product } = defineProps<{ product: ProductCardData }>()
 const { locale } = useI18n()
+
+const shop = computed(() => {
+  try {
+    return new URL(product.url).hostname.replace(/^www\./, '')
+  } catch {
+    return null
+  }
+})
 
 const price = computed(() => {
   if (!product.price || !product.currency) return null
