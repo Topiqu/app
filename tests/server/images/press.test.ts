@@ -9,6 +9,7 @@ async function stubImports() {
   await stubNitroImports(
     import('../../../server/utils/images/optimize'),
     'optimizeGeneratedImage',
+    'hasPlainBackground',
     'IMMUTABLE_IMAGE_CACHE_CONTROL',
   )
 }
@@ -141,6 +142,32 @@ describe('official first-party media', () => {
       new Map([banner, product].map((image) => [image.url, Promise.resolve(image)])),
     )
     expect(seen).toEqual([product.url, banner.url])
+  })
+
+  it('for a cover looks at the product in use before the packshots that open a gallery', async () => {
+    const photo = (name: string, plain: boolean) => ({
+      url: `https://www.shop.test/${name}.jpg`,
+      credit: { authorUrl: 'https://www.shop.test/dolor' },
+      product: 'Dřevěný motýlek Dolor',
+      plain,
+    })
+    const gallery = [photo('front', true), photo('box', true), photo('groom', false), photo('field', false)]
+    const order = async (sceneFirst: boolean) => {
+      const seen: string[] = []
+      await findOwnImage(
+        gallery,
+        'wooden bow tie',
+        (image) => {
+          seen.push(image.url.split('/').pop()!)
+          return false
+        },
+        new Map(gallery.map((image) => [image.url, Promise.resolve(image)])),
+        sceneFirst,
+      )
+      return seen
+    }
+    expect(await order(false)).toEqual(['front.jpg', 'box.jpg', 'groom.jpg', 'field.jpg'])
+    expect(await order(true)).toEqual(['groom.jpg', 'field.jpg', 'front.jpg', 'box.jpg'])
   })
 
   it('takes screenshots a store page serves from its own CDN', () => {

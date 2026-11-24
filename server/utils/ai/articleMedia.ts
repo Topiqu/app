@@ -233,16 +233,19 @@ export const finalizeArticle = async (
     }
   }
   // The publisher's own photo of its own product: looked at, not matched by words, since a shop describes
-  // its photos in its own language.
+  // its photos in its own language. A body slot takes the first that fits. The cover looks at the product
+  // in use before the packshots the cards below already show, and takes the best fit of those looked at.
   const findOwnProductImage = async (
     query: string,
     type: ArticleObject['images'][number]['type'],
     need: ImageNeed,
     clearOnly: boolean,
+    cover = false,
   ): Promise<{ image: StockImage; kind: ImageKind; source: ArticleMediaSource } | null> => {
     let checks = 0
     let alt: string | undefined
-    const image = await findOwnImage(
+    let best: { image: StockImage; fit: number; alt?: string } | undefined
+    const exact = await findOwnImage(
       ownImages,
       query,
       async (candidate) => {
@@ -257,13 +260,22 @@ export const finalizeArticle = async (
           (result) => ({ ...result }),
           { query, sourceUrl: candidate.credit?.sourceUrl ?? candidate.url },
         )
-        if (!verdict.depicts || !acceptImage(candidate)) return false
+        if (!verdict.depicts) return false
+        const fit = verdict.fit ?? 0
+        if (cover && fit < 5) {
+          if (!best || fit > best.fit) best = { image: candidate, fit, alt: verdict.alt }
+          return false
+        }
+        if (!acceptImage(candidate)) return false
         alt = verdict.alt
         return true
       },
       officialImageCache,
+      cover,
     )
-    return image ? { image: { ...image, alt: alt || image.alt }, kind: 'photo', source: 'official' } : null
+    const image = exact ?? (best && acceptImage(best.image) ? best.image : null)
+    if (!image) return null
+    return { image: { ...image, alt: (exact ? alt : best?.alt) || image.alt }, kind: 'photo', source: 'official' }
   }
   const findExistingImage = async (
     query: string,
@@ -333,11 +345,12 @@ export const finalizeArticle = async (
     need: ImageNeed,
     clearOnly = requireClearRights,
     ownProduct = false,
+    cover = false,
   ) => {
     const broader = broaderQuery?.trim()
     // Any other picture of the publisher's own product shows another maker's: its own photo, else a scene without it.
     if (ownProduct) {
-      const own = await findOwnProductImage(query, type, need, clearOnly)
+      const own = await findOwnProductImage(query, type, need, clearOnly, cover)
       if (own || !broader || broader === query) return own
       const avoid = [query, ownProducts].filter(Boolean).join('; ')
       const scene = await findExistingImage(broader, type, need, clearOnly, true, avoid)
@@ -374,7 +387,7 @@ export const finalizeArticle = async (
     const { query, broaderQuery, type, ownProduct = false } = object.coverImage
     const broader = broaderQuery?.trim()
     const findCover = (clearOnly: boolean) =>
-      findExistingOrBroader(query, broader, type, coverNeed(query), clearOnly, ownProduct)
+      findExistingOrBroader(query, broader, type, coverNeed(query), clearOnly, ownProduct, true)
     let hit = await findCover(requireClearRights)
     // An article without a cover goes unread, so the cover alone falls back to a labelled AI
     // illustration even for a photo subject — one that shows no person, logo, text or real event.

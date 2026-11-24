@@ -165,7 +165,7 @@ describe('linkNamedProducts', () => {
     '<p>Svědkovi bychom přiložili <strong>Corru</strong>.</p>' +
     '<table><tr><td>Dolor</td><td>Corra</td></tr></table>'
 
-  it('links each named product at its first mention, declined or not, with a card after that paragraph', () => {
+  it('links each named product where it is mentioned, declined or not, with a card after that paragraph', () => {
     const result = linkNamedProducts(pair, [bowTie('Dolor', 'p1'), bowTie('Corra', 'p2')])
     expect(result.productIds).toEqual(['p1', 'p2'])
     expect(result.html).toContain(
@@ -177,6 +177,31 @@ describe('linkNamedProducts', () => {
     // Headings and the table stay untouched.
     expect(result.html).toContain('<h2>Dolor a Corra</h2>')
     expect(result.html).toContain('<td>Dolor</td><td>Corra</td>')
+  })
+
+  it('puts each card in the section about its product, not under an intro that lists them all', () => {
+    const intro = '<p>U dvojice Dolor a Corra je spojuje dřevo; u Coloo a Choco barva látky.</p>'
+    const sections = ['Dolor', 'Corra', 'Coloo', 'Choco'].map((name) => `<p>K obleku bychom přiložili ${name}.</p>`)
+    const closing = '<p>Dolor a Corra doporučujeme, pokud má být dřevo vidět.</p>'
+    const result = linkNamedProducts(
+      intro + sections.join('') + closing,
+      ['Dolor', 'Corra', 'Coloo', 'Choco'].map((name, index) => bowTie(name, `p${index}`)),
+    )
+    expect(result.productIds).toEqual(['p0', 'p1', 'p2', 'p3'])
+    expect(result.html.startsWith(intro)).toBe(true)
+    for (const [index, name] of ['Dolor', 'Corra', 'Coloo', 'Choco'].entries())
+      expect(result.html).toContain(
+        `přiložili <a href="https://shop.test/${name.toLowerCase()}">${name}</a>.</p><div data-type="product" data-product-id="p${index}"`,
+      )
+    expect(result.html.endsWith(closing)).toBe(true)
+  })
+
+  it('still uses a paragraph naming several products when no other mentions one', () => {
+    const body = '<p>Úvod.</p><p>Dolor a Corra mají stejné dřevo.</p>'
+    const result = linkNamedProducts(body, [bowTie('Dolor', 'p1'), bowTie('Corra', 'p2')])
+    expect(result.productIds).toEqual(['p1', 'p2'])
+    const [, after] = result.html.split('mají stejné dřevo.</p>')
+    expect(after).toMatch(/^<div data-type="product" data-product-id="p1".*data-product-id="p2"/)
   })
 
   it("never takes another product's name for a declined form", () => {

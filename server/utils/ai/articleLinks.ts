@@ -87,8 +87,9 @@ const findMention = (text: string, name: string, otherNames: ReadonlySet<string>
 }
 
 /**
- * Links each product the assignment named at its first mention and puts its card after that block. No
- * model is asked and no cap but `MAX_NAMED_CARDS` applies: the author chose these products.
+ * Links each product the assignment named and puts its card after that block, in the paragraph that names
+ * the fewest of them: an intro listing all four models drew every card under it, away from their sections.
+ * No model is asked and no cap but `MAX_NAMED_CARDS` applies: the author chose these products.
  */
 export const linkNamedProducts = (html: string, sites: readonly SiteLinkTarget[]) => {
   const named = sites.filter((page) => page.named && page.productId)
@@ -100,6 +101,18 @@ export const linkNamedProducts = (html: string, sites: readonly SiteLinkTarget[]
       .toArray()
       .map((el) => $(el).attr('data-product-id')),
   )
+  const mentionIn = (paragraph: AnyNode, page: SiteLinkTarget) =>
+    findMention(
+      $(paragraph).text(),
+      page.named!,
+      new Set(
+        sites
+          .filter((other) => other !== page)
+          .flatMap((other) => other.title.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []),
+      ),
+    )
+  const namedIn = new Map(paragraphs.map((el) => [el, named.filter((page) => mentionIn(el, page)).length]))
+  const fewestFirst = paragraphs.toSorted((a, b) => namedIn.get(a)! - namedIn.get(b)!)
   const cards = new Map<AnyNode, string[]>()
   const productIds: string[] = []
   const urls = new Set<string>()
@@ -109,13 +122,8 @@ export const linkNamedProducts = (html: string, sites: readonly SiteLinkTarget[]
       .toArray()
       .some((el) => $(el).attr('href') === page.url)
     if (carded.has(page.productId!) || linked) continue
-    const otherNames = new Set(
-      sites
-        .filter((other) => other !== page)
-        .flatMap((other) => other.title.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []),
-    )
-    const element = paragraphs.find((paragraph) => {
-      const mention = findMention($(paragraph).text(), page.named!, otherNames)
+    const element = fewestFirst.find((paragraph) => {
+      const mention = mentionIn(paragraph, page)
       return !!mention && wrapPhrase($, paragraph, mention, page.url)
     })
     if (!element) continue

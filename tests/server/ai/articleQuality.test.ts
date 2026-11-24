@@ -223,7 +223,10 @@ describe('revision edits', () => {
     const remove = (find: string, replace: string) =>
       applyRevisionEdits(article, { ...none, edits: [{ find, replace, insertAfter: false }] }, { removalOnly: true })
     expect(remove('<p>Pokuta je až 2 mil. Kč.</p>', '')).toMatchObject({ ok: true })
-    expect(remove('Úřad   může nařídit odstranění.', 'Úřad může odstranění.')).toMatchObject({ ok: true })
+    expect(remove('Úřad   může nařídit odstranění.', 'Úřad může odstranění.')).toEqual({
+      ok: false,
+      reason: 'partial_sentence',
+    })
     expect(remove('Pokuta je až 2 mil. Kč.', 'Pokuta je až 3 mil. Kč.')).toEqual({ ok: false, reason: 'not_a_removal' })
     expect(remove('Pokuta je až 2 mil. Kč.', 'Pokuta je <a href="https://x.test">až</a> 2 mil. Kč.')).toEqual({
       ok: false,
@@ -234,6 +237,36 @@ describe('revision edits', () => {
     ).toEqual({ ok: false, reason: 'not_a_removal' })
   })
 
+  it('in removal-only mode a sentence goes whole, never with words missing from inside it', () => {
+    const woods = {
+      ...article,
+      content: '<p>Dolor a Corra doporučujeme. Kresba i odstín přírodního dřeva se mohou mírně lišit.</p><p>Konec.</p>',
+      answer: 'Kresba i odstín se mohou lišit. Vyberte podle obleku.',
+    }
+    const remove = (edits: Array<{ find: string; replace: string }>, answer: string | null = null) =>
+      applyRevisionEdits(
+        woods,
+        { ...none, answer, edits: edits.map((edit) => ({ ...edit, insertAfter: false })) },
+        { removalOnly: true },
+      )
+    // The model quoted only the words to drop, or the sentence with them gone: both leave "Odstín … se mohou".
+    expect(remove([{ find: 'Kresba i o', replace: 'O' }])).toEqual({ ok: false, reason: 'partial_sentence' })
+    expect(
+      remove([
+        {
+          find: 'Kresba i odstín přírodního dřeva se mohou mírně lišit.',
+          replace: 'Odstín přírodního dřeva se mohou mírně lišit.',
+        },
+      ]),
+    ).toEqual({ ok: false, reason: 'partial_sentence' })
+    const whole = remove([{ find: ' Kresba i odstín přírodního dřeva se mohou mírně lišit.', replace: '' }])
+    expect(whole.ok && whole.draft.content).toBe('<p>Dolor a Corra doporučujeme.</p><p>Konec.</p>')
+    expect(remove([], 'Odstín se mohou lišit. Vyberte podle obleku.')).toEqual({
+      ok: false,
+      reason: 'partial_sentence',
+    })
+    expect(remove([], 'Vyberte podle obleku.')).toMatchObject({ ok: true })
+  })
   it('appends the citations an edit needs, but never from a removal', () => {
     const cited = { ...article, sources: ['https://a.test/1'] }
     const sources = ['https://a.test/1', 'https://b.test/2']

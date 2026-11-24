@@ -78,13 +78,16 @@ export const storageKeyFromMediaUrl = (url: string, cdnUrl = useRuntimeConfig().
   }
 }
 
-/** Library photos a live article of the blog already shows: another article reusing one repeats its thumbnail in every listing. */
+/**
+ * Library and publisher photos a live article of the blog already shows: another article reusing one repeats
+ * its thumbnail in every listing, and a shop's few best photos would head every article about its products.
+ */
 export const usedLibraryImageUrls = async (clientSiteId: string) => {
   const assets = await prisma.mediaAsset.findMany({
     where: {
       clientSiteId,
       purgedAt: null,
-      origin: { in: ['CREATIVE_COMMONS', 'PUBLIC_DOMAIN'] },
+      origin: { in: ['CREATIVE_COMMONS', 'PUBLIC_DOMAIN', 'PUBLISHER'] },
       articleUsages: { some: { deletedAt: null, article: { deletedAt: null } } },
     },
     select: { url: true, sourceUrl: true },

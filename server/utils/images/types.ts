@@ -10,6 +10,8 @@ export interface StockImage {
   previewUrl?: string
   width?: number
   height?: number
+  /** A cut-out on a plain backdrop, measured on a cached own photo. */
+  plain?: boolean
   /** The library's own description of the picture. Caption fallback, never a replacement for it. */
   alt?: string
   credit: ImageCredit
