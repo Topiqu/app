@@ -40,7 +40,13 @@ const fixture = (plan = 'PRO', members = 1, invitations = 0) => {
 
 describe('team seats per blog', () => {
   it('uses the confirmed fixed-plan limits and leaves individually contracted CUSTOM pricing unchanged', () => {
-    expect(['BASIC', 'PRO', 'PREMIUM', 'CUSTOM'].map((plan) => teamSeatLimit(plan as 'BASIC'))).toEqual([1, 2, 3, null])
+    expect(['BASIC', 'STARTER', 'PRO', 'PREMIUM', 'CUSTOM'].map((plan) => teamSeatLimit(plan as 'BASIC'))).toEqual([
+      1,
+      1,
+      2,
+      3,
+      null,
+    ])
   })
   it('locks the blog before counting seats and reserves pending invitations', async () => {
     const { tx, db, calls } = fixture('PRO', 1, 1)

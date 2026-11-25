@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   })
   if (!site) throw createError({ statusCode: 404, statusMessage: 'Client site not found' })
   if (!hasAdvancedBranding(site.plan))
-    throw createError({ statusCode: 403, statusMessage: 'Custom fonts require Pro or higher' })
+    throw createError({ statusCode: 403, statusMessage: 'Custom fonts require a paid plan' })
 
   const parts = await readMultipartFormData(event)
   const slot = parts?.find((part) => part.name === 'slot')?.data.toString()

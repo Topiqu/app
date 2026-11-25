@@ -23,6 +23,7 @@ const ledgerRow = (overrides: Partial<LedgerRow> = {}): LedgerRow => ({
 describe('adRevenue', () => {
   it('maps each plan to its contractual client share', () => {
     expect(getClientShareRatio('BASIC')).toBe(0)
+    expect(getClientShareRatio('STARTER')).toBe(0)
     expect(getClientShareRatio('PRO')).toBe(0.7)
     expect(getClientShareRatio('PREMIUM')).toBe(0.9)
     expect(getClientShareRatio('CUSTOM')).toBe(1)

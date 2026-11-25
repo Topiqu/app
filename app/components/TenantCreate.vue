@@ -58,7 +58,7 @@
 
           <div
             class="grid grid-cols-1 gap-3"
-            :class="planOptions.length > 1 ? 'sm:grid-cols-2 lg:grid-cols-4' : undefined"
+            :class="planOptions.length > 1 ? 'sm:grid-cols-2 lg:grid-cols-5' : undefined"
           >
             <button
               v-for="plan in planOptions"
@@ -419,6 +419,7 @@ const selectedDomain = computed(() => (usesCustomDomain.value ? form.customDomai
 const { data: planPricing, refresh: refreshPlanPricing } = await useLazyFetch<PlanPricing>('/api/stripe/plans', {
   immediate: false,
   default: createAsyncDataDefault({
+    STARTER: { month: null, year: null },
     PRO: { month: null, year: null },
     PREMIUM: { month: null, year: null },
     CUSTOM: { month: null, year: null },
@@ -441,29 +442,32 @@ const planOptions = computed(() => [
     description: $t('common.tenant.basicDescription'),
     icon: 'mdi:feather',
   },
-  ...(shopifyInstall.value ? [] : (['PRO', 'PREMIUM', 'CUSTOM'] as const)).map((plan) => ({
+  ...(shopifyInstall.value ? [] : (['STARTER', 'PRO', 'PREMIUM', 'CUSTOM'] as const)).map((plan) => ({
     value: plan,
     label: `${plan} · ${formatMinorAmount(planPricing.value?.[plan]?.[form.interval] ?? null)}`,
-    description: $t(`admin.upgrade.${plan === 'PRO' ? 'toPro' : 'toPremium'}.description`),
-    icon: plan === 'PRO' ? 'mdi:rocket-launch' : 'mdi:crown',
+    description: $t(`admin.upgrade.${upgradeCopyKey(plan)}.description`),
+    icon: plan === 'STARTER' ? 'mdi:sprout' : plan === 'PRO' ? 'mdi:rocket-launch' : 'mdi:crown',
   })),
 ])
 
 const planCardClass = (plan: SelectedPlan, selected: boolean) => {
   if (!selected) return 'border-default bg-default hover:border-accented'
   if (plan === 'BASIC') return 'border-emerald-500 bg-emerald-50/50 ring-1 ring-emerald-500 dark:bg-emerald-950/20'
+  if (plan === 'STARTER') return 'border-violet-500 bg-violet-50/50 ring-1 ring-violet-500 dark:bg-violet-950/20'
   if (plan === 'PRO') return 'border-sky-500 bg-sky-50/50 ring-1 ring-sky-500 dark:bg-sky-950/20'
   return 'border-amber-500 bg-amber-50/50 ring-1 ring-amber-500 dark:bg-amber-950/20'
 }
 
 const planIconClass = (plan: SelectedPlan) => {
   if (plan === 'BASIC') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'
+  if (plan === 'STARTER') return 'bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300'
   if (plan === 'PRO') return 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300'
   return 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300'
 }
 
 const planCheckClass = (plan: SelectedPlan) => {
   if (plan === 'BASIC') return 'text-emerald-600 dark:text-emerald-400'
+  if (plan === 'STARTER') return 'text-violet-600 dark:text-violet-400'
   if (plan === 'PRO') return 'text-sky-600 dark:text-sky-400'
   return 'text-amber-600 dark:text-amber-400'
 }

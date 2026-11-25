@@ -4,13 +4,15 @@ import type { SubscribablePlan } from '~~/shared/types/planPricing'
 import { CUSTOM_MIN_SEATS, CUSTOM_MAX_SEATS } from '~~/shared/utils/billingCatalog'
 
 export const isSubscribablePlan = (value: unknown): value is SubscribablePlan =>
-  value === 'PRO' || value === 'PREMIUM' || value === 'CUSTOM'
+  value === 'STARTER' || value === 'PRO' || value === 'PREMIUM' || value === 'CUSTOM'
 
 // The Customer Portal changes the subscription's price without touching `metadata.plan`,
 // so the price ID is the only trustworthy source of the current plan.
 export const planFromPriceId = (priceId: string | null | undefined): SubscribablePlan | null => {
   if (!priceId) return null
   if (priceId === process.env.STRIPE_PRICE_CUSTOM || priceId === process.env.STRIPE_PRICE_CUSTOM_ANNUAL) return 'CUSTOM'
+  if (priceId === process.env.STRIPE_PRICE_STARTER || priceId === process.env.STRIPE_PRICE_STARTER_ANNUAL)
+    return 'STARTER'
   if (priceId === process.env.STRIPE_PRICE_PRO || priceId === process.env.STRIPE_PRICE_PRO_ANNUAL) return 'PRO'
   if (priceId === process.env.STRIPE_PRICE_PREMIUM || priceId === process.env.STRIPE_PRICE_PREMIUM_ANNUAL)
     return 'PREMIUM'

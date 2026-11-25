@@ -101,7 +101,7 @@ const can = useTenantScope()
 const canAddEmoji = computed(() => {
   const user = session.value?.user
   return (
-    user?.role === 'admin' && user.plan !== 'BASIC' && !!site && site.id === user.clientSiteId && can('TENANT_SETTINGS')
+    user?.role === 'admin' && isPaidPlan(user.plan) && !!site && site.id === user.clientSiteId && can('TENANT_SETTINGS')
   )
 })
 

@@ -59,7 +59,7 @@
           size="xs"
           icon="mdi:lock-outline"
           class="shrink-0"
-          :label="$t('common.preferences.branding.unlockPro')"
+          :label="$t('common.preferences.branding.unlockPaid')"
         />
       </div>
       <div v-if="advanced" class="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 @md:grid-cols-2">

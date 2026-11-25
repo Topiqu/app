@@ -22,6 +22,7 @@ const setup = async (
     banned?: boolean
     commentsEnabled?: boolean
     existing?: boolean
+    plan?: string
     payload?: unknown
   } = {},
 ) => {
@@ -42,6 +43,7 @@ const setup = async (
           clientSite: {
             deletedAt: options.tenantDeleted ? new Date() : null,
             commentsEnabled: options.commentsEnabled ?? true,
+            plan: options.plan ?? 'STARTER',
           },
         },
       }),
@@ -106,6 +108,19 @@ it('creates only for the session actor on a same-publication visible target', as
 
 it('toggles an existing reaction off', async () => {
   const { run, create, remove } = await setup({ existing: true })
+  await expect(run()).resolves.toEqual({ success: true, created: false })
+  expect(remove).toHaveBeenCalledOnce()
+  expect(create).not.toHaveBeenCalled()
+})
+
+it('adds no reaction on the free plan, where custom emoji are not offered', async () => {
+  const { run, create } = await setup({ plan: 'BASIC' })
+  await expect(run()).rejects.toMatchObject({ statusCode: 404 })
+  expect(create).not.toHaveBeenCalled()
+})
+
+it('still takes back a reaction left from before a downgrade', async () => {
+  const { run, create, remove } = await setup({ plan: 'BASIC', existing: true })
   await expect(run()).resolves.toEqual({ success: true, created: false })
   expect(remove).toHaveBeenCalledOnce()
   expect(create).not.toHaveBeenCalled()

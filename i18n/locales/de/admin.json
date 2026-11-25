@@ -18,14 +18,24 @@
       "loading": "Kasse wird geöffnet…",
       "error": "Die Kasse konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
       "repeatInbox": "Die Testphase gibt es einmal pro E-Mail-Postfach, und dieses hat sie bereits genutzt. Der Blog startet daher im Tarif Free – KI-Artikel schalten Sie mit dem Tarif unten frei.",
+      "toStarter": {
+        "title": "Mit dem STARTER-Tarif loslegen",
+        "description": "KI-Artikel auf Ihrer eigenen Domain, mit geplanter Veröffentlichung und SEO.",
+        "features": [
+          "15 Artikel-Credits pro Monat; ungenutzte werden übertragen (bis 30)",
+          "KI-Generierung und geplante Veröffentlichungen",
+          "Eigene Domain und SEO-Optimierung",
+          "Weitere Artikel jederzeit per Paket nachkaufen"
+        ]
+      },
       "toPro": {
         "title": "Mit dem PRO-Tarif Ihren Blog ausbauen",
-        "description": "KI-Generierung, geplante Veröffentlichungen, erweitertes SEO und eine eigene Domain.",
+        "description": "Alles aus STARTER plus Search Console, Übersetzungen und Produktfeed.",
         "features": [
           "50 Artikel-Credits pro Monat; ungenutzte werden übertragen (bis 100)",
-          "Erweiterte SEO-Optimierung und Search Console",
-          "Import vorhandener Artikel",
-          "Eigene Domain"
+          "Search Console und Vorschläge zur Artikelaktualisierung",
+          "Übersetzungen in 2 Sprachen inklusive",
+          "Produktfeed, Backlinks und Shopify"
         ]
       },
       "toPremium": {
@@ -35,7 +45,7 @@
           "100 Artikel-Credits pro Monat; ungenutzte werden übertragen (bis 200)",
           "KI-Stimmungsanalyse und automatische Bilder",
           "Bevorzugte Indexierung und Quellensuche",
-          "Eigene Emojis und Branding",
+          "Übersetzungen in 5 Sprachen inklusive",
           "Bevorzugter Support rund um die Uhr",
           "SEO-Autopilot und KI-Sichtbarkeit"
         ]

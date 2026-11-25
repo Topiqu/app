@@ -29,6 +29,7 @@
     "createFailed": "Impossible d'ajouter l'emoji",
     "loadFailed": "Impossible de charger les emojis",
     "shortcodeRequired": "Saisissez un nom pour l'emoji",
+    "planRequired": "Les émojis personnalisés font partie des offres payantes.",
     "invalidShortcode": "Utilisez 1 à 50 lettres minuscules, chiffres, tirets ou traits de soulignement",
     "duplicateShortcode": "Un emoji portant ce nom existe déjà",
     "duplicateInQueue": "Ce nom apparaît deux fois dans la file d'attente",

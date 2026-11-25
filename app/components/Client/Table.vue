@@ -271,7 +271,7 @@ const filtersOpen = shallowRef(
 )
 const debouncedFilter = refDebounced(globalFilter, 400)
 const debouncedDomain = refDebounced(domainFilter, 400)
-const planItems = ['all', 'BASIC', 'PRO', 'PREMIUM', 'CUSTOM']
+const planItems = ['all', 'BASIC', 'STARTER', 'PRO', 'PREMIUM', 'CUSTOM']
 const statusItems = computed(() => [
   { label: t('common.labels.all'), value: 'all' },
   { label: t('master.clientTable.status.active'), value: 'active' },

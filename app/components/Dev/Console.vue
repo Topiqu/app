@@ -225,7 +225,7 @@ const views = [
 const view = useDevView()
 const activeView = computed(() => views.find((v) => v.id === view.value) ?? views[0]!)
 
-const plans = ['BASIC', 'PRO', 'PREMIUM', 'CUSTOM'] as const
+const plans = ['BASIC', 'STARTER', 'PRO', 'PREMIUM', 'CUSTOM'] as const
 
 const { locale, setLocale } = useI18n()
 const language = computed<UiLanguage>({

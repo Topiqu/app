@@ -29,10 +29,11 @@ describe('article allowance policy', () => {
   })
   it('keeps the trial and plan quantities explicit', () => {
     expect(TRIAL_ARTICLE_CREDITS).toBe(5)
-    expect(PLAN_ARTICLE_CREDITS).toEqual({ PRO: 50, PREMIUM: 100, CUSTOM: 100 })
+    expect(PLAN_ARTICLE_CREDITS).toEqual({ STARTER: 15, PRO: 50, PREMIUM: 100, CUSTOM: 100 })
   })
 
   it('does not grant articles to plans outside the paid AI catalog', () => {
+    expect(articleCreditsForPlan('STARTER')).toBe(15)
     expect(articleCreditsForPlan('PRO')).toBe(50)
     expect(articleCreditsForPlan('PREMIUM')).toBe(100)
     expect(articleCreditsForPlan('BASIC')).toBe(0)

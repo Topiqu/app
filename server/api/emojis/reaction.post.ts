@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
             deletedAt: true,
             releaseAt: true,
             allowedComments: true,
-            clientSite: { select: { deletedAt: true, commentsEnabled: true } },
+            clientSite: { select: { deletedAt: true, commentsEnabled: true, plan: true } },
           },
         },
       },
@@ -59,6 +59,9 @@ export default defineEventHandler(async (event) => {
       await tx.emojiReaction.delete({ where })
       return { success: true, created: false }
     }
+    // After a downgrade a reader can still take a reaction back, but not add one.
+    if (!isPaidPlan(comment.article.clientSite.plan))
+      throw createError({ statusCode: 404, message: t('common.errors.notFound')! })
     await tx.emojiReaction.create({
       data: { userId: user.id, commentId, emojiId },
       select: { userId: true },

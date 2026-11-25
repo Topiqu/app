@@ -18,14 +18,24 @@
       "loading": "Opening checkout…",
       "error": "Could not open checkout. Please try again.",
       "repeatInbox": "The free trial is one per inbox, and this one has already used it. The blog therefore starts on Free – unlock AI articles with the plan below.",
+      "toStarter": {
+        "title": "Start publishing with the STARTER plan",
+        "description": "AI articles on your own domain, with scheduled publishing and SEO.",
+        "features": [
+          "15 article credits per month; unused ones carry over (up to 30)",
+          "AI generation and scheduled publishing",
+          "Custom domain and SEO optimization",
+          "More articles whenever you need them, in packs"
+        ]
+      },
       "toPro": {
         "title": "Grow your blog with the PRO plan",
-        "description": "AI generation, scheduled publishing, advanced SEO and a custom domain.",
+        "description": "Everything in STARTER plus Search Console, translations and a product feed.",
         "features": [
           "50 article credits per month; unused ones carry over (up to 100)",
-          "Advanced SEO optimization and Search Console",
-          "Import of existing articles",
-          "Custom domain"
+          "Search Console and article update suggestions",
+          "Translations into 2 languages included",
+          "Product feed, backlinks and Shopify"
         ]
       },
       "toPremium": {
@@ -35,7 +45,7 @@
           "100 article credits per month; unused ones carry over (up to 200)",
           "AI Sentiment & automatic images",
           "Priority indexing and sourcing",
-          "Custom emojis & branding",
+          "Translations into 5 languages included",
           "Priority 24/7 support",
           "SEO autopilot and AI visibility"
         ]

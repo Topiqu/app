@@ -850,7 +850,7 @@
         "advanced": "Verfeinern",
         "modulesCount": "keine Bausteine | {count} Baustein | {count} Bausteine",
         "upsell": {
-          "title": "KI-Generierung ist Teil des PRO-Plans",
+          "title": "KI-Generierung ist Teil der kostenpflichtigen Tarife",
           "description": "Machen Sie aus einem Thema einen Artikel mit Recherche, Quellen, Bildern und Faktencheck.",
           "cta": "Pläne ansehen"
         },

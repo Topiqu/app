@@ -119,11 +119,7 @@ export default defineEventHandler(async (event) => {
         translationSelection: clientSite.translationSelection,
         extraTranslationLanguages: clientSite.extraTranslationLanguages,
         translationLanguageLimit: translationLanguageLimit(clientSite),
-        canBuyTranslationLanguages:
-          (clientSite.plan === 'PRO' ||
-            clientSite.plan === 'PREMIUM' ||
-            (clientSite.plan === 'CUSTOM' && clientSite.paidTeamSeats != null)) &&
-          clientSite.billingProvider === 'STRIPE',
+        canBuyTranslationLanguages: canBuyTranslationLanguages(clientSite) && clientSite.billingProvider === 'STRIPE',
         discloseAiContent: clientSite.discloseAiContent,
         aiUser: clientSite.users[0]
           ? {

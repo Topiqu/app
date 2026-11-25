@@ -2,6 +2,8 @@ import type { AdPayoutStatus, ClientPlan } from '~~/generated/zenstack/models'
 
 export const CLIENT_SHARE: Record<ClientPlan, number> = {
   BASIC: 0,
+  // Added after the programme was halted; a restart sets its ratio.
+  STARTER: 0,
   PRO: 0.7,
   PREMIUM: 0.9,
   CUSTOM: 1,

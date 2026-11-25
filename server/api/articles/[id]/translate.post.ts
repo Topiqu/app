@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { type ClientPlan, Language } from '~~/generated/zenstack/models'
 import { throwAiAllowanceMessage } from '~~/server/utils/ai/allowanceError'
 
-const TRANSLATION_PLANS: ClientPlan[] = ['PRO', 'PREMIUM', 'CUSTOM']
+const TRANSLATION_PLANS: ClientPlan[] = ['STARTER', 'PRO', 'PREMIUM', 'CUSTOM']
 export default defineEventHandler(async (event) => {
   const { translate: t } = await useServerI18n(event)
   const id = getRouterParam(event, 'id')

@@ -7,7 +7,7 @@ const BodySchema = z.object({
 })
 
 /**
- * Sets how many translation languages a PRO/PREMIUM site buys beyond its plan. The first purchase goes
+ * Sets how many translation languages a paid site buys beyond its plan. The first purchase goes
  * through Checkout (payment confirmation); later changes update the separate add-on subscription.
  */
 export default defineEventHandler(async (event) => {
@@ -34,7 +34,7 @@ export default defineEventHandler(async (event) => {
   rejectAgencyBilled(site)
   // CUSTOM is invoiced à la carte by an operator; FREE has no AI to translate with. A trial may buy too:
   // every way back to FREE cancels the add-on (`cancelTranslationLanguageSubscription`).
-  if (site.plan !== 'PRO' && site.plan !== 'PREMIUM' && !(site.plan === 'CUSTOM' && site.paidTeamSeats != null))
+  if (!canBuyTranslationLanguages(site))
     throw createError({ statusCode: 403, message: t('common.translationLanguages.planRequired')! })
 
   const price = process.env.STRIPE_PRICE_TRANSLATION_LANGUAGE

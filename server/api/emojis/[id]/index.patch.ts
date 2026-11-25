@@ -1,6 +1,7 @@
 export default defineEventHandler(async (event) => {
   const { translate: t } = await useServerI18n(event)
   const { user } = await requireTenantScope(event, 'TENANT_SETTINGS')
+  await requirePaidPlan(user.clientSiteId, t('emoji.planRequired')!)
 
   const id = getRouterParam(event, 'id')
   if (!id) throw createError({ statusCode: 400, message: t('common.errors.invalidRequest')! })

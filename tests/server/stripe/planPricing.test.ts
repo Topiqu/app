@@ -90,7 +90,11 @@ afterEach(() => {
 
 describe('configured Stripe plan offers', () => {
   it('uses the monthly and discounted annual commercial amounts in cents', () => {
-    expect(PLAN_PRICE_CENTS).toEqual({ PRO: { month: 4900, year: 47040 }, PREMIUM: { month: 9900, year: 95040 } })
+    expect(PLAN_PRICE_CENTS).toEqual({
+      STARTER: { month: 1900, year: 18240 },
+      PRO: { month: 4900, year: 47040 },
+      PREMIUM: { month: 9900, year: 95040 },
+    })
     expect(configuredPlanPriceId('PRO', 'month')).toBe('price_pro')
     expect(configuredPlanPriceId('PRO', 'year')).toBe('price_pro_year')
   })
@@ -143,6 +147,24 @@ describe('configured Stripe plan offers', () => {
     await expect(route({} as never)).rejects.toMatchObject({ statusCode: 409 })
     expect(retrieve).not.toHaveBeenCalled()
     expect(checkout).not.toHaveBeenCalled()
+  })
+
+  it('validates STARTER against its own price ids, product and cents', () => {
+    vi.stubEnv('STRIPE_PRICE_STARTER', 'price_starter')
+    vi.stubEnv('STRIPE_PRICE_STARTER_ANNUAL', 'price_starter_year')
+    vi.stubEnv('STRIPE_PRODUCT_STARTER', 'prod_starter')
+    expect(configuredPlanPriceId('STARTER', 'month')).toBe('price_starter')
+    expect(configuredPlanPriceId('STARTER', 'year')).toBe('price_starter_year')
+    const monthly = validPrice({
+      unit_amount: PLAN_PRICE_CENTS.STARTER.month,
+      product: { id: 'prod_starter', active: true } as Stripe.Product,
+    })
+    expect(isExpectedPlanPrice(monthly, 'STARTER', 'month', false)).toBe(true)
+    // The PRO product at the STARTER amount, and the STARTER product at the PRO amount, are both wrong offers.
+    expect(
+      isExpectedPlanPrice(validPrice({ unit_amount: PLAN_PRICE_CENTS.STARTER.month }), 'STARTER', 'month', false),
+    ).toBe(false)
+    expect(isExpectedPlanPrice(monthly, 'PRO', 'month', false)).toBe(false)
   })
 
   it('validates exact annual cents and the selected mode', () => {

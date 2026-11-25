@@ -140,7 +140,7 @@ interface User {
 
 interface Client {
   name: string
-  plan?: 'PREMIUM' | 'PRO' | 'CUSTOM' | string
+  plan?: 'PREMIUM' | 'PRO' | 'STARTER' | 'CUSTOM' | string
 }
 
 const { data: auth } = useAuth()
@@ -162,7 +162,9 @@ const planColor = computed(() =>
       ? 'primary'
       : clientData.value?.plan === 'CUSTOM'
         ? 'error'
-        : 'info',
+        : clientData.value?.plan === 'STARTER'
+          ? 'secondary'
+          : 'info',
 )
 const planIcon = computed(() =>
   clientData.value?.plan === 'PREMIUM'
@@ -171,7 +173,9 @@ const planIcon = computed(() =>
       ? 'mdi:star'
       : clientData.value?.plan === 'CUSTOM'
         ? 'mdi:diamond'
-        : undefined,
+        : clientData.value?.plan === 'STARTER'
+          ? 'mdi:sprout'
+          : undefined,
 )
 
 const loadUserData = async () => {

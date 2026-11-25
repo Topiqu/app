@@ -29,6 +29,7 @@
     "createFailed": "Emoji konnte nicht hinzugefügt werden",
     "loadFailed": "Emojis konnten nicht geladen werden",
     "shortcodeRequired": "Gib einen Emoji-Namen ein",
+    "planRequired": "Eigene Emojis sind in kostenpflichtigen Tarifen enthalten.",
     "invalidShortcode": "Verwende 1–50 Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche",
     "duplicateShortcode": "Ein Emoji mit diesem Namen existiert bereits",
     "duplicateInQueue": "Dieser Name kommt in der Warteschlange zweimal vor",

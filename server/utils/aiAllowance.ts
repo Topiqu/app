@@ -59,12 +59,12 @@ const grant = async (
 }
 
 const directTerms = async (tx: DatabaseTransaction, site: ClientSite, now: Date): Promise<Terms | null> => {
-  if (!['PRO', 'PREMIUM', 'CUSTOM'].includes(site.plan)) return null
+  if (site.plan === 'BASIC') return null
   const trial = Boolean(
     site.trialStartedAt && !site.firstPaidAt && site.billingPlan !== 'PERMANENT' && site.plan !== 'CUSTOM',
   )
   if (trial && (!site.trialEndsAt || site.trialEndsAt <= now)) return null
-  const included = AI_ALLOWANCES[trial ? 'TRIAL' : (site.plan as 'PRO' | 'PREMIUM' | 'CUSTOM')]
+  const included = AI_ALLOWANCES[trial ? 'TRIAL' : site.plan]
   const latest = trial
     ? null
     : await tx.articleCreditGrant.findFirst({

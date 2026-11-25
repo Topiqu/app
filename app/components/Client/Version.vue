@@ -322,7 +322,9 @@ const planBadgeColor = computed(() =>
       ? 'primary'
       : site.value?.plan === 'CUSTOM'
         ? 'error'
-        : 'neutral',
+        : site.value?.plan === 'STARTER'
+          ? 'secondary'
+          : 'neutral',
 )
 
 const buyArticles = async (pack: string) => {

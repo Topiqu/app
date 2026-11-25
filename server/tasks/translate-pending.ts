@@ -2,7 +2,7 @@ import type { ClientPlan } from '~~/generated/zenstack/models'
 
 import { aiAllowanceErrorCode } from '~~/shared/utils/aiAllowanceError'
 
-const TRANSLATION_PLANS: ClientPlan[] = ['PRO', 'PREMIUM', 'CUSTOM']
+const TRANSLATION_PLANS: ClientPlan[] = ['STARTER', 'PRO', 'PREMIUM', 'CUSTOM']
 const BATCH_SIZE = 10
 
 export default defineMonitoredTask({

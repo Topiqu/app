@@ -137,6 +137,21 @@ describe('PATCH /api/v1/articles/:id', () => {
     },
   )
 
+  it('needs the PUBLISH scope to edit an article readers already see', async () => {
+    const live = { article: { findFirst: vi.fn().mockResolvedValue({ editVersion: 3, status: 'published' }) } }
+    const writeOnly = stubRoute({ title: 'Rewritten live' }, ['READ', 'WRITE'])
+    vi.stubGlobal('prisma', live)
+    await expect((await route())({})).rejects.toMatchObject({ statusCode: 403 })
+    expect(writeOnly.updateArticle).not.toHaveBeenCalled()
+
+    const publisher = stubRoute({ title: 'Rewritten live' }, ['READ', 'WRITE', 'PUBLISH'])
+    vi.stubGlobal('prisma', live)
+    await (
+      await route()
+    )({})
+    expect(publisher.updateArticle).toHaveBeenCalledOnce()
+  })
+
   it('refuses an empty update', async () => {
     stubRoute({ expectedVersion: 2 }, ['READ', 'WRITE'])
     await expect((await route())({})).rejects.toBeTruthy()

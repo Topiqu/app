@@ -26,6 +26,19 @@ describe('getAllowedFeatures', () => {
     })
   })
 
+  it('STARTER unlocks AI and ARTICLE_CRONS; Search Console starts at PRO', () => {
+    expect(getAllowedFeatures('STARTER')).toEqual({
+      AI: true,
+      SENTIMENT: false,
+      ARTICLE_CRONS: true,
+      SEARCH_CONSOLE: false,
+    })
+    expect(planFeatureSync('STARTER', ['AI', 'ARTICLE_CRONS', 'SEARCH_CONSOLE'])).toEqual({
+      activate: [],
+      deactivate: ['SEARCH_CONSOLE'],
+    })
+  })
+
   it('PRO unlocks AI, ARTICLE_CRONS and SEARCH_CONSOLE but not SENTIMENT', () => {
     expect(getAllowedFeatures('PRO')).toEqual({
       AI: true,

@@ -47,6 +47,7 @@ enum FeatureCodes {
 
 enum ClientPlan {
     BASIC
+    STARTER
     PRO
     PREMIUM
     CUSTOM

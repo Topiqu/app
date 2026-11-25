@@ -7,7 +7,7 @@ const schema = z.object({
   subdomain: z.string().trim().toLowerCase().optional().default(''),
   domain: z.string().trim().toLowerCase().optional(),
   domainType: z.enum(['SUBDOMAIN', 'CUSTOM']).default('SUBDOMAIN'),
-  selectedPlan: z.enum(['BASIC', 'PRO', 'PREMIUM', 'CUSTOM']).default('BASIC'),
+  selectedPlan: z.enum(['BASIC', 'STARTER', 'PRO', 'PREMIUM', 'CUSTOM']).default('BASIC'),
   language: LanguageSchema,
   ...BlogAppearanceSchema.shape,
   theme: z.enum(ThemeSchema.options).default('indigo'),

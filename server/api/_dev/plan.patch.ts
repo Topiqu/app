@@ -1,4 +1,4 @@
-const PLANS = ['BASIC', 'PRO', 'PREMIUM', 'CUSTOM'] as const
+const PLANS = ['BASIC', 'STARTER', 'PRO', 'PREMIUM', 'CUSTOM'] as const
 
 export default defineEventHandler(async (event) => {
   if (!import.meta.dev) throw createError({ statusCode: 404, statusMessage: 'Not found' })

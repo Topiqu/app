@@ -217,7 +217,7 @@ const document = {
         'x-conditional-scopes': [publishScope],
         summary: 'Update an article',
         description:
-          'Needs the WRITE scope; changing `status` or `releaseAt` also PUBLISH. Send `expectedVersion` (the `editVersion` you read) to get a 409 instead of overwriting a newer edit; without it the update is last-write-wins.',
+          'Needs the WRITE scope; changing `status` or `releaseAt`, or editing a published article, also PUBLISH. Send `expectedVersion` (the `editVersion` you read) to get a 409 instead of overwriting a newer edit; without it the update is last-write-wins.',
         tags: ['Articles'],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, idempotencyKey(false)],
         requestBody: {

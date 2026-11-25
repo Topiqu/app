@@ -3,7 +3,7 @@ import { CUSTOM_MIN_SEATS } from '~~/shared/utils/billingCatalog'
 export default defineEventHandler(async (event): Promise<PlanPricing> => {
   await requireUser(event)
   const entries = await Promise.all(
-    (['PRO', 'PREMIUM', 'CUSTOM'] as const).flatMap((plan) =>
+    (['STARTER', 'PRO', 'PREMIUM', 'CUSTOM'] as const).flatMap((plan) =>
       (['month', 'year'] as const).map(async (interval) => {
         const price = await getConfiguredPlanPrice(plan, interval)
         const member = plan === 'CUSTOM' ? await getConfiguredMemberPrice(interval) : null
@@ -21,6 +21,7 @@ export default defineEventHandler(async (event): Promise<PlanPricing> => {
   )
 
   const result: PlanPricing = {
+    STARTER: { month: null, year: null },
     PRO: { month: null, year: null },
     PREMIUM: { month: null, year: null },
     CUSTOM: { month: null, year: null },

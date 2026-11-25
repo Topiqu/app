@@ -42,7 +42,7 @@ const target = computed(() => {
   return plan && !dismissed.value.includes(plan) ? plan : null
 })
 
-const i18nKey = computed(() => (target.value === 'PREMIUM' ? 'toPremium' : 'toPro'))
+const i18nKey = computed(() => upgradeCopyKey(target.value))
 
 const dismiss = () => {
   if (target.value) dismissed.value = [...dismissed.value, target.value]

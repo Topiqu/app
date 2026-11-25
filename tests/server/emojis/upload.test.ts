@@ -11,13 +11,14 @@ async function stubImports() {
   await stubNitroImports(import('../../../server/utils/emojiImage'), 'EMOJI_CONTENT_TYPE', 'prepareEmojiImage')
   await stubNitroImports(import('../../../server/utils/imageAnalysis'), 'analyzeImage')
   await stubNitroImports(import('../../../server/utils/storage'), 'deleteFromCdn', 'putToCdn')
+  await stubNitroImports(import('../../../server/utils/requirePaidPlan'), 'requirePaidPlan')
 }
 
 const { analyze, put, remove } = vi.hoisted(() => ({ analyze: vi.fn(), put: vi.fn(), remove: vi.fn() }))
 vi.mock('../../../server/utils/imageAnalysis', () => ({ analyzeImage: analyze }))
 vi.mock('../../../server/utils/storage', () => ({ putToCdn: put, deleteFromCdn: remove }))
 
-const setup = async (bytes: Uint8Array) => {
+const setup = async (bytes: Uint8Array, plan = 'STARTER') => {
   vi.resetModules()
   analyze.mockReset().mockResolvedValue({ tags: [], moderation: 'clear' })
   put.mockReset().mockResolvedValue('https://cdn.example.org/uploads/emoji-offline.webp')
@@ -26,6 +27,7 @@ const setup = async (bytes: Uint8Array) => {
   vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
   vi.stubGlobal('useServerI18n', async () => ({ translate: (key: string) => key }))
   vi.stubGlobal('requireTenantScope', async () => ({ user: { id: 'admin', role: 'admin', clientSiteId: 'tenant' } }))
+  vi.stubGlobal('prisma', { clientSite: { findUnique: async () => ({ plan }) } })
   vi.stubGlobal('readMultipartFormData', async () => [
     { name: 'shortcode', data: Buffer.from('happy') },
     { name: 'file', filename: 'happy.png', type: 'image/png', data: Buffer.from(bytes) },
@@ -50,6 +52,17 @@ describe('emoji upload validation', () => {
     await expect(run()).rejects.toMatchObject({ statusCode: 413 })
     expect(analyze).not.toHaveBeenCalled()
     expect(put).not.toHaveBeenCalled()
+  })
+
+  it('refuses the free plan before reading, moderating or storing anything', async () => {
+    const bytes = await sharp({ create: { width: 4, height: 4, channels: 3, background: 'blue' } })
+      .png()
+      .toBuffer()
+    const { run, create } = await setup(bytes, 'BASIC')
+    await expect(run()).rejects.toMatchObject({ statusCode: 403, message: 'emoji.planRequired' })
+    expect(analyze).not.toHaveBeenCalled()
+    expect(put).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('rejects spoofed image MIME before moderation', async () => {

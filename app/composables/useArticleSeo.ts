@@ -4,6 +4,8 @@ type SeoArticle = {
   title?: string | null
   excerpt?: string | null
   content?: string | null
+  /** The server's cut of the perex or body; readers are not sent the body itself. */
+  description?: string | null
   imageUrl?: string | null
   language?: string | null
   publishedAt?: string | Date | null
@@ -41,8 +43,9 @@ export function useArticleSeo(
   const external = computed(() => hasExternalContentHome(site.value))
 
   // Both go in as the body so the perex is also cut at a word and entity-decoded.
-  const description = computed(() =>
-    articleExcerpt(null, article.value?.excerpt?.trim() || article.value?.content, 160),
+  const description = computed(
+    () =>
+      article.value?.description ?? articleExcerpt(null, article.value?.excerpt?.trim() || article.value?.content, 160),
   )
 
   const authorName = computed(() => article.value?.user?.username || site.value?.name || '')

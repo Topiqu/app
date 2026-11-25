@@ -850,7 +850,7 @@
         "advanced": "Refine",
         "modulesCount": "no blocks | {count} block | {count} blocks",
         "upsell": {
-          "title": "AI generation is part of the PRO plan",
+          "title": "AI generation is part of paid plans",
           "description": "Turn a topic into an article with research, sources, images and fact-checking.",
           "cta": "View plans"
         },

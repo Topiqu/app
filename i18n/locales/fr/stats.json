@@ -78,7 +78,7 @@
     "topAuthor": { "title": "Auteur le plus actif" },
     "upgradePrompt": {
       "title": "Débloquez les statistiques Premium",
-      "description": "Découvrez les performances de votre blog grâce à des graphiques avancés, à l'analyse des partages, au taux d'engagement et aux tags populaires. Passez à PRO ou PREMIUM pour développer votre potentiel !",
+      "description": "Découvrez les performances de votre blog grâce à des graphiques avancés, à l'analyse des partages, au taux d'engagement et aux tags populaires. Passez à une offre payante pour développer votre potentiel !",
       "button": "Découvrir les offres"
     },
     "charts": {

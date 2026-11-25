@@ -334,7 +334,7 @@ const props = defineProps<{
   gtagId: string
   gamNetworkCode: string
   dirty: boolean
-  currentPlan: 'BASIC' | 'PRO' | 'PREMIUM' | 'CUSTOM'
+  currentPlan: 'BASIC' | 'STARTER' | 'PRO' | 'PREMIUM' | 'CUSTOM'
   linkedinMode?: 'HitL' | 'FullAuto'
   linkedinType?: 'pages' | 'personal'
 }>()
@@ -364,7 +364,7 @@ type CatalogCard =
   | { kind: 'api'; id: 'api'; title: string; description: string }
   | { kind: 'wordpress'; id: 'wordpress'; title: string; description: string }
 type PlanSection = {
-  id: 'pro'
+  id: 'starter' | 'pro'
   label: string
   title: string
   description: string
@@ -410,7 +410,10 @@ watch(
   },
 )
 const filterQuery = shallowRef('')
-const planFilter = shallowRef<'available' | 'all'>(props.currentPlan === 'BASIC' ? 'all' : 'available')
+const hasPlanAccess = (minimumPlan: PlanSection['id']) =>
+  props.currentPlan !== 'BASIC' && (minimumPlan === 'starter' || props.currentPlan !== 'STARTER')
+// A plan with a locked lane opens on the whole catalog, so what an upgrade adds stays in view.
+const planFilter = shallowRef<'available' | 'all'>(hasPlanAccess('pro') ? 'available' : 'all')
 const planFilterItems = computed(() => [
   {
     value: 'available',
@@ -419,19 +422,19 @@ const planFilterItems = computed(() => [
   { value: 'all', label: $t('common.integrationsCatalog.allPlans') },
 ])
 const currentPlanLabel = computed(() => {
+  if (props.currentPlan === 'STARTER') return 'Starter'
   if (props.currentPlan === 'PRO') return 'Pro'
   if (props.currentPlan === 'PREMIUM') return 'Premium'
   if (props.currentPlan === 'CUSTOM') return 'Custom'
   return 'Basic'
 })
-const hasPlanAccess = (minimumPlan: PlanSection['id']) => minimumPlan === 'pro' && props.currentPlan !== 'BASIC'
 
 const planSections = computed<PlanSection[]>(() => [
   {
-    id: 'pro',
-    label: 'Pro',
-    title: $t('common.integrationsCatalog.proTitle'),
-    description: $t('common.integrationsCatalog.proDescription'),
+    id: 'starter',
+    label: 'Starter',
+    title: $t('common.integrationsCatalog.starterTitle'),
+    description: $t('common.integrationsCatalog.starterDescription'),
     cards: [
       {
         kind: 'service',
@@ -459,14 +462,6 @@ const planSections = computed<PlanSection[]>(() => [
       },
       {
         kind: 'service',
-        id: 'shopify',
-        title: $t('common.shopify.title'),
-        logo: 'shopify',
-        status: null,
-        description: $t('common.shopify.description'),
-      },
-      {
-        kind: 'service',
         id: 'webhooks',
         title: $t('common.webhooks.title'),
         logo: 'webhook',
@@ -480,6 +475,20 @@ const planSections = computed<PlanSection[]>(() => [
         description: $t('common.integrationsCatalog.wordpressDescription'),
       },
       {
+        kind: 'api',
+        id: 'api',
+        title: $t('common.preferences.api.title'),
+        description: $t('common.preferences.api.description'),
+      },
+    ],
+  },
+  {
+    id: 'pro',
+    label: 'Pro',
+    title: $t('common.integrationsCatalog.proTitle'),
+    description: $t('common.integrationsCatalog.proDescription'),
+    cards: [
+      {
         kind: 'service',
         id: 'gsc',
         title: $t('common.searchConsole.title'),
@@ -488,10 +497,12 @@ const planSections = computed<PlanSection[]>(() => [
         description: $t('common.integrationsCatalog.gscDescription'),
       },
       {
-        kind: 'api',
-        id: 'api',
-        title: $t('common.preferences.api.title'),
-        description: $t('common.preferences.api.description'),
+        kind: 'service',
+        id: 'shopify',
+        title: $t('common.shopify.title'),
+        logo: 'shopify',
+        status: null,
+        description: $t('common.shopify.description'),
       },
     ],
   },

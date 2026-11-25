@@ -8,9 +8,11 @@ export default defineEventHandler(async (event) => {
 
   const article = await prisma.article.findUnique({
     where: { id: articleId },
-    select: { clientSiteId: true },
+    select: { clientSiteId: true, clientSite: { select: { plan: true } } },
   })
   if (!article) throw createError({ statusCode: 404, message: t('common.errors.articleNotFound')! })
+  // Emoji uploaded before a downgrade stay stored but are no longer offered.
+  if (!isPaidPlan(article.clientSite.plan)) return []
 
   return await db.emoji.findMany({
     where: { clientSiteId: article.clientSiteId },

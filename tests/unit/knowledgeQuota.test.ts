@@ -6,9 +6,13 @@ describe('knowledge quotas and freshness', () => {
   it('gives BASIC and unknown plans no knowledge and scales with paid plans', () => {
     expect(knowledgeQuota('BASIC').maxSources).toBe(0)
     expect(knowledgeQuota(undefined).maxSources).toBe(0)
+    expect(knowledgeQuota('STARTER').maxSources).toBeGreaterThan(0)
+    expect(knowledgeQuota('STARTER').maxSources).toBeLessThan(knowledgeQuota('PRO').maxSources)
     expect(knowledgeQuota('PRO').maxSources).toBeLessThan(knowledgeQuota('PREMIUM').maxSources)
     expect(knowledgeQuota('PREMIUM').maxCharacters).toBeLessThan(knowledgeQuota('CUSTOM').maxCharacters)
     expect(knowledgeQuota('BASIC').maxProducts).toBe(0)
+    // Product feeds start at PRO.
+    expect(knowledgeQuota('STARTER').maxProducts).toBe(0)
     expect(knowledgeQuota('PRO').maxProducts).toBeLessThan(knowledgeQuota('PREMIUM').maxProducts)
     expect(knowledgeQuota('PREMIUM').maxProducts).toBeLessThan(knowledgeQuota('CUSTOM').maxProducts)
   })

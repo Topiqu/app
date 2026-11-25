@@ -18,14 +18,24 @@
       "loading": "Otevírám platbu…",
       "error": "Platbu se nepodařilo otevřít. Zkuste to prosím znovu.",
       "repeatInbox": "Zkušební verze je jedna na e-mailovou schránku a tato ji už využila. Blog proto začíná na tarifu Free – AI články odemknete tarifem níže.",
+      "toStarter": {
+        "title": "Začněte publikovat s plánem STARTER",
+        "description": "AI články na vlastní doméně, s plánovaným publikováním a SEO.",
+        "features": [
+          "15 kreditů na články měsíčně; nevyčerpané se převádějí (až 30)",
+          "AI generování a plánované publikování",
+          "Vlastní doména a SEO optimalizace",
+          "Další články kdykoli dokoupíte v balíčcích"
+        ]
+      },
       "toPro": {
         "title": "Posuňte svůj blog s plánem PRO",
-        "description": "AI generování, plánované publikování, pokročilé SEO a vlastní doména.",
+        "description": "Vše ze STARTER plus Search Console, překlady a produktový feed.",
         "features": [
           "50 kreditů na články měsíčně; nevyčerpané se převádějí (až 100)",
-          "Pokročilá SEO optimalizace a Search Console",
-          "Import existujících článků",
-          "Vlastní doména"
+          "Search Console a návrhy na aktualizaci článků",
+          "Překlady do 2 jazyků v ceně",
+          "Produktový feed, zpětné odkazy a Shopify"
         ]
       },
       "toPremium": {
@@ -35,7 +45,7 @@
           "100 kreditů na články měsíčně; nevyčerpané se převádějí (až 200)",
           "AI Sentiment & automatické obrázky",
           "Prioritní indexace a zdrojování",
-          "Vlastní emoji & branding",
+          "Překlady do 5 jazyků v ceně",
           "Prioritní podpora 24/7",
           "SEO autopilot a AI viditelnost"
         ]
