@@ -198,12 +198,22 @@ const { data: auth } = useAuth()
 const localePath = useLocalePath()
 const { locale } = useI18n()
 const toast = useToast()
+// Signing out keeps the last key: a key for nobody would refetch the list without a session, a 401 on the way out.
+const listKey = shallowRef(`notifications:${auth.value?.user?.id ?? 'guest'}`)
+watch(
+  () => auth.value?.user?.id,
+  (id) => {
+    if (id) listKey.value = `notifications:${id}`
+    else clearNuxtData(listKey.value)
+  },
+  { flush: 'sync' },
+)
 const {
   data: fetchedData,
   error,
   refresh,
 } = await useFetch<FetchResponse>(url, {
-  key: computed(() => `notifications:${auth.value?.user?.id ?? 'guest'}`),
+  key: listKey,
   immediate: !!auth.value?.user,
 })
 
