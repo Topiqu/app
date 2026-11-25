@@ -488,6 +488,7 @@
         }
       },
       "toolbar": {
+        "textStyle": "Styl textu: {style}",
         "more": "Další možnosti",
         "fontFamily": "Písmo",
         "fontDefault": "Výchozí",

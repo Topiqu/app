@@ -493,6 +493,7 @@
         }
       },
       "toolbar": {
+        "textStyle": "Text style: {style}",
         "more": "More options",
         "fontFamily": "Font family",
         "fontDefault": "Default",

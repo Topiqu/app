@@ -488,6 +488,7 @@
         }
       },
       "toolbar": {
+        "textStyle": "Style de texte : {style}",
         "more": "Autres options",
         "fontFamily": "Famille de polices",
         "fontDefault": "Par défaut",
