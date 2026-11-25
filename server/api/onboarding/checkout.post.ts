@@ -16,7 +16,7 @@ const schema = z.object({
   email: z.email(),
   password: z.string().min(8).max(124),
   verifiedToken: z.string().min(1),
-  selectedPlan: z.enum(['PRO', 'PREMIUM', 'CUSTOM']).nullable().optional(),
+  selectedPlan: z.enum(['STARTER', 'PRO', 'PREMIUM', 'CUSTOM']).nullable().optional(),
   billingInterval: z.enum(['month', 'year']).default('month'),
   // Not `website`: that name is the landing's bot honeypot.
   websiteUrl: z.string().trim().max(2048).optional(),

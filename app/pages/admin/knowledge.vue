@@ -19,7 +19,8 @@
 
     <dl
       v-if="limits"
-      class="grid grid-cols-3 divide-x divide-default rounded-lg border border-default bg-default"
+      class="grid divide-x divide-default rounded-lg border border-default bg-default"
+      :class="meters.length === 2 ? 'grid-cols-2' : 'grid-cols-3'"
       :aria-label="$t('knowledge.usageTitle')"
     >
       <div v-for="meter in meters" :key="meter.key" class="flex flex-col gap-2 px-3 py-3 sm:px-4">
@@ -129,7 +130,12 @@
       </li>
     </ul>
 
-    <KnowledgeAddSource v-model:open="addOpen" :initialUrl="addWebsiteUrl" @created="refresh" />
+    <KnowledgeAddSource
+      v-model:open="addOpen"
+      :initialUrl="addWebsiteUrl"
+      :feeds="!!limits?.maxProducts"
+      @created="refresh"
+    />
     <KnowledgeEditSource :id="editId" v-model:open="editOpen" @saved="refresh" />
   </div>
 </template>
@@ -177,7 +183,8 @@ const meters = computed(() => {
   return [
     { key: 'sources', used: usage.sources, max: maxSources },
     { key: 'characters', used: usage.characters, max: maxCharacters },
-    { key: 'products', used: usage.products, max: maxProducts },
+    // A plan without product feeds has nothing to meter, unless products outlived a downgrade.
+    ...(maxProducts || usage.products ? [{ key: 'products', used: usage.products, max: maxProducts }] : []),
   ]
 })
 const indexedCount = computed(() => sources.value.filter((source) => source.status === 'INDEXED').length)

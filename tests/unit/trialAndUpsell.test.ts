@@ -106,11 +106,11 @@ describe('upgrade banner', () => {
     const wrapper = await mountSuspended(UpgradeBanner, { global: { mocks: { $t: (key: string) => key } } })
     mounted.push(wrapper)
 
-    expect(wrapper.text()).toContain('admin.upgrade.toPro.description')
+    expect(wrapper.text()).toContain('admin.upgrade.toStarter.description')
     await wrapper.find('[data-slot="close"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).not.toContain('admin.upgrade.toPro.description')
-    expect(decodeURIComponent(document.cookie)).toContain('upsell-dismissed=["PRO"]')
+    expect(wrapper.text()).not.toContain('admin.upgrade.toStarter.description')
+    expect(decodeURIComponent(document.cookie)).toContain('upsell-dismissed=["STARTER"]')
   })
 })

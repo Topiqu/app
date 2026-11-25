@@ -27,9 +27,9 @@ export const FEATURE_DEPENDENCIES: Record<FeatureCode, FeatureCode[]> = {
 }
 
 export const getAllowedFeatures = (plan: ClientPlan): Record<FeatureCode, boolean> => ({
-  AI: ['PRO', 'PREMIUM', 'CUSTOM'].includes(plan),
+  AI: ['STARTER', 'PRO', 'PREMIUM', 'CUSTOM'].includes(plan),
   SENTIMENT: ['PREMIUM', 'CUSTOM'].includes(plan),
-  ARTICLE_CRONS: ['PRO', 'PREMIUM', 'CUSTOM'].includes(plan),
+  ARTICLE_CRONS: ['STARTER', 'PRO', 'PREMIUM', 'CUSTOM'].includes(plan),
   SEARCH_CONSOLE: ['PRO', 'PREMIUM', 'CUSTOM'].includes(plan),
 })
 

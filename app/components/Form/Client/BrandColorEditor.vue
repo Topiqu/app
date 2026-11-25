@@ -116,10 +116,10 @@
           size="xs"
           icon="mdi:lock-outline"
           class="shrink-0"
-          :label="$t('common.preferences.branding.unlockPro')"
+          :label="$t('common.preferences.branding.unlockPaid')"
         />
         <UBadge v-else-if="!advanced" color="neutral" variant="soft" icon="mdi:lock-outline">
-          {{ $t('common.preferences.branding.unlockPro') }}
+          {{ $t('common.preferences.branding.unlockPaid') }}
         </UBadge>
       </div>
       <URadioGroup

@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   if (writes) {
     const site = await prisma.clientSite.findUnique({ where: { id: clientSiteId }, select: { plan: true } })
     if (!site || site.plan === 'BASIC')
-      throw createError({ statusCode: 403, message: 'Writing through the API requires the Pro plan' })
+      throw createError({ statusCode: 403, message: 'Writing through the API requires a paid plan' })
   }
   // A key acts for its creator, so nobody can mint one that does more than they may.
   const missing = requiredTenantScopes(scopes).filter((scope) => !hasTenantScope(membership, scope))

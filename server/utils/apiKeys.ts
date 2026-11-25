@@ -113,7 +113,7 @@ export const requireApiKey = async (event: H3Event, scope: ApiKeyScope) => {
 /** Revalidate creator access for requests and queued work without widening the key's scopes. */
 export const apiKeyCreatorAccess = async (key: AuthenticatedApiKey) => {
   if (key.plan === 'BASIC')
-    throw createError({ statusCode: 403, message: 'Writing through the API requires the Pro plan' })
+    throw createError({ statusCode: 403, message: 'Writing through the API requires a paid plan' })
   if (!key.createdById)
     throw createError({ statusCode: 403, message: 'This key is read-only. Create a new key to write through the API.' })
 

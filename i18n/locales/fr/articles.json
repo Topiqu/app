@@ -845,7 +845,7 @@
         "advanced": "Affiner",
         "modulesCount": "aucun bloc | {count} bloc | {count} blocs",
         "upsell": {
-          "title": "La génération IA fait partie du forfait PRO",
+          "title": "La génération IA fait partie des offres payantes",
           "description": "Transformez un sujet en article avec recherche, sources, images et vérification des faits.",
           "cta": "Voir les forfaits"
         },

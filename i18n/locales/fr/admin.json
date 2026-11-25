@@ -18,14 +18,24 @@
       "loading": "Ouverture du paiement…",
       "error": "Impossible d’ouvrir le paiement. Veuillez réessayer.",
       "repeatInbox": "L'essai gratuit est limité à une boîte e-mail, et celle-ci l'a déjà utilisé. Le blog démarre donc avec l'offre Free – débloquez les articles IA avec l'offre ci-dessous.",
+      "toStarter": {
+        "title": "Lancez-vous avec l’offre STARTER",
+        "description": "Des articles IA sur votre propre domaine, avec publication planifiée et SEO.",
+        "features": [
+          "15 crédits pour articles par mois ; ceux non utilisés sont reportés (jusqu’à 30)",
+          "Génération par IA et publication planifiée",
+          "Domaine personnalisé et optimisation SEO",
+          "Des articles supplémentaires à tout moment grâce aux packs"
+        ]
+      },
       "toPro": {
         "title": "Développez votre blog avec l’offre PRO",
-        "description": "Génération par IA, publication planifiée, SEO avancé et domaine personnalisé.",
+        "description": "Tout ce qui est inclus dans STARTER, plus Search Console, les traductions et un flux de produits.",
         "features": [
           "50 crédits pour articles par mois ; ceux non utilisés sont reportés (jusqu’à 100)",
-          "Optimisation SEO avancée et Search Console",
-          "Importation d’articles existants",
-          "Domaine personnalisé"
+          "Search Console et suggestions de mise à jour des articles",
+          "Traductions en 2 langues incluses",
+          "Flux de produits, backlinks et Shopify"
         ]
       },
       "toPremium": {
@@ -35,7 +45,7 @@
           "100 crédits pour articles par mois ; ceux non utilisés sont reportés (jusqu’à 200)",
           "Analyse des sentiments et images automatiques par IA",
           "Indexation prioritaire et recherche de sources",
-          "Émojis et identité visuelle personnalisés",
+          "Traductions en 5 langues incluses",
           "Assistance prioritaire 24 h/24, 7 j/7",
           "Pilote automatique SEO et visibilité IA"
         ]

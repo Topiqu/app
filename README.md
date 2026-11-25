@@ -27,7 +27,7 @@
 - 🔎 **SEO & AI visibility** — search insights, citation monitoring and content opportunities.
 - 💬 **Community** — comments, follows and reader notifications.
 - 💳 **Billing** — Stripe subscriptions and article packs.
-- 👥 **Teams** — unlimited blogs with separate subscriptions; BASIC, PRO and PREMIUM include 1, 2 and 3 team seats per blog, counting the owner. Managed CUSTOM starts at three purchased seats; existing individual contracts retain their terms. Additional blogs are BASIC without another trial.
+- 👥 **Teams** — unlimited blogs with separate subscriptions; BASIC and STARTER include 1 team seat per blog, PRO 2 and PREMIUM 3, counting the owner. Managed CUSTOM starts at three purchased seats; existing individual contracts retain their terms. Additional blogs are BASIC without another trial.
 - 🔐 **Access & localization** — tenant access policies, OTP / 2FA and English, Czech, German and French.
 
 ## Quick start

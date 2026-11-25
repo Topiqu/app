@@ -5,18 +5,9 @@ import type { BillingInterval, SubscribablePlan } from '../../shared/types/planP
 import { AGENCY_BLOCK_CENTS, AGENCY_BLOG_CENTS, AGENCY_PREMIUM_CENTS } from '../../shared/utils/agencyPlan'
 import { PLAN_PRICE_CENTS, CUSTOM_BASE_CENTS, CUSTOM_MEMBER_CENTS } from '../../shared/utils/billingCatalog'
 
+// STRIPE_PRICE_<PLAN>[_ANNUAL]; `planFromPriceId` is the reverse lookup.
 export const configuredPlanPriceId = (plan: SubscribablePlan, interval: BillingInterval): string | undefined =>
-  plan === 'CUSTOM'
-    ? interval === 'year'
-      ? process.env.STRIPE_PRICE_CUSTOM_ANNUAL
-      : process.env.STRIPE_PRICE_CUSTOM
-    : plan === 'PRO'
-      ? interval === 'year'
-        ? process.env.STRIPE_PRICE_PRO_ANNUAL
-        : process.env.STRIPE_PRICE_PRO
-      : interval === 'year'
-        ? process.env.STRIPE_PRICE_PREMIUM_ANNUAL
-        : process.env.STRIPE_PRICE_PREMIUM
+  process.env[`STRIPE_PRICE_${plan}${interval === 'year' ? '_ANNUAL' : ''}`]
 
 export const isExpectedPlanPrice = (
   price: Stripe.Price,
@@ -36,12 +27,7 @@ export const isExpectedPlanPrice = (
   typeof price.product !== 'string' &&
   !price.product.deleted &&
   price.product.active &&
-  price.product.id ===
-    (plan === 'CUSTOM'
-      ? process.env.STRIPE_PRODUCT_CUSTOM
-      : plan === 'PRO'
-        ? process.env.STRIPE_PRODUCT_PRO
-        : process.env.STRIPE_PRODUCT_PREMIUM)
+  price.product.id === process.env[`STRIPE_PRODUCT_${plan}`]
 
 export const getConfiguredMemberPrice = async (interval: BillingInterval) => {
   const id =

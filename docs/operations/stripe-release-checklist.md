@@ -36,11 +36,13 @@ environment, not chat or committed files:
 - `STRIPE_SK`: preferably a restricted key permitting only the read operations
   needed for this inspection. A live key is not a sandbox key.
 - `STRIPE_PK`: the corresponding publishable key from the same Stripe mode.
-- `STRIPE_PRICE_PRO`, `STRIPE_PRICE_PRO_ANNUAL`, `STRIPE_PRICE_PREMIUM`,
+- `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_STARTER_ANNUAL`, `STRIPE_PRICE_PRO`,
+  `STRIPE_PRICE_PRO_ANNUAL`, `STRIPE_PRICE_PREMIUM`,
   `STRIPE_PRICE_PREMIUM_ANNUAL` and `STRIPE_PRICE_TRANSLATION_LANGUAGE`: matching
   catalog Prices for that mode. Placeholder/example IDs are not evidence that the
   deployed IDs are correct.
-- `STRIPE_PRODUCT_PRO` and `STRIPE_PRODUCT_PREMIUM`: the expected plan Products;
+- `STRIPE_PRODUCT_STARTER`, `STRIPE_PRODUCT_PRO` and `STRIPE_PRODUCT_PREMIUM`: the
+  expected plan Products;
   the app rejects a matching amount attached to an unrelated Product.
 - Managed CUSTOM also requires `STRIPE_PRICE_CUSTOM`, `STRIPE_PRICE_CUSTOM_ANNUAL`,
   `STRIPE_PRICE_CUSTOM_MEMBER`, `STRIPE_PRICE_CUSTOM_MEMBER_ANNUAL`,
@@ -67,8 +69,8 @@ test environment. Do not compensate by exercising real customers or charges.
 
 1. Confirm test-mode `STRIPE_PK`, `STRIPE_SK` and `STRIPE_WEBHOOK_SECRET` belong to
    the same sandbox and endpoint. Keep live-mode credentials in production only.
-2. Verify PRO/PREMIUM monthly and annual Price IDs, currencies and recurring periods,
-   plus the translation-language add-on Price. The repository expects USD 49 / 99
+2. Verify STARTER/PRO/PREMIUM monthly and annual Price IDs, currencies and recurring periods,
+   plus the translation-language add-on Price. The repository expects USD 19 / 49 / 99
    monthly and a 20% annual discount; the actual Stripe configuration must match.
 3. Confirm the webhook destination is the intended deployment's `/api/stripe/webhook`
    and the configured API contract remains `2025-08-27.basil`. Do not upgrade the
@@ -85,7 +87,7 @@ test environment. Do not compensate by exercising real customers or charges.
 
 | Scenario                          | Expected Topiqu result                                                                              |
 | --------------------------------- | --------------------------------------------------------------------------------------------------- |
-| PRO/PREMIUM checkout              | Correct tenant, plan, price, interval and first-payment state; allowance granted once               |
+| STARTER/PRO/PREMIUM checkout      | Correct tenant, plan, price, interval and first-payment state; allowance granted once               |
 | Renewal                           | One new monthly allowance; repeated invoice delivery never duplicates it                            |
 | Annual subscription               | Annual billing and monthly article grants follow the established policy                             |
 | Trial without a card              | Trial status is visible; new custom-domain connection is rejected                                   |

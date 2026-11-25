@@ -3,7 +3,8 @@ export type BrandGradient = { colors: string[]; angle: number }
 export const normalizeAccentColor = (value: unknown) =>
   typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toUpperCase() : null
 
-export const hasAdvancedBranding = (plan: unknown) => plan === 'PRO' || plan === 'PREMIUM' || plan === 'CUSTOM'
+export const hasAdvancedBranding = (plan: unknown) =>
+  plan === 'STARTER' || plan === 'PRO' || plan === 'PREMIUM' || plan === 'CUSTOM'
 
 export const parseBrandGradient = (value: unknown): BrandGradient | null => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null

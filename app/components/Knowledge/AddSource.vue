@@ -186,7 +186,7 @@ import type { InternalApi } from 'nitropack'
 import AddSourceConsent from './AddSourceConsent.vue'
 import AddSourceSettings from './AddSourceSettings.vue'
 
-const props = defineProps<{ initialUrl?: string | null }>()
+const props = defineProps<{ initialUrl?: string | null; feeds?: boolean }>()
 const emit = defineEmits<{ created: [] }>()
 const open = defineModel<boolean>('open', { default: false })
 const { t } = useI18n()
@@ -197,7 +197,9 @@ type Kind = 'NOTE' | 'FILE' | 'URL' | 'FEED'
 const kind = shallowRef<Kind>('NOTE')
 const webScope = shallowRef<'PAGE' | 'SITE' | 'LIST'>('PAGE')
 const kindTabs = computed(() =>
-  (['NOTE', 'FILE', 'URL', 'FEED'] as const).map((value) => ({ value, label: t(`knowledge.addKinds.${value}`) })),
+  (['NOTE', 'FILE', 'URL', 'FEED'] as const)
+    .filter((value) => value !== 'FEED' || props.feeds)
+    .map((value) => ({ value, label: t(`knowledge.addKinds.${value}`) })),
 )
 // Only a starting point: Heureka feeds state no currency, so the author confirms it.
 const DEFAULT_CURRENCIES: Record<Language, string> = {

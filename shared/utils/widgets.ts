@@ -30,11 +30,11 @@ const RETIRED_SLOTS: Record<string, WidgetSlot> = {}
 export const resolveWidgetSlot = (slot: string): WidgetSlot | null =>
   slot in WIDGET_SLOTS ? (slot as WidgetSlot) : (RETIRED_SLOTS[slot] ?? null)
 
-const PAID_PLANS = ['PRO', 'PREMIUM', 'CUSTOM']
+const PAID_PLANS = ['STARTER', 'PRO', 'PREMIUM', 'CUSTOM']
 
 export type WidgetSite = { plan?: string | null; domain?: string | null; domainVerified?: boolean | null }
 
-/** Announcements are on every plan; the rest needs Pro, and HTML a verified own domain as well. */
+/** Announcements are on every plan; the rest needs a paid one, and HTML a verified own domain as well. */
 export const widgetAllowed = (kind: WidgetKind, site: WidgetSite) => {
   if (kind === 'ANNOUNCEMENT') return true
   if (!PAID_PLANS.includes(site.plan ?? '')) return false

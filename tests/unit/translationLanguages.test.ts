@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   activeTranslationLanguages,
+  canBuyTranslationLanguages,
   extraLanguagesNeeded,
   MAX_TRANSLATION_LANGUAGES,
   translationLanguageLimit,
@@ -26,6 +27,21 @@ describe('translation language allowance', () => {
     expect(extraLanguagesNeeded('PRO', 1)).toBe(0)
     expect(extraLanguagesNeeded('PRO', 4)).toBe(2)
     expect(extraLanguagesNeeded('BASIC', 4)).toBe(0)
+  })
+
+  it('includes no language on STARTER, which translates only into bought ones', () => {
+    expect(translationLanguageLimit({ plan: 'STARTER', extraTranslationLanguages: 0 })).toBe(0)
+    expect(translationLanguageLimit({ plan: 'STARTER', extraTranslationLanguages: 2 })).toBe(2)
+    expect(extraLanguagesNeeded('STARTER', 2)).toBe(2)
+  })
+
+  it('sells add-on languages to paid self-serve plans only', () => {
+    expect(canBuyTranslationLanguages({ plan: 'BASIC', paidTeamSeats: null })).toBe(false)
+    expect(canBuyTranslationLanguages({ plan: 'STARTER', paidTeamSeats: null })).toBe(true)
+    expect(canBuyTranslationLanguages({ plan: 'PREMIUM', paidTeamSeats: null })).toBe(true)
+    // An operator-contracted CUSTOM is invoiced by hand; only the managed one buys through Stripe.
+    expect(canBuyTranslationLanguages({ plan: 'CUSTOM', paidTeamSeats: null })).toBe(false)
+    expect(canBuyTranslationLanguages({ plan: 'CUSTOM', paidTeamSeats: 3 })).toBe(true)
   })
 })
 

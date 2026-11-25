@@ -145,6 +145,7 @@
                 :searchInput="false"
                 :items="[
                   { label: 'Basic', value: 'BASIC' },
+                  { label: 'Starter', value: 'STARTER' },
                   { label: 'Pro', value: 'PRO' },
                   { label: 'Premium', value: 'PREMIUM' },
                   { label: 'Custom', value: 'CUSTOM' },
@@ -271,7 +272,7 @@ const initClient = () => ({
   domain: '',
   customDomain: '',
   domainType: 'SUBDOMAIN' as 'SUBDOMAIN' | 'CUSTOM',
-  plan: 'BASIC' as 'BASIC' | 'PRO' | 'PREMIUM' | 'CUSTOM',
+  plan: 'BASIC' as 'BASIC' | 'STARTER' | 'PRO' | 'PREMIUM' | 'CUSTOM',
   generationFrequency: 'NONE' as 'NONE' | 'DAILY' | 'WEEKLY' | 'INTERVAL',
   optimizedUrl: '',
   initialArticles: 0,

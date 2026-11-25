@@ -27,7 +27,7 @@ const clientListQuerySchema = z
     query: z.string().trim().max(200).optional(),
     name: z.string().trim().max(200).optional(),
     domain: z.string().trim().max(253).optional(),
-    plan: z.enum(['BASIC', 'PRO', 'PREMIUM', 'CUSTOM']).optional(),
+    plan: z.enum(['BASIC', 'STARTER', 'PRO', 'PREMIUM', 'CUSTOM']).optional(),
     status: z.enum(['active', 'deactivated']).optional(),
     dateFrom: dateValue,
     dateTo: dateValue,

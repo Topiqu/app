@@ -51,6 +51,7 @@ describe('custom publication colors', () => {
       bodyFontUrl: 'https://cdn.example.com/fonts/tenant-1/12345678-1234-1234-1234-123456789abd.woff2',
     }
     expect(hasAdvancedBranding('BASIC')).toBe(false)
+    expect(hasAdvancedBranding('STARTER')).toBe(true)
     expect(hasAdvancedBranding('PRO')).toBe(true)
     expect(hasAdvancedBranding('PREMIUM')).toBe(true)
     expect(hasAdvancedBranding('CUSTOM')).toBe(true)

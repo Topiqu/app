@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   const managed = isManagedDomain(pending)
   // Plan or ownership may have changed since the request.
   if (domainError(pending, { allowCustom: site.plan !== 'BASIC' }))
-    throw createError({ statusCode: 403, message: 'Custom domains require the Pro plan', data: { code: 'plan' } })
+    throw createError({ statusCode: 403, message: 'Custom domains require a paid plan', data: { code: 'plan' } })
   if (!managed) await requireCustomDomainBilling(site)
   if (await isDomainTaken(pending, clientSiteId))
     throw createError({ statusCode: 409, message: 'Domain already taken', data: { code: 'taken' } })

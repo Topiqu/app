@@ -8,7 +8,7 @@ export default defineMonitoredTask({
     const sites = await prisma.clientSite.findMany({
       where: {
         billingPlan: 'ANNUAL',
-        plan: { in: ['PRO', 'PREMIUM', 'CUSTOM'] },
+        plan: { not: 'BASIC' },
         billingAccountId: null,
         OR: [{ stripeSubscriptionId: { not: null } }, { billingProvider: 'SHOPIFY' }],
       },

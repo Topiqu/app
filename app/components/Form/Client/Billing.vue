@@ -468,12 +468,13 @@ const upgradeTarget = computed(() =>
 const { data: planPricing } = await useLazyFetch<PlanPricing>('/api/stripe/plans', {
   immediate: Boolean(upgradeTarget.value),
   default: createAsyncDataDefault({
+    STARTER: { month: null, year: null },
     PRO: { month: null, year: null },
     PREMIUM: { month: null, year: null },
     CUSTOM: { month: null, year: null },
   }),
 })
-const upsellKey = computed(() => (upgradeTarget.value === 'PREMIUM' ? 'toPremium' : 'toPro'))
+const upsellKey = computed(() => upgradeCopyKey(upgradeTarget.value))
 const upsellFeatures = computed<string[]>(() => {
   const messages = tm(`admin.upgrade.${upsellKey.value}.features`) as unknown[]
   return Array.isArray(messages) ? messages.map((message) => rt(message as string)) : []

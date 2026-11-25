@@ -9,9 +9,10 @@ export const KNOWLEDGE_LIMITS = {
 
 type KnowledgeQuota = { maxSources: number; maxCharacters: number; maxProducts: number }
 
-/** BASIC has no AI, so no knowledge to feed it. Plan names are the `ClientPlan` enum. */
+/** BASIC has no AI, so no knowledge to feed it; product feeds start at PRO. Plan names are the `ClientPlan` enum. */
 export const KNOWLEDGE_PLAN_QUOTAS: Record<string, KnowledgeQuota> = {
   BASIC: { maxSources: 0, maxCharacters: 0, maxProducts: 0 },
+  STARTER: { maxSources: 10, maxCharacters: 250_000, maxProducts: 0 },
   PRO: { maxSources: 50, maxCharacters: 1_000_000, maxProducts: 500 },
   PREMIUM: { maxSources: 200, maxCharacters: 5_000_000, maxProducts: 3_000 },
   // Exact per-tenant vector scans stay cheap to ~50k chunks (MAP.md → Knowledge).

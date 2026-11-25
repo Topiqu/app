@@ -845,7 +845,7 @@
         "advanced": "Upřesnit",
         "modulesCount": "bez součástí | {count} součást | {count} součásti | {count} součástí",
         "upsell": {
-          "title": "AI generování je součástí plánu PRO",
+          "title": "AI generování je součástí placených plánů",
           "description": "Vytvořte článek z tématu včetně rešerše, zdrojů, obrázků a kontroly faktů.",
           "cta": "Zobrazit plány"
         },

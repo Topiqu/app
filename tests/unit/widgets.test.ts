@@ -169,6 +169,7 @@ describe('widgetAllowed', () => {
   it('gives announcements to every plan and the rest to paid plans', () => {
     expect(widgetAllowed('ANNOUNCEMENT', { plan: 'BASIC' })).toBe(true)
     expect(widgetAllowed('CTA', { plan: 'BASIC' })).toBe(false)
+    expect(widgetAllowed('CTA', { plan: 'STARTER' })).toBe(true)
     expect(widgetAllowed('CTA', { plan: 'PRO' })).toBe(true)
   })
 

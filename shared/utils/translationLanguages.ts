@@ -5,6 +5,7 @@ import { LANGUAGE_OPTIONS } from '../siteSchemas'
 /** Translation languages a plan includes; more are bought one by one. FREE has no AI, so none. */
 export const INCLUDED_TRANSLATION_LANGUAGES: Record<ClientPlan, number> = {
   BASIC: 0,
+  STARTER: 0,
   PRO: 2,
   PREMIUM: 5,
   CUSTOM: 5,
@@ -13,6 +14,10 @@ export const INCLUDED_TRANSLATION_LANGUAGES: Record<ClientPlan, number> = {
 export const EXTRA_TRANSLATION_LANGUAGE_PRICE_USD = 9
 /** Every content language except the site's own. */
 export const MAX_TRANSLATION_LANGUAGES = LANGUAGE_OPTIONS.length - 1
+
+/** An operator-contracted CUSTOM (no managed seats) is invoiced à la carte; FREE has no AI to translate with. */
+export const canBuyTranslationLanguages = (site: { plan: ClientPlan; paidTeamSeats: number | null }): boolean =>
+  site.plan === 'CUSTOM' ? site.paidTeamSeats != null : site.plan !== 'BASIC'
 
 export type TranslationAllowanceSite = {
   plan: ClientPlan

@@ -55,6 +55,7 @@
               :searchInput="false"
               :items="[
                 { label: 'Basic', value: 'BASIC' },
+                { label: 'Starter', value: 'STARTER' },
                 { label: 'Pro', value: 'PRO' },
                 { label: 'Premium', value: 'PREMIUM' },
                 { label: 'Custom', value: 'CUSTOM' },

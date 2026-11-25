@@ -110,7 +110,7 @@ export default defineEventHandler(async (event) => {
       !hasAdvancedBranding(data.plan ?? clientSite.plan) &&
       !equal(nextGradient, parseBrandGradient(clientSite.brandGradient))
     )
-      throw createError({ statusCode: 403, statusMessage: 'Brand gradients require Pro or higher' })
+      throw createError({ statusCode: 403, statusMessage: 'Brand gradients require a paid plan' })
     // A bare null is rejected for a nullable Json column; ZenStack needs the DbNull sentinel.
     data.brandGradient = nextGradient ?? DbNull
   }
@@ -119,7 +119,7 @@ export default defineEventHandler(async (event) => {
     !hasAdvancedBranding(data.plan ?? clientSite.plan) &&
     clientSite.typographyPreset !== 'CUSTOM'
   )
-    throw createError({ statusCode: 403, statusMessage: 'Custom fonts require Pro or higher' })
+    throw createError({ statusCode: 403, statusMessage: 'Custom fonts require a paid plan' })
   if (RELEASE_SCHEDULE_FIELDS.some((field) => field in data)) {
     // Validated as a whole: a window or interval is only wrong relative to its other end.
     const schedule = releaseScheduleOf({ ...clientSite, ...data })

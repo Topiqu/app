@@ -21,18 +21,26 @@ describe('getArticlePack', () => {
 
 describe('planFromPriceId', () => {
   beforeEach(() => {
+    process.env.STRIPE_PRICE_STARTER = 'price_starter_789'
     process.env.STRIPE_PRICE_PRO = 'price_pro_123'
     process.env.STRIPE_PRICE_PREMIUM = 'price_premium_456'
   })
   afterEach(() => {
+    delete process.env.STRIPE_PRICE_STARTER
     delete process.env.STRIPE_PRICE_PRO
     delete process.env.STRIPE_PRICE_PREMIUM
     vi.unstubAllEnvs()
   })
 
   it('reverse-maps configured price IDs to plans', () => {
+    expect(planFromPriceId('price_starter_789')).toBe('STARTER')
     expect(planFromPriceId('price_pro_123')).toBe('PRO')
     expect(planFromPriceId('price_premium_456')).toBe('PREMIUM')
+  })
+
+  it('maps the annual STARTER price as well', () => {
+    vi.stubEnv('STRIPE_PRICE_STARTER_ANNUAL', 'price_starter_year')
+    expect(planFromPriceId('price_starter_year')).toBe('STARTER')
   })
 
   it('returns null for unknown / empty price IDs', () => {

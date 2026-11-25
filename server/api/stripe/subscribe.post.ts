@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   } = await readValidatedBody(
     event,
     z.object({
-      plan: z.enum(['PRO', 'PREMIUM', 'CUSTOM']),
+      plan: z.enum(['STARTER', 'PRO', 'PREMIUM', 'CUSTOM']),
       interval: z.enum(['month', 'year']).optional(),
       clientSiteId: z.uuid().optional(),
       origin: z.string(),
