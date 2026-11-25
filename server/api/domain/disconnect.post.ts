@@ -11,7 +11,12 @@ export default defineEventHandler(async (event) => {
     where: { id: clientSiteId },
     select: { domain: true, pendingDomain: true },
   })
-  if (site.pendingDomain) throw createError({ statusCode: 409, message: 'Cancel pending domain setup first' })
+  if (site.pendingDomain)
+    throw createError({
+      statusCode: 409,
+      message: 'Cancel pending domain setup first',
+      data: { code: 'DOMAIN_PENDING_FIRST' },
+    })
   if (isManagedDomain(site.domain) || (await isDomainTaken(fallback, clientSiteId)))
     throw createError({ statusCode: 409 })
   const connection = await db.domainConnection.findUnique({ where: { host: site.domain }, select: { id: true } })

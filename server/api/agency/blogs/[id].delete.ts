@@ -2,13 +2,14 @@
 export default defineEventHandler(async (event) => {
   const { user, member, db } = await requireAgencyMember(event, { owner: true })
   const clientSiteId = getRouterParam(event, 'id')
-  if (!clientSiteId) throw createError({ statusCode: 400, message: 'Missing blog' })
+  if (!clientSiteId) throw createError({ statusCode: 400, message: 'Missing blog', data: { code: 'INVALID_REQUEST' } })
   await requireAgencyBlog(db, member.accountId, clientSiteId)
   const accountId = member.accountId
 
   await serializableTransaction(async (tx) => {
     const site = await lockBlog(tx, clientSiteId)
-    if (site.billingAccountId !== accountId) throw createError({ statusCode: 404, message: 'Blog not found' })
+    if (site.billingAccountId !== accountId)
+      throw createError({ statusCode: 404, message: 'Blog not found', data: { code: 'NOT_FOUND' } })
     await lockBillingAccount(tx, accountId)
     await tx.clientSite.update({
       where: { id: clientSiteId },

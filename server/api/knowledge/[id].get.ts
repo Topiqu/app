@@ -9,7 +9,8 @@ export default defineEventHandler(async (event) => {
         select: { ...KNOWLEDGE_SOURCE_VIEW, content: true, version: true },
       })
     : null
-  if (!source) throw createError({ statusCode: 404, statusMessage: 'Knowledge source not found' })
+  if (!source)
+    throw createError({ statusCode: 404, statusMessage: 'Knowledge source not found', data: { code: 'NOT_FOUND' } })
 
   // Chunks are policy-denied to the ORM; the source lookup above is what authorises this read.
   const chunks = await prisma.$queryRaw<{ ordinal: number; content: string }[]>`

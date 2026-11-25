@@ -439,12 +439,12 @@ const handleDelete = async (c: CommentWithReplies, r: string | null) => {
     toast.add({ color: 'success', title: $t('common.messages.deleteSuccess') })
     await nextTick()
     document.getElementById(`comment-${c.id}`)?.focus?.()
-  } catch {
+  } catch (error) {
     optimisticStatus.reverted(sequence)
     if (!current()) return
     c.deletedAt = previousDeletedAt
     triggerRef(comments)
-    toast.add({ color: 'error', title: $t('common.messages.deleteFailed') })
+    toast.add(errorToast(error, $t('common.messages.deleteFailed')))
   } finally {
     if (current()) {
       const nextDeleting = new Set(deletingCommentIds.value)

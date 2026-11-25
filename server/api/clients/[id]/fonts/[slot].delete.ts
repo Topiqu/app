@@ -2,7 +2,7 @@ export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
   const slot = getRouterParam(event, 'slot')
   if (!id || (slot !== 'heading' && slot !== 'body'))
-    throw createError({ statusCode: 400, statusMessage: 'Invalid font slot' })
+    throw createError({ statusCode: 400, statusMessage: 'Invalid font slot', data: { code: 'INVALID_REQUEST' } })
   const user = await getSessionUser(event)
   if (!user || (user.role !== 'admin' && user.role !== 'superadmin'))
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     where: { id },
     select: { headingFontUrl: true, bodyFontUrl: true },
   })
-  if (!site) throw createError({ statusCode: 404, statusMessage: 'Client site not found' })
+  if (!site) throw createError({ statusCode: 404, statusMessage: 'Client site not found', data: { code: 'NOT_FOUND' } })
   await prisma.clientSite.update({
     where: { id },
     data: slot === 'heading' ? { headingFontUrl: null } : { bodyFontUrl: null },

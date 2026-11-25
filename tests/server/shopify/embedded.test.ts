@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { stubNitroImports } from '../../helpers/nitroImports'
+import { missingScope } from '../../../server/utils/tenantMembership'
 
 async function stubImports() {
   await stubNitroImports(
@@ -284,6 +285,7 @@ describe('Shopify store linking', () => {
       'requireTenantScope',
       vi.fn(async () => ({ membership })),
     )
+    vi.stubGlobal('missingScope', missingScope)
     vi.stubGlobal(
       'hasTenantScope',
       (value: { role: string; scopes: string[] }, scope: string) =>

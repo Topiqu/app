@@ -93,7 +93,10 @@ const request = async (token?: string) => {
     }
   } catch (error) {
     const code = (error as { data?: { data?: { code?: string } } }).data?.data?.code
-    failure.value = t(code === 'TEAM_SEATS_IN_USE' ? 'common.customBilling.inUse' : 'common.customBilling.retry')
+    failure.value =
+      code === 'TEAM_SEATS_IN_USE'
+        ? t('common.customBilling.inUse')
+        : fetchErrorMessage(error, t('common.customBilling.retry'))
     quote.value = null
   } finally {
     busy.value = false

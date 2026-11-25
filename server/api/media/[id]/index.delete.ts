@@ -6,9 +6,13 @@ export default defineEventHandler(async (event) => {
   const asset = id
     ? await prisma.mediaAsset.findFirst({ where: { id, clientSiteId: user.clientSiteId!, purgedAt: null } })
     : null
-  if (!asset) throw createError({ statusCode: 404, statusMessage: 'Media not found' })
+  if (!asset) throw createError({ statusCode: 404, statusMessage: 'Media not found', data: { code: 'NOT_FOUND' } })
   if (!asset.archivedAt)
-    throw createError({ statusCode: 409, statusMessage: 'Archive media before requesting permanent deletion' })
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Archive media before requesting permanent deletion',
+      data: { code: 'MEDIA_ARCHIVE_FIRST' },
+    })
   const references = await findMediaReferences(user.clientSiteId!, asset)
   if (references)
     throw createError({

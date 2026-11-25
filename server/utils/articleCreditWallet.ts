@@ -430,7 +430,12 @@ export async function reserveArticleCredit(
     const account = await lockBillingAccount(tx, spendingAccountId(site))
     const pool = await walletView(tx, account)
     const previous = await tx.articleCreditOperation.findUnique({ where: { idempotencyKey: key } })
-    if (previous) throw createError({ statusCode: 409, message: 'Operation already submitted' })
+    if (previous)
+      throw createError({
+        statusCode: 409,
+        message: 'Operation already submitted',
+        data: { code: 'ALREADY_SUBMITTED' },
+      })
     // A paused (BASIC) agency blog keeps its place in the agency, not its share of the pool.
     if (account.kind === 'AGENCY' && !hasAiPlan(site.plan))
       throw createError({ statusCode: 403, message: 'AI plan is not active', data: { code: 'AI_PLAN_REQUIRED' } })
@@ -452,7 +457,7 @@ export async function reserveArticleCredit(
       throw createError({
         statusCode: 402,
         message: 'Insufficient article credits',
-        data: { required: amount, available: current.available },
+        data: { code: 'ARTICLE_CREDITS_REQUIRED', required: amount, available: current.available },
       })
 
     const grants = await tx.articleCreditGrant.findMany({

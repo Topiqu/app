@@ -190,8 +190,8 @@ const createAndSelect = async () => {
     modelValue.value = newSeries
     createModal.value = false
     newSeriesName.value = ''
-  } catch {
-    toast.add({ color: 'error', title: $t('series.createFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, $t('series.createFailed')))
   }
 }
 
@@ -216,8 +216,8 @@ const saveSeries = async () => {
     await refresh()
     editModal.value = false
     toast.add({ color: 'success', title: $t('common.messages.saveSuccess') })
-  } catch {
-    toast.add({ color: 'error', title: $t('common.messages.saveFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, $t('common.messages.saveFailed')))
   } finally {
     saving.value = false
   }
@@ -244,8 +244,8 @@ const deleteSeries = async () => {
     editModal.value = false
     await refresh()
     toast.add({ color: 'success', title: $t('common.messages.deleteSuccess') })
-  } catch {
-    toast.add({ color: 'error', title: $t('common.messages.deleteFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, $t('common.messages.deleteFailed')))
   } finally {
     deleting.value = false
   }

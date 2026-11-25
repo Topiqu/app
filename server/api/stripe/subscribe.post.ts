@@ -30,10 +30,14 @@ export default defineEventHandler(async (event) => {
   const clientSiteId = user.role === 'superadmin' && bodyClientSiteId ? bodyClientSiteId : user.clientSiteId
   if (clientSiteId) await assertBlogNotClosing(clientSiteId, 'This blog is closing')
   if (!plan || !clientSiteId || !origin) {
-    throw createError({ statusCode: 400, message: 'Missing required fields' })
+    throw createError({ statusCode: 400, message: 'Missing required fields', data: { code: 'INVALID_REQUEST' } })
   }
   if (!isSubscribablePlan(plan)) {
-    throw createError({ statusCode: 400, message: 'Plan not subscribable via Stripe' })
+    throw createError({
+      statusCode: 400,
+      message: 'Plan not subscribable via Stripe',
+      data: { code: 'INVALID_REQUEST' },
+    })
   }
 
   return withBillingLease(clientSiteId, async (leaseId) => {
@@ -51,14 +55,14 @@ export default defineEventHandler(async (event) => {
       },
     })
     if (!clientSite) {
-      throw createError({ statusCode: 404, message: 'ClientSite not found' })
+      throw createError({ statusCode: 404, message: 'ClientSite not found', data: { code: 'NOT_FOUND' } })
     }
     rejectShopifyBilled(event, clientSite.billingProvider)
     rejectAgencyBilled(clientSite)
 
     const returnUrl = await billingReturnUrl(event, origin, locale, user.language)
     if (bodyInterval !== undefined && !['month', 'year'].includes(bodyInterval))
-      throw createError({ statusCode: 400, message: 'Invalid billing interval' })
+      throw createError({ statusCode: 400, message: 'Invalid billing interval', data: { code: 'INVALID_REQUEST' } })
     const interval: 'month' | 'year' = bodyInterval ?? (clientSite.billingPlan === 'ANNUAL' ? 'year' : 'month')
     const stripe = useStripe()
     if (clientSite.stripeSubscriptionId) {
@@ -91,7 +95,11 @@ export default defineEventHandler(async (event) => {
         const previousId = typeof previous.subscription === 'string' ? previous.subscription : previous.subscription?.id
         const previousSubscription = previousId ? await stripe.subscriptions.retrieve(previousId) : null
         if (!previousSubscription || !['canceled', 'incomplete_expired'].includes(previousSubscription.status))
-          throw createError({ statusCode: 409, message: 'A completed checkout is still being synchronized' })
+          throw createError({
+            statusCode: 409,
+            message: 'A completed checkout is still being synchronized',
+            data: { code: 'CHECKOUT_SYNCING' },
+          })
       }
       if (previous.status === 'open') {
         await renewBillingLease(clientSiteId, leaseId)

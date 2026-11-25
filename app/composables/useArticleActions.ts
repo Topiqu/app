@@ -45,8 +45,8 @@ export function useArticleActions(
       await clipboard.copy(url)
       if (!disposed) toast.add({ color: 'success', title: t('common.actions.copySuccess') })
       await recordShare(article, 'OTHER')
-    } catch {
-      if (!disposed) toast.add({ color: 'error', title: t('common.messages.operationFailed') })
+    } catch (error) {
+      if (!disposed) toast.add(errorToast(error, t('common.messages.operationFailed')))
     }
   }
 

@@ -91,9 +91,9 @@ export const useArticleGenerationStore = defineStore('articleGeneration', () => 
         },
       )
       abort()
-    } catch {
+    } catch (error) {
       stopRequested.value = false
-      toast.add({ color: 'error', title: t('articles.editor.ai.stopFailed') })
+      toast.add(errorToast(error, t('articles.editor.ai.stopFailed')))
     } finally {
       stopping = false
     }

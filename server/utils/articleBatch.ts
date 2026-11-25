@@ -26,10 +26,9 @@ const articleBatchScopes = (mode?: ArticleBatchMode | null): TenantScope[] => [
 
 export const requireArticleBatchAccess = async (event: H3Event, mode?: ArticleBatchMode | null) => {
   const { user, membership } = await requireTenantMember(event)
-  if (!user.clientSiteId) throw createError({ statusCode: 403, message: 'No active tenant' })
-  for (const scope of articleBatchScopes(mode))
-    if (!hasTenantScope(membership, scope))
-      throw createError({ statusCode: 403, message: `Missing tenant scope: ${scope}` })
+  if (!user.clientSiteId)
+    throw createError({ statusCode: 403, message: 'No active tenant', data: { code: 'NO_TENANT' } })
+  for (const scope of articleBatchScopes(mode)) if (!hasTenantScope(membership, scope)) throw missingScope(scope)
   await requireAiPlan(user.clientSiteId, 'Article batches require an AI plan')
   return { user, clientSiteId: user.clientSiteId }
 }

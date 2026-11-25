@@ -28,7 +28,7 @@ export async function analyzeImage(image: Uint8Array): Promise<ImageAnalysisResu
         throw createError({
           statusCode: 422,
           statusMessage: 'Upload blocked: NSFW content detected',
-          data: { reasons: result.ModerationLabels.map((label) => label.Name).filter(Boolean) },
+          data: { code: 'IMAGE_BLOCKED', reasons: result.ModerationLabels.map((label) => label.Name).filter(Boolean) },
         })
       }
       moderation = 'clear'

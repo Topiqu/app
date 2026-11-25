@@ -1,7 +1,7 @@
 export default defineEventHandler(async (event) => {
   const { user } = await requireTenantScope(event, 'ARTICLE_WRITE')
   const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, statusMessage: 'Missing media id' })
+  if (!id) throw createError({ statusCode: 400, statusMessage: 'Missing media id', data: { code: 'INVALID_REQUEST' } })
   const asset = await prisma.mediaAsset.findFirst({
     where: { id, clientSiteId: user.clientSiteId!, purgedAt: null },
     include: {
@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
       },
     },
   })
-  if (!asset) throw createError({ statusCode: 404, statusMessage: 'Media not found' })
+  if (!asset) throw createError({ statusCode: 404, statusMessage: 'Media not found', data: { code: 'NOT_FOUND' } })
   const grouped = new Map<string, any>()
   for (const usage of asset.articleUsages) {
     const key = `${usage.articleId}:${usage.language}`

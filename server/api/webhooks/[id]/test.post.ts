@@ -5,10 +5,10 @@ export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
 
   if (!(await consumeRateLimit(`webhook-test:${clientSiteId}`, 10, 60)))
-    throw createError({ statusCode: 429, message: 'Too many test deliveries' })
+    throw createError({ statusCode: 429, message: 'Too many test deliveries', data: { code: 'RATE_LIMITED' } })
 
   const webhook = await db.webhook.findFirst({ where: { id, clientSiteId }, omit: { secret: false } })
-  if (!webhook) throw createError({ statusCode: 404, message: 'Webhook not found' })
+  if (!webhook) throw createError({ statusCode: 404, message: 'Webhook not found', data: { code: 'NOT_FOUND' } })
 
   const payload = { type: 'ping', createdAt: new Date().toISOString(), data: { webhookId: id } }
   const result = await sendWebhookRequest(

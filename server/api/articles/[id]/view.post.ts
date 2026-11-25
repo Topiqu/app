@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'Missing article ID' })
+  if (!id) throw createError({ statusCode: 400, message: 'Missing article ID', data: { code: 'INVALID_REQUEST' } })
 
   if (!articleAnalyticsAllowed(event)) return { success: true, counted: false }
   const parsed = z

@@ -181,8 +181,8 @@ const deleteDraft = async (draftId: string) => {
     await $fetch<unknown, '/api/articles/draft'>('/api/articles/draft', { method: 'DELETE', body: { id: draftId } })
     localDrafts.value = localDrafts.value.filter((d) => d.id !== draftId)
     toast.add({ color: 'success', title: t('common.messages.deleteSuccess') })
-  } catch {
-    toast.add({ color: 'error', title: t('common.messages.deleteFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, t('common.messages.deleteFailed')))
   }
 }
 </script>

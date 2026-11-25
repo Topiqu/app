@@ -35,8 +35,8 @@ const handleContinueFree = async () => {
     await refreshClientSiteStatus()
     isOpen.value = false
     toast.add({ color: 'success', title: $t('admin.trial.continueFreeSuccess') })
-  } catch {
-    toast.add({ color: 'error', title: $t('error.generic') })
+  } catch (error) {
+    toast.add(errorToast(error, $t('error.generic')))
   }
 }
 </script>

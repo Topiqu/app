@@ -39,7 +39,12 @@ export default defineEventHandler(async (event) => {
     const units = item(process.env.STRIPE_PRICE_AGENCY_UNITS)
     // Absent until the first add-on: Checkout leaves out a zero quantity.
     const premium = item(process.env.STRIPE_PRICE_AGENCY_PREMIUM)
-    if (!blog || !units) throw createError({ statusCode: 409, message: 'Unexpected agency subscription' })
+    if (!blog || !units)
+      throw createError({
+        statusCode: 409,
+        message: 'Unexpected agency subscription',
+        data: { code: 'SUBSCRIPTION_NEEDS_SUPPORT' },
+      })
     let premiumPrice = premium?.price.id
     if (!premium && target.premium) {
       const prices = await getConfiguredAgencyPrices()

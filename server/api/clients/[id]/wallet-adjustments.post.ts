@@ -10,7 +10,7 @@ const schema = z.object({
 export default defineEventHandler(async (event) => {
   await requireDb(event, { minRole: 'superadmin' })
   const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'Missing tenant' })
+  if (!id) throw createError({ statusCode: 400, message: 'Missing tenant', data: { code: 'INVALID_REQUEST' } })
   const body = await readValidatedBody(event, schema.parse)
   return adjustArticleCredits({ ...body, clientSiteId: id })
 })

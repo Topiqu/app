@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
   const { user, db, clientSiteId } = await requireDomainAccess(event)
   if (!(await consumeRateLimit(`domain-start:${clientSiteId}`, 10, 600))) throw createError({ statusCode: 429 })
   const site = await db.clientSite.findUnique({ where: { id: clientSiteId } })
-  if (!site) throw createError({ statusCode: 404, message: 'Client site not found' })
+  if (!site) throw createError({ statusCode: 404, message: 'Client site not found', data: { code: 'NOT_FOUND' } })
 
   const domain = normalizeDomain(site.domain)
   let token = site.domainVerificationToken
@@ -15,7 +15,8 @@ export default defineEventHandler(async (event) => {
         where: { id: site.id, domain: site.domain, domainVerificationToken: null },
         data: { ...domainVerificationDefaults(domain, token!), domainVerified: site.domainVerified },
       })
-      if (!changed.count) throw createError({ statusCode: 409, message: 'Domain setup changed' })
+      if (!changed.count)
+        throw createError({ statusCode: 409, message: 'Domain setup changed', data: { code: 'CHANGED_MEANWHILE' } })
       await reserveDomainConnection(clientSiteId, domain, token!, tx)
     })
     await logAction({

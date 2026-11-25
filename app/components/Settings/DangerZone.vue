@@ -59,8 +59,8 @@ const deactivate = async () => {
     await getSession()
     toast.add({ color: 'success', title: $t('common.preferences.danger.deactivated') })
     await navigateTo(localePath({ name: 'index' }), { external: true })
-  } catch {
-    toast.add({ color: 'error', title: $t('common.messages.saveFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, $t('common.messages.saveFailed')))
   } finally {
     busy.value = false
   }

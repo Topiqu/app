@@ -256,13 +256,12 @@ const run = async (key: NonNullable<typeof busy.value>, task: () => Promise<void
   } catch (cause) {
     const code = errorCode(cause)
     const provisioning = ['CONFIGURATION', 'BUSY', 'DOMAIN_RESERVED', 'DOMAIN_LIMIT', 'DOMAIN_CLEANUP_PENDING']
-    error.value = t(
+    error.value =
       code && ERROR_CODES.includes(code)
-        ? `common.domain.errors.${code}`
+        ? t(`common.domain.errors.${code}`)
         : code && provisioning.includes(code)
-          ? `common.domain.provisioning.errors.${code}`
-          : 'common.domain.failed',
-    )
+          ? t(`common.domain.provisioning.errors.${code}`)
+          : fetchErrorMessage(cause, t('common.domain.failed'))
   } finally {
     busy.value = null
   }

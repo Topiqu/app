@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     chosen = (await agencyPeriods(member.accountId)).find(
       (period) => period.start.getTime() === new Date(requested).getTime(),
     )
-    if (!chosen) throw createError({ statusCode: 404, message: 'No such period' })
+    if (!chosen) throw createError({ statusCode: 404, message: 'No such period', data: { code: 'NOT_FOUND' } })
   }
   const { period, since, blogs, former } = await agencyBlogUsage(member.accountId, chosen)
   const start = day(since)

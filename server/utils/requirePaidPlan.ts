@@ -5,8 +5,8 @@ export const requirePaidPlan = async (clientSiteId: string, message: string) => 
     select: { plan: true },
   })
 
-  if (!site) throw createError({ statusCode: 404, message })
-  if (!isPaidPlan(site.plan)) throw createError({ statusCode: 403, message })
+  if (!site) throw createError({ statusCode: 404, message, data: { code: 'NOT_FOUND' } })
+  if (!isPaidPlan(site.plan)) throw createError({ statusCode: 403, message, data: { code: 'PAID_PLAN_REQUIRED' } })
 
   return site
 }

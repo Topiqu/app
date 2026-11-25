@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   await requireTenantScope(event, 'ANALYTICS_READ', user.clientSiteId)
   const clientSiteId = user.clientSiteId!
   const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'Missing opportunity ID' })
+  if (!id) throw createError({ statusCode: 400, message: 'Missing opportunity ID', data: { code: 'INVALID_REQUEST' } })
   const { action } = await readValidatedBody(event, Body.parse)
 
   // The tenant filter makes a foreign id a 404.
@@ -34,23 +34,35 @@ export default defineEventHandler(async (event) => {
       sentAt: true,
     },
   })
-  if (!target) throw createError({ statusCode: 404, message: 'Opportunity not found' })
+  if (!target) throw createError({ statusCode: 404, message: 'Opportunity not found', data: { code: 'NOT_FOUND' } })
   const site = await db.clientSite.findUnique({
     where: { id: clientSiteId },
     select: { id: true, name: true, domain: true, websiteUrl: true, language: true, focus: true, plan: true },
   })
-  if (!site) throw createError({ statusCode: 404, message: 'Site not found' })
+  if (!site) throw createError({ statusCode: 404, message: 'Site not found', data: { code: 'NOT_FOUND' } })
 
   if (action === 'draft') {
     await requireTenantScope(event, 'AI_USE', clientSiteId)
     if (!backlinkAllowance(site.plan).drafts)
-      throw createError({ statusCode: 403, message: 'Outreach drafts are not part of this plan' })
+      throw createError({
+        statusCode: 403,
+        message: 'Outreach drafts are not part of this plan',
+        data: { code: 'PLAN_UPGRADE_REQUIRED' },
+      })
     if (!(await hasActiveFeature(db, clientSiteId, 'AI')))
-      throw createError({ statusCode: 403, message: 'AI is not enabled for this tenant' })
+      throw createError({
+        statusCode: 403,
+        message: 'AI is not enabled for this tenant',
+        data: { code: 'AI_DISABLED' },
+      })
     if (target.status !== 'OPEN' && target.status !== 'SENT')
-      throw createError({ statusCode: 409, message: 'Opportunity is closed' })
+      throw createError({ statusCode: 409, message: 'Opportunity is closed', data: { code: 'BACKLINK_CLOSED' } })
     if (!(await consumeRateLimit(`backlink-draft:${clientSiteId}`, 30, 3600)))
-      throw createError({ statusCode: 429, message: 'Too many drafts, try again later' })
+      throw createError({
+        statusCode: 429,
+        message: 'Too many drafts, try again later',
+        data: { code: 'RATE_LIMITED' },
+      })
     const draft = await draftOutreach(
       site,
       { ...target, evidence: (target.evidence ?? {}) as Record<string, unknown> },
@@ -62,9 +74,13 @@ export default defineEventHandler(async (event) => {
 
   if (action === 'check') {
     if (target.status !== 'OPEN' && target.status !== 'SENT')
-      throw createError({ statusCode: 409, message: 'Opportunity is closed' })
+      throw createError({ statusCode: 409, message: 'Opportunity is closed', data: { code: 'BACKLINK_CLOSED' } })
     if (!(await consumeRateLimit(`backlink-check:${clientSiteId}`, 20, 3600)))
-      throw createError({ statusCode: 429, message: 'Too many checks, try again later' })
+      throw createError({
+        statusCode: 429,
+        message: 'Too many checks, try again later',
+        data: { code: 'RATE_LIMITED' },
+      })
     return { outcome: await checkOpportunity({ ...target, clientSite: site }) }
   }
 
@@ -79,7 +95,12 @@ export default defineEventHandler(async (event) => {
           ? { status: 'OPEN', sentAt: null, decidedAt: null, nextCheckAt: null }
           : { status: transition.to, decidedAt: now, nextCheckAt: null },
   })
-  if (!updated.count) throw createError({ statusCode: 409, message: 'Opportunity changed meanwhile' })
+  if (!updated.count)
+    throw createError({
+      statusCode: 409,
+      message: 'Opportunity changed meanwhile',
+      data: { code: 'CHANGED_MEANWHILE' },
+    })
   await logAction({
     action: 'BACKLINK_OPPORTUNITY_UPDATED',
     userId: user.id,

@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   const files = await readMultipartFormData(event)
 
   if (!files || files.length === 0) {
-    throw createError({ statusCode: 400, statusMessage: 'No file uploaded' })
+    throw createError({ statusCode: 400, statusMessage: 'No file uploaded', data: { code: 'FILE_REQUIRED' } })
   }
 
   const file = files.find((part) => Boolean(part.filename))

@@ -102,8 +102,8 @@ watch([open, () => props.id], async ([value, id]) => {
       publicUrl: source.publicUrl ?? '',
       validAsOf: source.validAsOf ? String(source.validAsOf).slice(0, 10) : '',
     })
-  } catch {
-    toast.add({ color: 'error', title: t('knowledge.loadError') })
+  } catch (error) {
+    toast.add(errorToast(error, t('knowledge.loadError')))
     open.value = false
   } finally {
     loading.value = false

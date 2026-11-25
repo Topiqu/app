@@ -3,7 +3,11 @@ import { domainBillingSelect, requireCustomDomainBilling } from '../../../utils/
 export default defineEventHandler(async (event) => {
   const { user, db, clientSiteId } = await requireDomainAccess(event)
   if (!(await consumeRateLimit(`domain-switch:${clientSiteId}`, 5, 600)))
-    throw createError({ statusCode: 429, message: 'Too many verification attempts. Try again later.' })
+    throw createError({
+      statusCode: 429,
+      message: 'Too many verification attempts. Try again later.',
+      data: { code: 'RATE_LIMITED' },
+    })
 
   const site = await db.clientSite.findUnique({
     where: { id: clientSiteId },
@@ -16,7 +20,7 @@ export default defineEventHandler(async (event) => {
     },
   })
   if (!site?.pendingDomain || !site.pendingDomainToken)
-    throw createError({ statusCode: 409, message: 'No domain change is pending' })
+    throw createError({ statusCode: 409, message: 'No domain change is pending', data: { code: 'DOMAIN_NOT_PENDING' } })
   const pending = site.pendingDomain
   const managed = isManagedDomain(pending)
   // Plan or ownership may have changed since the request.
@@ -70,7 +74,12 @@ export default defineEventHandler(async (event) => {
           domainVerificationError: null,
         },
       })
-      if (!swapped.count) throw createError({ statusCode: 409, message: 'The domain change was cancelled' })
+      if (!swapped.count)
+        throw createError({
+          statusCode: 409,
+          message: 'The domain change was cancelled',
+          data: { code: 'DOMAIN_CANCELLED' },
+        })
       await tx.domainRedirect.deleteMany({ where: { host: pending, clientSiteId } })
       if (isManagedDomain(site.domain)) {
         await tx.domainRedirect.upsert({

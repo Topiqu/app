@@ -13,7 +13,8 @@ export default defineEventHandler(async (event) => {
         where: { id: clientSiteId, pendingDomain: site.pendingDomain, pendingDomainToken: site.pendingDomainToken },
         data: { pendingDomain: null, pendingDomainToken: null, pendingDomainRequestedAt: null },
       })
-      if (!changed.count) throw createError({ statusCode: 409, message: 'Domain setup changed' })
+      if (!changed.count)
+        throw createError({ statusCode: 409, message: 'Domain setup changed', data: { code: 'CHANGED_MEANWHILE' } })
       if (connection)
         await tx.domainConnection.update({
           where: { id: connection.id },

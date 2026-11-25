@@ -203,7 +203,7 @@ const approve = async () => {
     toast.add({ color: 'success', title: t('articleBatch.proposal.approved') })
     emit('changed')
   } catch (error) {
-    toast.add({ color: 'error', title: t(articleBatchErrorKey(error)) })
+    toast.add(articleBatchErrorToast(error, t))
   } finally {
     confirming.value = false
   }
@@ -215,7 +215,7 @@ const discard = async () => {
     await $fetch<unknown, string>(`/api/article-batches/${batch.id}/cancel`, { method: 'POST' })
     emit('changed')
   } catch (error) {
-    toast.add({ color: 'error', title: t(articleBatchErrorKey(error)) })
+    toast.add(articleBatchErrorToast(error, t))
   } finally {
     discarding.value = false
   }

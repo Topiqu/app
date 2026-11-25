@@ -6,7 +6,11 @@ export default defineEventHandler(async (event) => {
   const { user, membership } = await requireTenantScope(event, 'MEMBER_CONTROL')
   const body = await readValidatedBody(event, bodySchema.parse)
   if (membership.role !== 'OWNER' && body.scopes.some((scope) => !membership.scopes.includes(scope)))
-    throw createError({ statusCode: 403, message: 'You cannot grant a permission you do not have' })
+    throw createError({
+      statusCode: 403,
+      message: 'You cannot grant a permission you do not have',
+      data: { code: 'PERMISSION_NOT_HELD' },
+    })
   const email = invitationEmail(body.email)
   const token = invitationToken()
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
@@ -25,7 +29,7 @@ export default defineEventHandler(async (event) => {
         },
       }))
     )
-      throw createError({ statusCode: 409, message: 'User is already a member' })
+      throw createError({ statusCode: 409, message: 'User is already a member', data: { code: 'ALREADY_MEMBER' } })
     await tx.tenantInvitation.updateMany({
       where: { clientSiteId: membership.clientSiteId, email, acceptedAt: null, revokedAt: null },
       data: { revokedAt: new Date() },

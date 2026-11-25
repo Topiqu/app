@@ -5,7 +5,8 @@ export default defineEventHandler(async (event) => {
 
   const parts = await readMultipartFormData(event)
   const file = parts?.find((part) => part.name === 'file')
-  if (!file?.data) throw createError({ statusCode: 400, statusMessage: 'No avatar uploaded' })
+  if (!file?.data)
+    throw createError({ statusCode: 400, statusMessage: 'No avatar uploaded', data: { code: 'FILE_REQUIRED' } })
 
   const avatar = await prepareAvatar(file.data)
   await moderateAvatar(avatar)

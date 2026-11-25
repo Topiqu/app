@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { schema } from '../../../generated/zenstack/schema'
 import { sanitizeHtml } from '../../../server/utils/sanitize'
+import { parseBody } from '../../../server/utils/errorMessage'
 import { hasArticleBody } from '../../../shared/utils/articleEditor'
+import { missingScope } from '../../../server/utils/tenantMembership'
 import { changesReaderText } from '../../../server/utils/articleModified'
 
 const updateSchema = createQuerySchemaFactory(schema).makeUpdateSchema('Article')
@@ -66,6 +68,8 @@ describe('article updates', () => {
 
     vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
     vi.stubGlobal('createError', createError)
+    vi.stubGlobal('parseBody', parseBody)
+    vi.stubGlobal('missingScope', missingScope)
     vi.stubGlobal('useServerI18n', async () => ({ translate: (key: string) => key }))
     vi.stubGlobal('getRouterParam', () => previousArticle.id)
     vi.stubGlobal('requireTenantScope', async () => ({

@@ -3,13 +3,15 @@ import type { Language } from '~~/generated/zenstack/models'
 /** `/md/{locale}/{segment}/{slug}[.md]` — the plain-text article for LLM and agent consumption. */
 export default defineEventHandler(async (event) => {
   const tenant = await tenantByHost(event)
-  if (!tenant || hasExternalContentHome(tenant)) throw createError({ statusCode: 404, message: 'Not found' })
+  if (!tenant || hasExternalContentHome(tenant))
+    throw createError({ statusCode: 404, message: 'Not found', data: { code: 'NOT_FOUND' } })
 
   const parts = (getRouterParam(event, 'path') ?? '').replace(/\.md$/, '').split('/').filter(Boolean)
-  if (parts.length !== 3) throw createError({ statusCode: 404, message: 'Not found' })
+  if (parts.length !== 3) throw createError({ statusCode: 404, message: 'Not found', data: { code: 'NOT_FOUND' } })
 
   const [language, segment, rawSlug] = parts as [Language, string, string]
-  if (LOCALIZED_SEGMENTS.article[language] !== segment) throw createError({ statusCode: 404, message: 'Not found' })
+  if (LOCALIZED_SEGMENTS.article[language] !== segment)
+    throw createError({ statusCode: 404, message: 'Not found', data: { code: 'NOT_FOUND' } })
 
   const slug = decodeURIComponent(rawSlug)
 
@@ -58,7 +60,7 @@ export default defineEventHandler(async (event) => {
   )
 
   if (!article || !canReadArticle(null, article)) {
-    throw createError({ statusCode: 404, message: 'Not found' })
+    throw createError({ statusCode: 404, message: 'Not found', data: { code: 'NOT_FOUND' } })
   }
 
   const tags = article.tags.map((entry) => entry.tag.name)

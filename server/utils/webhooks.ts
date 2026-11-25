@@ -28,7 +28,12 @@ export const requireWebhookAccess = async (event: H3Event, { requirePlan = true 
   if (user.role !== 'superadmin') await requireTenantScope(event, 'INTEGRATION_CONTROL', clientSiteId)
   if (requirePlan) {
     const site = await db.clientSite.findUnique({ where: { id: clientSiteId }, select: { plan: true } })
-    if (!site || site.plan === 'BASIC') throw createError({ statusCode: 403, message: 'Webhooks require a paid plan' })
+    if (!site || site.plan === 'BASIC')
+      throw createError({
+        statusCode: 403,
+        message: 'Webhooks require a paid plan',
+        data: { code: 'PAID_PLAN_REQUIRED' },
+      })
   }
   return { user, db, clientSiteId }
 }

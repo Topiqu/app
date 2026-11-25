@@ -25,7 +25,11 @@ export async function prepareEmojiImage(input: Uint8Array) {
       .toBuffer()
   } catch (error: any) {
     if (error?.statusCode) throw error
-    throw createError({ statusCode: 415, statusMessage: 'Invalid or unsupported emoji image' })
+    throw createError({
+      statusCode: 415,
+      statusMessage: 'Invalid or unsupported emoji image',
+      data: { code: 'IMAGE_INVALID' },
+    })
   }
 }
 

@@ -16,6 +16,10 @@ export const assertPublicWebhookUrl = async (url: string) => {
   try {
     await assertPublicHttpsUrl(url)
   } catch {
-    throw createError({ statusCode: 400, message: 'Webhook URL must resolve to a public address' })
+    throw createError({
+      statusCode: 400,
+      message: 'Webhook URL must resolve to a public address',
+      data: { code: 'WEBHOOK_URL_PRIVATE' },
+    })
   }
 }

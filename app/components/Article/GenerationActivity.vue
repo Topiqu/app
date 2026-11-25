@@ -168,8 +168,8 @@ const stopTask = async (id: string) => {
       { method: 'POST' },
     )
     await refresh({ dedupe: 'defer' })
-  } catch {
-    toast.add({ color: 'error', title: t('articles.editor.ai.stopFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, t('articles.editor.ai.stopFailed')))
   } finally {
     stopping.value = null
   }

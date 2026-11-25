@@ -9,6 +9,10 @@ export const requireSearchConsoleEligibility = async (clientSiteId: string) => {
     },
   })
   if (!site || site.deletedAt || !['PRO', 'PREMIUM', 'CUSTOM'].includes(site.plan) || !site.features.length)
-    throw createError({ statusCode: 403, message: 'Search Console requires PRO' })
+    throw createError({
+      statusCode: 403,
+      message: 'Search Console requires PRO',
+      data: { code: 'PLAN_UPGRADE_REQUIRED' },
+    })
   return site
 }

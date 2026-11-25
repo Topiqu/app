@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
     select: { role: true, deletedAt: true, billingAccountId: true },
   })
   if (!owner || owner.role !== 'OWNER' || owner.deletedAt || owner.billingAccountId)
-    throw createError({ statusCode: 403, message: 'Blog owner required' })
+    throw createError({ statusCode: 403, message: 'Blog owner required', data: { code: 'BLOG_OWNER_REQUIRED' } })
 
   await serializableTransaction(async (tx) => {
     const site = await lockBlog(tx, clientSiteId, { live: true })

@@ -22,18 +22,22 @@ export default defineEventHandler(async (event) => {
       article: { select: { userId: true } },
     },
   })
-  if (!target) throw createError({ statusCode: 404, message: 'Suggestion not found' })
+  if (!target) throw createError({ statusCode: 404, message: 'Suggestion not found', data: { code: 'NOT_FOUND' } })
   if (user.role !== 'superadmin') {
     const { membership } = await requireTenantScope(event, 'ARTICLE_WRITE', clientSiteId)
     if (target.article.userId !== user.id && !hasTenantScope(membership, 'ARTICLE_WRITE_OTHERS'))
-      throw createError({ statusCode: 403, message: 'Missing tenant scope: ARTICLE_WRITE_OTHERS' })
+      throw missingScope('ARTICLE_WRITE_OTHERS')
     if (action === 'prepare') await requireTenantScope(event, 'AI_USE', clientSiteId)
     if (action === 'apply' || action === 'rollback') await requireTenantScope(event, 'ARTICLE_PUBLISH', clientSiteId)
   }
 
   if (action === 'prepare') {
     if (!(await hasActiveFeature(db, clientSiteId, 'AI')))
-      throw createError({ statusCode: 403, message: 'AI is not enabled for this tenant' })
+      throw createError({
+        statusCode: 403,
+        message: 'AI is not enabled for this tenant',
+        data: { code: 'AI_DISABLED' },
+      })
     const site = await db.clientSite.findUnique({ where: { id: clientSiteId }, select: { plan: true } })
     await queueContentAction(db, target, site?.plan ?? null)
     // The cron picks it up within five minutes anyway; this only saves the wait.

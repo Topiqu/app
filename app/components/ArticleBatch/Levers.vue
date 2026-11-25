@@ -93,8 +93,8 @@ const patch = async (kind: 'quality' | 'tempo', body: Record<string, unknown>) =
     await refreshClientSiteStatus()
     toast.add({ color: 'success', title: t('articleBatch.levers.saved') })
     emit('changed')
-  } catch {
-    toast.add({ color: 'error', title: t('articleBatch.errors.generic') })
+  } catch (error) {
+    toast.add(errorToast(error, t('articleBatch.errors.generic')))
   } finally {
     saving.value = null
   }

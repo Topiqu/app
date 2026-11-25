@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   )
 
   const existing = await db.webhook.findFirst({ where: { id, clientSiteId }, select: { id: true } })
-  if (!existing) throw createError({ statusCode: 404, message: 'Webhook not found' })
+  if (!existing) throw createError({ statusCode: 404, message: 'Webhook not found', data: { code: 'NOT_FOUND' } })
   if (body.url) await assertPublicWebhookUrl(body.url)
 
   const webhook = await db.webhook.update({

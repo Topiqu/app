@@ -41,7 +41,11 @@ export default defineEventHandler(async (event) => {
         const previousId = typeof previous.subscription === 'string' ? previous.subscription : previous.subscription?.id
         const subscription = previousId ? await stripe.subscriptions.retrieve(previousId) : null
         if (!subscription || !['canceled', 'incomplete_expired'].includes(subscription.status))
-          throw createError({ statusCode: 409, message: 'A completed checkout is still being synchronized' })
+          throw createError({
+            statusCode: 409,
+            message: 'A completed checkout is still being synchronized',
+            data: { code: 'CHECKOUT_SYNCING' },
+          })
       }
       if (previous.status === 'open') {
         await renewAgencyLease(accountId, leaseId)

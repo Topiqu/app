@@ -10,8 +10,14 @@ export default defineEventHandler(async (event) => {
         select: { id: true, kind: true, sourceUrl: true, contentHash: true, status: true },
       })
     : null
-  if (!source) throw createError({ statusCode: 404, statusMessage: 'Knowledge source not found' })
-  if (source.status === 'PROCESSING') throw createError({ statusCode: 409, statusMessage: 'Indexing is in progress' })
+  if (!source)
+    throw createError({ statusCode: 404, statusMessage: 'Knowledge source not found', data: { code: 'NOT_FOUND' } })
+  if (source.status === 'PROCESSING')
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Indexing is in progress',
+      data: { code: 'KNOWLEDGE_INDEXING' },
+    })
 
   let changed = false
   if (source.kind === 'URL' && source.sourceUrl) {
