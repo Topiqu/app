@@ -105,7 +105,13 @@ test('custom domains support credentials, SSR sessions and a browser-bound Topiq
     expect(preferences.user).toMatchObject({ language: 'cs', theme: 'dark' })
     await page.goto(`${origin}/en/auth`)
     await page.locator('html[data-topiqu-hydrated="true"]').waitFor()
-    await expect(page.locator('html')).toHaveClass(/dark/)
+    // What the page knew when the theme did not follow the account: its URL, cookies and session.
+    const seen = await page.evaluate(async () => ({
+      url: location.href,
+      cookies: document.cookie,
+      user: (await (await fetch('/api/auth/get-session')).json())?.user ?? null,
+    }))
+    await expect(page.locator('html'), JSON.stringify(seen)).toHaveClass(/dark/)
     expect(new URL(page.url()).pathname).toMatch(/^\/en\//)
     await page.goto(origin)
     await expect(page).toHaveURL(/\/cs(?:\/|$)/)
