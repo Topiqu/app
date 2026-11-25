@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   if (session.role !== 'superadmin') await requireTenantScope(event, 'BILLING_CHANGE', clientSiteId)
   if (clientSiteId) await assertBlogNotClosing(clientSiteId, 'This blog is closing')
   if (!clientSiteId || !origin) {
-    throw createError({ statusCode: 400, message: 'Missing required fields' })
+    throw createError({ statusCode: 400, message: 'Missing required fields', data: { code: 'INVALID_REQUEST' } })
   }
 
   const site = await prisma.clientSite.findUnique({
@@ -29,7 +29,11 @@ export default defineEventHandler(async (event) => {
     select: { plan: true, billingProvider: true, billingAccountId: true },
   })
   if (!site || !hasAiPlan(site.plan)) {
-    throw createError({ statusCode: 403, message: 'Article packs require an active AI plan' })
+    throw createError({
+      statusCode: 403,
+      message: 'Article packs require an active AI plan',
+      data: { code: 'AI_PLAN_REQUIRED' },
+    })
   }
   rejectShopifyBilled(event, site.billingProvider)
   rejectAgencyBilled(site)
@@ -37,7 +41,7 @@ export default defineEventHandler(async (event) => {
   // Price and article count come from the server-side catalog, never from the client.
   const articlePack = getArticlePack(pack)
   if (!articlePack) {
-    throw createError({ statusCode: 400, message: 'Unknown article pack' })
+    throw createError({ statusCode: 400, message: 'Unknown article pack', data: { code: 'INVALID_REQUEST' } })
   }
 
   const stripe = useStripe()

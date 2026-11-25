@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
       cdnImageSource: true,
     },
   })
-  if (!product) throw createError({ statusCode: 404, message: 'Product not found' })
+  if (!product) throw createError({ statusCode: 404, message: 'Product not found', data: { code: 'NOT_FOUND' } })
   // Each new image is one fetch from the shop's host.
   if (await consumeRateLimit(`product-card:${clientSiteId}`, 120, 60 * 60)) await copyProductImage(product)
   return { productId: product.id, url: product.url, name: product.name }

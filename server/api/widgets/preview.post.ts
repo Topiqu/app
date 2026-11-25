@@ -3,7 +3,7 @@ export default defineEventHandler(async (event) => {
   const { user, membership } = await requireTenantScope(event, 'TENANT_SETTINGS')
   const widget = await readValidatedBody(event, widgetPreviewSchema.parse)
   if (!(await consumeRateLimit(`widget:preview:${membership.clientSiteId}`, 30, 60)))
-    throw createError({ statusCode: 429, message: 'Too many previews' })
+    throw createError({ statusCode: 429, message: 'Too many previews', data: { code: 'RATE_LIMITED' } })
 
   const db = await getEnhancedPrisma(user)
   const site = await db.clientSite.findUnique({

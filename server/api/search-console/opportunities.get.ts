@@ -9,6 +9,10 @@ export default defineEventHandler(async (event) => {
     },
   })
   if (!site || !['PRO', 'PREMIUM', 'CUSTOM'].includes(site.plan) || !site.features.length)
-    throw createError({ statusCode: 403, message: 'Search Console requires PRO' })
+    throw createError({
+      statusCode: 403,
+      message: 'Search Console requires PRO',
+      data: { code: 'PLAN_UPGRADE_REQUIRED' },
+    })
   return getSearchOpportunities(user.clientSiteId!)
 })

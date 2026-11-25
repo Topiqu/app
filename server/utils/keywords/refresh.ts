@@ -535,9 +535,17 @@ export const queueContentAction = async (
         action.type === 'EXPAND' ? 'Article expansions need the Premium plan' : 'Article updates need the Pro plan',
     })
   if (!['SUGGESTED', 'FAILED'].includes(action.status))
-    throw createError({ statusCode: 409, message: 'This suggestion is not waiting for preparation' })
+    throw createError({
+      statusCode: 409,
+      message: 'This suggestion is not waiting for preparation',
+      data: { code: 'CHANGED_MEANWHILE' },
+    })
   if ((await refreshesThisMonth(action.clientSiteId, now, db)) >= allowance.monthly)
-    throw createError({ statusCode: 429, message: 'Monthly article update limit reached' })
+    throw createError({
+      statusCode: 429,
+      message: 'Monthly article update limit reached',
+      data: { code: 'ARTICLE_UPDATE_LIMIT' },
+    })
 
   const operation = await reserveArticleCredit(
     action.clientSiteId,
@@ -549,12 +557,21 @@ export const queueContentAction = async (
     await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "ClientSite" WHERE "id" = ${action.clientSiteId} FOR UPDATE`
       if ((await refreshesThisMonth(action.clientSiteId, now, tx)) >= allowance.monthly)
-        throw createError({ statusCode: 429, message: 'Monthly article update limit reached' })
+        throw createError({
+          statusCode: 429,
+          message: 'Monthly article update limit reached',
+          data: { code: 'ARTICLE_UPDATE_LIMIT' },
+        })
       const queued = await tx.contentAction.updateMany({
         where: { id: action.id, clientSiteId: action.clientSiteId, status: { in: ['SUGGESTED', 'FAILED'] } },
         data: { status: 'QUEUED', queuedAt: now, processingUntil: null, creditOperationId: operation.id, error: null },
       })
-      if (!queued.count) throw createError({ statusCode: 409, message: 'This suggestion changed meanwhile' })
+      if (!queued.count)
+        throw createError({
+          statusCode: 409,
+          message: 'This suggestion changed meanwhile',
+          data: { code: 'CHANGED_MEANWHILE' },
+        })
     })
   } catch (error) {
     await settleArticleCredit(operation, false, { contentActionId: action.id })
@@ -610,7 +627,8 @@ export const applyContentAction = async (
   userId: string,
   now = new Date(),
 ) => {
-  if (action.status !== 'READY') throw createError({ statusCode: 409, message: 'This update is not ready' })
+  if (action.status !== 'READY')
+    throw createError({ statusCode: 409, message: 'This update is not ready', data: { code: 'CHANGED_MEANWHILE' } })
   const proposal = proposalSchema.parse(action.proposal)
   const target = await db.contentAction.findFirstOrThrow({
     where: { id: action.id, clientSiteId: action.clientSiteId },
@@ -634,7 +652,11 @@ export const applyContentAction = async (
     },
   })
   if (target.article.status !== 'published' || articleHash(target.article) !== proposal.baseHash)
-    throw createError({ statusCode: 409, message: 'The article changed after this update was prepared' })
+    throw createError({
+      statusCode: 409,
+      message: 'The article changed after this update was prepared',
+      data: { code: 'UPDATE_ARTICLE_CHANGED' },
+    })
 
   const metrics = calculateArticleMetrics(
     proposal.content,
@@ -646,7 +668,12 @@ export const applyContentAction = async (
       where: { id: action.id, clientSiteId: action.clientSiteId, status: 'READY' },
       data: { status: 'APPLIED', appliedAt: now, snapshot: snapshotOf(target.article) as never },
     })
-    if (!applied.count) throw createError({ statusCode: 409, message: 'This update changed meanwhile' })
+    if (!applied.count)
+      throw createError({
+        statusCode: 409,
+        message: 'This update changed meanwhile',
+        data: { code: 'CHANGED_MEANWHILE' },
+      })
     const updated = await tx.article.updateMany({
       where: {
         id: target.articleId,
@@ -670,7 +697,12 @@ export const applyContentAction = async (
         savedTimeMinutes: metrics.savedTimeMinutes,
       },
     })
-    if (!updated.count) throw createError({ statusCode: 409, message: 'The article changed meanwhile' })
+    if (!updated.count)
+      throw createError({
+        statusCode: 409,
+        message: 'The article changed meanwhile',
+        data: { code: 'CHANGED_MEANWHILE' },
+      })
     // Measure the result once the page had time to move, whatever the regular schedule says.
     await tx.keywordCluster.updateMany({
       where: { articleId: target.articleId, status: 'USED' },
@@ -693,7 +725,11 @@ export const rollbackContentAction = async (
   userId: string,
 ) => {
   if (action.status !== 'APPLIED')
-    throw createError({ statusCode: 409, message: 'Only an applied update can be undone' })
+    throw createError({
+      statusCode: 409,
+      message: 'Only an applied update can be undone',
+      data: { code: 'CHANGED_MEANWHILE' },
+    })
   const proposal = proposalSchema.parse(action.proposal)
   const snapshot = snapshotSchema.parse(action.snapshot)
   const target = await db.contentAction.findFirstOrThrow({
@@ -709,14 +745,23 @@ export const rollbackContentAction = async (
     articleHash(target.article) !== articleHash(proposal) ||
     JSON.stringify(target.article.sources) !== JSON.stringify(writtenSources)
   )
-    throw createError({ statusCode: 409, message: 'The article changed after this update; rollback refused' })
+    throw createError({
+      statusCode: 409,
+      message: 'The article changed after this update; rollback refused',
+      data: { code: 'ROLLBACK_ARTICLE_CHANGED' },
+    })
 
   await db.$transaction(async (tx) => {
     const reverted = await tx.contentAction.updateMany({
       where: { id: action.id, clientSiteId: action.clientSiteId, status: 'APPLIED' },
       data: { status: 'ROLLED_BACK' },
     })
-    if (!reverted.count) throw createError({ statusCode: 409, message: 'This update changed meanwhile' })
+    if (!reverted.count)
+      throw createError({
+        statusCode: 409,
+        message: 'This update changed meanwhile',
+        data: { code: 'CHANGED_MEANWHILE' },
+      })
     const updated = await tx.article.updateMany({
       where: {
         id: target.articleId,
@@ -730,7 +775,12 @@ export const rollbackContentAction = async (
       },
       data: { ...snapshot, contentUpdatedAt: new Date() },
     })
-    if (!updated.count) throw createError({ statusCode: 409, message: 'The article changed meanwhile' })
+    if (!updated.count)
+      throw createError({
+        statusCode: 409,
+        message: 'The article changed meanwhile',
+        data: { code: 'CHANGED_MEANWHILE' },
+      })
   })
   await publishChange(target.articleId, action.clientSiteId, target.article.status)
   await logAction({
@@ -746,5 +796,10 @@ export const dismissContentAction = async (db: DatabaseClient, action: ActionRef
     where: { id: action.id, clientSiteId: action.clientSiteId, status: { in: ['SUGGESTED', 'READY', 'FAILED'] } },
     data: { status: 'DISMISSED' },
   })
-  if (!dismissed.count) throw createError({ statusCode: 409, message: 'This suggestion can no longer be dismissed' })
+  if (!dismissed.count)
+    throw createError({
+      statusCode: 409,
+      message: 'This suggestion can no longer be dismissed',
+      data: { code: 'CHANGED_MEANWHILE' },
+    })
 }

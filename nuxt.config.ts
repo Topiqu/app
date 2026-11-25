@@ -62,6 +62,13 @@ const CRAWL_ROUTES = Object.fromEntries(
 
 export default defineNuxtConfig({
   hooks: {
+    // Ahead of Nuxt's own handler, which `nitro.errorHandler` would replace instead of precede.
+    'nitro:config': (config) => {
+      config.errorHandler = [
+        fileURLToPath(new URL('./server/error.ts', import.meta.url)).replace(/\\/g, '/'),
+        config.errorHandler ?? [],
+      ].flat()
+    },
     'build:manifest': (manifest) => {
       // Keep rendered-module preloads and NuxtLink navigation prefetching, but do not
       // download every async dialog and its dependencies through blanket SSR hints.

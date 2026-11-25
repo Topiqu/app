@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
       throw createError({
         statusCode: 400,
         message: 'Google did not return offline access. Revoke Topiqu access and try again.',
+        data: { code: 'GOOGLE_OFFLINE_ACCESS' },
       })
     const [identity, sites] = await Promise.all([
       getGoogleIdentity(tokens.access_token),

@@ -9,8 +9,8 @@ export const requireAiPlan = async (clientSiteId: string, message: string) => {
     select: { plan: true },
   })
 
-  if (!site) throw createError({ statusCode: 404, message })
-  if (!hasAiPlan(site.plan)) throw createError({ statusCode: 403, message })
+  if (!site) throw createError({ statusCode: 404, message, data: { code: 'NOT_FOUND' } })
+  if (!hasAiPlan(site.plan)) throw createError({ statusCode: 403, message, data: { code: 'AI_PLAN_REQUIRED' } })
 
   return site
 }

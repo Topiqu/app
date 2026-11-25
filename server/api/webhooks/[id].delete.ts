@@ -3,7 +3,7 @@ export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
 
   const deleted = await db.webhook.deleteMany({ where: { id, clientSiteId } })
-  if (!deleted.count) throw createError({ statusCode: 404, message: 'Webhook not found' })
+  if (!deleted.count) throw createError({ statusCode: 404, message: 'Webhook not found', data: { code: 'NOT_FOUND' } })
   await logAction({
     action: 'WEBHOOK_DELETED',
     userId: user.id,

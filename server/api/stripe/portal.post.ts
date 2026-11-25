@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   if (session.role !== 'superadmin') await requireTenantScope(event, 'BILLING_CHANGE', clientSiteId)
   if (clientSiteId) await assertBlogNotClosing(clientSiteId, 'This blog is closing')
   if (!clientSiteId || !origin) {
-    throw createError({ statusCode: 400, message: 'Missing required fields' })
+    throw createError({ statusCode: 400, message: 'Missing required fields', data: { code: 'INVALID_REQUEST' } })
   }
 
   const clientSite = await prisma.clientSite.findUnique({
@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
     select: { stripeCustomerId: true },
   })
   if (!clientSite?.stripeCustomerId) {
-    throw createError({ statusCode: 400, message: 'No active subscription' })
+    throw createError({ statusCode: 400, message: 'No active subscription', data: { code: 'NO_SUBSCRIPTION' } })
   }
 
   const stripe = useStripe()

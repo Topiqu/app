@@ -5,7 +5,8 @@ export default defineEventHandler(async (event) => {
   const source = id
     ? await db.knowledgeSource.findFirst({ where: { id, clientSiteId }, select: { id: true, kind: true, title: true } })
     : null
-  if (!source) throw createError({ statusCode: 404, statusMessage: 'Knowledge source not found' })
+  if (!source)
+    throw createError({ statusCode: 404, statusMessage: 'Knowledge source not found', data: { code: 'NOT_FOUND' } })
   await db.knowledgeSource.delete({ where: { id: source.id } })
   await logAction({
     action: 'KNOWLEDGE_SOURCE_DELETED',

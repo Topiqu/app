@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
   const { user, db } = await requireDb(event, { role: ['admin', 'superadmin'], clientSite: true })
   if (user.role !== 'superadmin') await requireTenantScope(event, 'INTEGRATION_CONTROL', user.clientSiteId)
 
-  const { enabled } = z.object({ enabled: z.boolean() }).parse(await readBody(event))
+  const { enabled } = parseBody(z.object({ enabled: z.boolean() }), await readBody(event))
   const clientSiteId = user.clientSiteId!
   const site = await db.clientSite.findUnique({
     where: { id: clientSiteId },
@@ -21,17 +21,31 @@ export default defineEventHandler(async (event) => {
     throw createError({
       statusCode: 403,
       message: 'Search Console Autopilot requires an active Search Console feature',
+      data: { code: 'PLAN_UPGRADE_REQUIRED' },
     })
   if (enabled && !active.has('AI'))
-    throw createError({ statusCode: 409, message: 'Enable AI before enabling Search Console Autopilot' })
+    throw createError({
+      statusCode: 409,
+      message: 'Enable AI before enabling Search Console Autopilot',
+      data: { code: 'AI_DISABLED' },
+    })
 
   const connection = await db.searchConsoleConnection.findUnique({
     where: { clientSiteId },
     select: { propertyUrl: true, autopilotEnabled: true },
   })
-  if (!connection) throw createError({ statusCode: 404, message: 'Search Console is not connected' })
+  if (!connection)
+    throw createError({
+      statusCode: 404,
+      message: 'Search Console is not connected',
+      data: { code: 'SEARCH_CONSOLE_NOT_CONNECTED' },
+    })
   if (enabled && !connection.propertyUrl)
-    throw createError({ statusCode: 409, message: 'Choose a Search Console property first' })
+    throw createError({
+      statusCode: 409,
+      message: 'Choose a Search Console property first',
+      data: { code: 'SEARCH_CONSOLE_PROPERTY_REQUIRED' },
+    })
 
   if (connection.autopilotEnabled !== enabled) {
     await db.searchConsoleConnection.update({ where: { clientSiteId }, data: { autopilotEnabled: enabled } })

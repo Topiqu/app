@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, message: t('common.errors.unauthorized')! })
 
   const clientId = getRouterParam(event, 'id')
-  if (!clientId) throw createError({ statusCode: 400, message: 'Missing client ID' })
+  if (!clientId) throw createError({ statusCode: 400, message: 'Missing client ID', data: { code: 'INVALID_REQUEST' } })
 
   if (user.role === 'admin' && user.clientSiteId !== clientId)
     throw createError({ statusCode: 403, message: t('common.errors.unauthorized')! })

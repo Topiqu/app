@@ -78,9 +78,7 @@ export default defineEventHandler(async (event) => {
   const UpdateSchema = models.ClientSiteScalarSchema.pick(fieldMask(editableFields)).partial()
 
   const parsed = UpdateSchema.safeParse(pickFields(scalarBody, editableFields))
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, message: parsed.error.message })
-  }
+  if (!parsed.success) throw validationError(parsed.error)
   const data: any = { ...parsed.data }
   // The column is free text; anything but a known level would silently read as LOW in every prompt.
   if (data.aiControversyLevel !== undefined) {
@@ -98,19 +96,31 @@ export default defineEventHandler(async (event) => {
   if (accentColor !== undefined) {
     const parsedColor = accentColor === null || accentColor === '' ? null : normalizeAccentColor(accentColor)
     if (parsedColor === null && accentColor !== null && accentColor !== '')
-      throw createError({ statusCode: 400, statusMessage: 'Invalid brand color' })
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'Invalid brand color',
+        data: { code: 'BRAND_COLOR_INVALID' },
+      })
     data.accentColor = parsedColor
   }
   if (brandGradient !== undefined) {
     const nextGradient = brandGradient === null ? null : parseBrandGradient(brandGradient)
     if (nextGradient === null && brandGradient !== null)
-      throw createError({ statusCode: 400, statusMessage: 'Invalid brand gradient' })
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'Invalid brand gradient',
+        data: { code: 'BRAND_GRADIENT_INVALID' },
+      })
     if (
       nextGradient &&
       !hasAdvancedBranding(data.plan ?? clientSite.plan) &&
       !equal(nextGradient, parseBrandGradient(clientSite.brandGradient))
     )
-      throw createError({ statusCode: 403, statusMessage: 'Brand gradients require a paid plan' })
+      throw createError({
+        statusCode: 403,
+        statusMessage: 'Brand gradients require a paid plan',
+        data: { code: 'PAID_PLAN_REQUIRED' },
+      })
     // A bare null is rejected for a nullable Json column; ZenStack needs the DbNull sentinel.
     data.brandGradient = nextGradient ?? DbNull
   }
@@ -119,12 +129,21 @@ export default defineEventHandler(async (event) => {
     !hasAdvancedBranding(data.plan ?? clientSite.plan) &&
     clientSite.typographyPreset !== 'CUSTOM'
   )
-    throw createError({ statusCode: 403, statusMessage: 'Custom fonts require a paid plan' })
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Custom fonts require a paid plan',
+      data: { code: 'PAID_PLAN_REQUIRED' },
+    })
   if (RELEASE_SCHEDULE_FIELDS.some((field) => field in data)) {
     // Validated as a whole: a window or interval is only wrong relative to its other end.
     const schedule = releaseScheduleOf({ ...clientSite, ...data })
     const invalid = schedule && releaseScheduleError(schedule)
-    if (invalid) throw createError({ statusCode: 400, statusMessage: `Invalid release schedule: ${invalid}` })
+    if (invalid)
+      throw createError({
+        statusCode: 400,
+        statusMessage: `Invalid release schedule: ${invalid}`,
+        data: { code: 'RELEASE_SCHEDULE_INVALID' },
+      })
     // A changed rhythm starts over from now rather than from a slot the old rules picked.
     data.nextReleaseAt = schedule ? nextRelease(schedule, {}) : null
   }

@@ -33,13 +33,14 @@ export const lockBlog = async (tx: DatabaseTransaction, id: string, { live = fal
         { id: string }[]
       >`SELECT id FROM "ClientSite" WHERE id = ${id} AND "deletedAt" IS NULL FOR UPDATE`
     : await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "ClientSite" WHERE id = ${id} FOR UPDATE`
-  if (!rows.length) throw createError({ statusCode: 404, message: 'Blog not found' })
+  if (!rows.length) throw createError({ statusCode: 404, message: 'Blog not found', data: { code: 'NOT_FOUND' } })
   return tx.clientSite.findUniqueOrThrow({ where: { id } })
 }
 
 export const lockBillingAccount = async (tx: DatabaseTransaction, id: string) => {
   const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "BillingAccount" WHERE id = ${id} FOR UPDATE`
-  if (!rows.length) throw createError({ statusCode: 404, message: 'Billing account not found' })
+  if (!rows.length)
+    throw createError({ statusCode: 404, message: 'Billing account not found', data: { code: 'NOT_FOUND' } })
   return tx.billingAccount.findUniqueOrThrow({ where: { id } })
 }
 

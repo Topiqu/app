@@ -13,7 +13,7 @@ const bodySchema = z.object({
 export default defineEventHandler(async (event) => {
   const { user, membership } = await requireTenantScope(event, 'BILLING_CHANGE')
   if (!(await consumeRateLimit(`billing-seats:${membership.clientSiteId}`, 10, 60)))
-    throw createError({ statusCode: 429, message: 'Too many billing changes' })
+    throw createError({ statusCode: 429, message: 'Too many billing changes', data: { code: 'RATE_LIMITED' } })
   await assertBlogNotClosing(membership.clientSiteId, 'This blog is closing')
   const body = await readValidatedBody(event, bodySchema.parse)
   return withBillingLease(membership.clientSiteId, async (leaseId) => {
@@ -30,7 +30,11 @@ export default defineEventHandler(async (event) => {
     rejectShopifyBilled(event, site.billingProvider)
     rejectAgencyBilled(site)
     if (!site.stripeSubscriptionId || (site.plan === 'CUSTOM' && site.paidTeamSeats === null))
-      throw createError({ statusCode: 409, message: 'Managed subscription required' })
+      throw createError({
+        statusCode: 409,
+        message: 'Managed subscription required',
+        data: { code: 'SUBSCRIPTION_NEEDS_SUPPORT' },
+      })
     const stripe = useStripe()
     const subscription = await stripe.subscriptions.retrieve(site.stripeSubscriptionId)
     if (
@@ -39,13 +43,25 @@ export default defineEventHandler(async (event) => {
       subscription.schedule ||
       subscription.cancel_at_period_end
     )
-      throw createError({ statusCode: 409, message: 'Resolve the existing subscription change first' })
+      throw createError({
+        statusCode: 409,
+        message: 'Resolve the existing subscription change first',
+        data: { code: 'SUBSCRIPTION_CHANGE_PENDING' },
+      })
     const primary = primaryPlanItem(subscription)
     const rawInterval = primary?.price.recurring?.interval
     if (!primary || (rawInterval !== 'month' && rawInterval !== 'year') || !subscriptionPlan(subscription))
-      throw createError({ statusCode: 409, message: 'Unsupported subscription' })
+      throw createError({
+        statusCode: 409,
+        message: 'Unsupported subscription',
+        data: { code: 'SUBSCRIPTION_NEEDS_SUPPORT' },
+      })
     if (subscription.items.data.length !== (subscriptionPlan(subscription) === 'CUSTOM' ? 2 : 1))
-      throw createError({ statusCode: 409, message: 'Subscription items need operator review' })
+      throw createError({
+        statusCode: 409,
+        message: 'Subscription items need operator review',
+        data: { code: 'SUBSCRIPTION_NEEDS_SUPPORT' },
+      })
     const interval = rawInterval === 'year' ? 'year' : 'month'
     const [base, member] = await Promise.all([
       getConfiguredPlanPrice('CUSTOM', interval),
@@ -85,7 +101,11 @@ export default defineEventHandler(async (event) => {
         quote.seats !== body.seats ||
         quote.interval !== interval)
     )
-      throw createError({ statusCode: 409, message: 'Subscription changed; request a new quote' })
+      throw createError({
+        statusCode: 409,
+        message: 'Subscription changed; request a new quote',
+        data: { code: 'BILLING_QUOTE_STALE' },
+      })
     // Decreases remove unused capacity now, bill the lower amount at renewal, and never issue a surprise refund.
     const preview = decrease
       ? null
@@ -113,7 +133,12 @@ export default defineEventHandler(async (event) => {
         interval,
         decrease,
       }
-    if (quote.due !== due) throw createError({ statusCode: 409, message: 'Invoice changed; request a new quote' })
+    if (quote.due !== due)
+      throw createError({
+        statusCode: 409,
+        message: 'Invoice changed; request a new quote',
+        data: { code: 'BILLING_QUOTE_STALE' },
+      })
     await renewBillingLease(membership.clientSiteId, leaseId)
     await stripe.subscriptions.update(
       subscription.id,

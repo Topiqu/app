@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
   const invitation = await prisma.tenantInvitation.findFirst({
     where: { id, clientSiteId: membership.clientSiteId, acceptedAt: null, revokedAt: null },
   })
-  if (!invitation) throw createError({ statusCode: 404, message: 'Invitation not found' })
+  if (!invitation) throw createError({ statusCode: 404, message: 'Invitation not found', data: { code: 'NOT_FOUND' } })
   const token = invitationToken()
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
   await prisma.$transaction(async (tx) => {
@@ -13,7 +13,12 @@ export default defineEventHandler(async (event) => {
       where: { id, clientSiteId: membership.clientSiteId, acceptedAt: null, revokedAt: null },
       data: { tokenHash: invitationTokenHash(token), expiresAt },
     })
-    if (!updated.count) throw createError({ statusCode: 409, message: 'Invitation is no longer available' })
+    if (!updated.count)
+      throw createError({
+        statusCode: 409,
+        message: 'Invitation is no longer available',
+        data: { code: 'INVITATION_UNAVAILABLE' },
+      })
   })
   await logAction({
     action: 'TENANT_INVITATION_RESENT',

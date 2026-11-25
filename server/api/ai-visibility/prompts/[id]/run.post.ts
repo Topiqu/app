@@ -3,15 +3,19 @@ export default defineEventHandler(async (event) => {
   await requireTenantScope(event, 'AI_USE', user.clientSiteId)
   await requireTenantScope(event, 'ANALYTICS_READ', user.clientSiteId)
   const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, message: 'Missing prompt ID' })
+  if (!id) throw createError({ statusCode: 400, message: 'Missing prompt ID', data: { code: 'INVALID_REQUEST' } })
   const prompt = await db.aiVisibilityPrompt.findUnique({
     where: { id },
     select: { id: true, clientSiteId: true, clientSite: { select: { plan: true } } },
   })
   if (!prompt || prompt.clientSiteId !== user.clientSiteId)
-    throw createError({ statusCode: 404, message: 'Prompt not found' })
+    throw createError({ statusCode: 404, message: 'Prompt not found', data: { code: 'NOT_FOUND' } })
   if (!['PREMIUM', 'CUSTOM'].includes(prompt.clientSite.plan))
-    throw createError({ statusCode: 403, message: 'AI visibility monitoring requires Premium' })
+    throw createError({
+      statusCode: 403,
+      message: 'AI visibility monitoring requires Premium',
+      data: { code: 'PLAN_UPGRADE_REQUIRED' },
+    })
 
   const result = await runVisibilityPrompt(prompt.id, user.id)
   // Provider errors (quota, billing, raw response bodies) stay in the run row and the logs.

@@ -30,7 +30,8 @@ export default defineEventHandler(async (event) => {
     })
     return prompt
   } catch (error: any) {
-    if (isUniqueViolation(error)) throw createError({ statusCode: 409, message: 'Prompt already exists' })
+    if (isUniqueViolation(error))
+      throw createError({ statusCode: 409, message: 'Prompt already exists', data: { code: 'ALREADY_EXISTS' } })
     throw error
   }
 })

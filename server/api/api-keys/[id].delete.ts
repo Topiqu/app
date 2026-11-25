@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
         data: { revokedAt: new Date() },
       })
     : { count: 0 }
-  if (!revoked.count) throw createError({ statusCode: 404, message: 'API key not found' })
+  if (!revoked.count) throw createError({ statusCode: 404, message: 'API key not found', data: { code: 'NOT_FOUND' } })
 
   await logAction({
     action: 'API_KEY_REVOKED',

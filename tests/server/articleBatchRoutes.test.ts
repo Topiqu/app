@@ -3,6 +3,7 @@ import { createError } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasAiPlan } from '../../shared/utils/plans'
+import { missingScope } from '../../server/utils/tenantMembership'
 import { articleQualityOf } from '../../shared/utils/articleQuality'
 import { releaseScheduleSettings } from '../../shared/utils/releaseSchedule'
 import { affordableArticleCount, articleCreditCost } from '../../shared/utils/articleCredits'
@@ -73,6 +74,7 @@ const tx = {
 const stubGlobals = () => {
   for (const [name, value] of Object.entries({
     createError,
+    missingScope,
     requireTenantMember: mocks.member,
     hasTenantScope: (membership: { role: string; scopes: string[] }, scope: string) =>
       membership.role === 'OWNER' || membership.scopes.includes(scope),

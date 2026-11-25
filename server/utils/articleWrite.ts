@@ -14,7 +14,7 @@ const assertTenantSeries = async (
     typeof articleSeriesId !== 'string' ||
     !(await db.articleSeries.count({ where: { id: articleSeriesId, clientSiteId, deletedAt: null } }))
   )
-    throw createError({ statusCode: 400, message: 'Unknown article series' })
+    throw createError({ statusCode: 400, message: 'Unknown article series', data: { code: 'SERIES_UNKNOWN' } })
 }
 
 /** The editor's create. `POST /api/v1/articles` calls it too, as the API key's member. */
@@ -37,7 +37,7 @@ export const createArticle = async (event: H3Event, body: Record<string, any>) =
     (body.status === 'published' || body.releaseAt) &&
     !hasTenantScope((await requireTenantMember(event)).membership, 'ARTICLE_PUBLISH')
   )
-    throw createError({ statusCode: 403, message: 'Missing tenant scope: ARTICLE_PUBLISH' })
+    throw missingScope('ARTICLE_PUBLISH')
 
   if (body.releaseAt && new Date(body.releaseAt).getTime() > Date.now()) body.status = 'draft'
   else if (body.status === 'published') body.releaseAt = null
@@ -242,7 +242,7 @@ export const updateArticle = async (
     throw createError({ statusCode: 400, message: t('common.messages.articleTitleRequired')! })
   if (typeof rawBody.content === 'string' && !rawBody.content.trim()) rawBody.content = '<p></p>'
   if (rawBody.imageCredit === null) rawBody.imageCredit = DbNull
-  const body = ArticleUpdateSchema.parse(rawBody)
+  const body = parseBody(ArticleUpdateSchema, rawBody)
 
   const currentDate = new Date()
   const maxDate = new Date(currentDate.getFullYear() + 100, 11, 31, 23, 59)
@@ -306,8 +306,7 @@ export const updateArticle = async (
   // Whatever readers see is a publishing decision: going live, scheduling, and any change to a live article.
   const affectsLiveArticle =
     previousArticle.status === ArticleStatus.published || body.status === ArticleStatus.published || body.releaseAt
-  if (affectsLiveArticle && !hasTenantScope(membership, 'ARTICLE_PUBLISH'))
-    throw createError({ statusCode: 403, message: 'Missing tenant scope: ARTICLE_PUBLISH' })
+  if (affectsLiveArticle && !hasTenantScope(membership, 'ARTICLE_PUBLISH')) throw missingScope('ARTICLE_PUBLISH')
   if ((body.status === ArticleStatus.published || body.releaseAt) && previousArticle.clientSite?.publishToWeb === false)
     throw createError({ statusCode: 403, message: t('common.errors.publicationChannelDisabled')! })
 

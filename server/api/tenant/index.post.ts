@@ -49,7 +49,8 @@ export default defineEventHandler(async (event) => {
     where: { id: user.sessionId, userId: user.id },
     select: { id: true },
   })
-  if (!session) throw createError({ statusCode: 401, message: 'Active session required' })
+  if (!session)
+    throw createError({ statusCode: 401, message: 'Active session required', data: { code: 'SIGN_IN_REQUIRED' } })
 
   const [domainConflict, nameConflict] = await Promise.all([
     isDomainTaken(domain),

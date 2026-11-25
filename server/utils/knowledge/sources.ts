@@ -70,7 +70,11 @@ export const assertCitableUrl = async (url: string) => {
   try {
     return (await assertPublicHttpsUrl(url)).toString()
   } catch {
-    throw createError({ statusCode: 422, statusMessage: 'Public source URL must be a public https address' })
+    throw createError({
+      statusCode: 422,
+      statusMessage: 'Public source URL must be a public https address',
+      data: { code: 'KNOWLEDGE_URL_INVALID' },
+    })
   }
 }
 

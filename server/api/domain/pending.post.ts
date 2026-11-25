@@ -6,7 +6,7 @@ import { domainBillingSelect, requireCustomDomainBilling } from '../../utils/dom
 export default defineEventHandler(async (event) => {
   const { user, db, clientSiteId } = await requireDomainAccess(event)
   if (!(await consumeRateLimit(`domain-request:${clientSiteId}`, 10, 600)))
-    throw createError({ statusCode: 429, message: 'Too many domain requests' })
+    throw createError({ statusCode: 429, message: 'Too many domain requests', data: { code: 'RATE_LIMITED' } })
   const body = await readValidatedBody(event, z.object({ domain: z.string().trim().min(1).max(253) }).parse)
   const domain = normalizeDomain(body.domain)
 
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     where: { id: clientSiteId },
     select: { ...domainBillingSelect, domain: true, pendingDomain: true },
   })
-  if (!site) throw createError({ statusCode: 404, message: 'Client site not found' })
+  if (!site) throw createError({ statusCode: 404, message: 'Client site not found', data: { code: 'NOT_FOUND' } })
   if (site.pendingDomain)
     throw createError({ statusCode: 409, message: 'A domain change is already pending', data: { code: 'pending' } })
 

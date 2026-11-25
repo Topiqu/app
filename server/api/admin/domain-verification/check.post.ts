@@ -8,12 +8,21 @@ export default defineEventHandler(async (event) => {
       userId: user.id,
       clientSiteId,
     })
-    throw createError({ statusCode: 429, message: 'Too many verification attempts. Try again later.' })
+    throw createError({
+      statusCode: 429,
+      message: 'Too many verification attempts. Try again later.',
+      data: { code: 'RATE_LIMITED' },
+    })
   }
 
   const site = await db.clientSite.findUnique({ where: { id: clientSiteId } })
-  if (!site) throw createError({ statusCode: 404, message: 'Client site not found' })
-  if (!site.domainVerificationToken) throw createError({ statusCode: 409, message: 'Start domain verification first' })
+  if (!site) throw createError({ statusCode: 404, message: 'Client site not found', data: { code: 'NOT_FOUND' } })
+  if (!site.domainVerificationToken)
+    throw createError({
+      statusCode: 409,
+      message: 'Start domain verification first',
+      data: { code: 'DOMAIN_VERIFICATION_NOT_STARTED' },
+    })
 
   const result = await checkDomainDns(site.domain, site.domainVerificationToken)
   const connection = await db.domainConnection.findUnique({ where: { host: site.domain }, select: { id: true } })

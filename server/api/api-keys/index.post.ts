@@ -17,15 +17,23 @@ export default defineEventHandler(async (event) => {
   if (writes) {
     const site = await prisma.clientSite.findUnique({ where: { id: clientSiteId }, select: { plan: true } })
     if (!site || site.plan === 'BASIC')
-      throw createError({ statusCode: 403, message: 'Writing through the API requires a paid plan' })
+      throw createError({
+        statusCode: 403,
+        message: 'Writing through the API requires a paid plan',
+        data: { code: 'PAID_PLAN_REQUIRED' },
+      })
   }
   // A key acts for its creator, so nobody can mint one that does more than they may.
   const missing = requiredTenantScopes(scopes).filter((scope) => !hasTenantScope(membership, scope))
-  if (missing.length) throw createError({ statusCode: 403, message: `Missing tenant scope: ${missing.join(', ')}` })
+  if (missing[0]) throw missingScope(missing[0])
 
   const db = await getEnhancedPrisma(user)
   if ((await db.apiKey.count({ where: { clientSiteId, revokedAt: null, deletedAt: null } })) >= MAX_API_KEYS)
-    throw createError({ statusCode: 409, message: `At most ${MAX_API_KEYS} API keys per site` })
+    throw createError({
+      statusCode: 409,
+      message: `At most ${MAX_API_KEYS} API keys per site`,
+      data: { code: 'API_KEY_LIMIT', max: MAX_API_KEYS },
+    })
 
   const secret = createApiKeySecret()
   const apiKey = await db.apiKey.create({

@@ -4,7 +4,7 @@ export default defineEventHandler(async (event) => {
   const current = id
     ? await prisma.mediaAsset.findFirst({ where: { id, clientSiteId: user.clientSiteId!, purgedAt: null } })
     : null
-  if (!current) throw createError({ statusCode: 404, statusMessage: 'Media not found' })
+  if (!current) throw createError({ statusCode: 404, statusMessage: 'Media not found', data: { code: 'NOT_FOUND' } })
   const asset = await prisma.mediaAsset.update({
     where: { id: current.id },
     data: { archivedAt: null, purgeAfter: null },

@@ -2,7 +2,7 @@ export default defineEventHandler(async (event) => {
   const { user } = await requireTenantScope(event, 'ARTICLE_WRITE')
   const articleId = getQuery(event).articleId
   if (typeof articleId !== 'string' || (articleId !== 'new' && !/^[0-9a-f-]{36}$/i.test(articleId)))
-    throw createError({ statusCode: 400, message: 'Invalid article id' })
+    throw createError({ statusCode: 400, message: 'Invalid article id', data: { code: 'INVALID_REQUEST' } })
   let cursor: string | undefined
   for (;;) {
     const sessions = await prisma.articleGenerationSession.findMany({

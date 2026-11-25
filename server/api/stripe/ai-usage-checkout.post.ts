@@ -17,7 +17,8 @@ export default defineEventHandler(async (event) => {
   })
   rejectShopifyBilled(event, site.billingProvider)
   rejectAgencyBilled(site)
-  if (!hasAiPlan(site.plan)) throw createError({ statusCode: 403, message: 'AI plan required' })
+  if (!hasAiPlan(site.plan))
+    throw createError({ statusCode: 403, message: 'AI plan required', data: { code: 'AI_PLAN_REQUIRED' } })
   const pack = AI_USAGE_PACKS[packId]
   const { translate } = await useServerI18n(event)
   const returnUrl = await billingReturnUrl(event, origin, locale, user.language)

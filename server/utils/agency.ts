@@ -26,7 +26,8 @@ export const requireAgencyMember = async (event: H3Event, { owner = false } = {}
     select: { id: true, role: true, scopes: true, accountId: true },
   })
   if (!member) throw createError({ statusCode: 404, message: 'No agency', data: { code: 'NO_AGENCY' } })
-  if (owner && member.role !== 'OWNER') throw createError({ statusCode: 403, message: 'Agency owner required' })
+  if (owner && member.role !== 'OWNER')
+    throw createError({ statusCode: 403, message: 'Agency owner required', data: { code: 'AGENCY_OWNER_REQUIRED' } })
   return { user, member, db }
 }
 
@@ -38,7 +39,8 @@ export const requireAgencyBlog = async (db: PolicyClient, accountId: string, cli
     where: { id: accountId },
     select: { agencySites: { where: { id: clientSiteId }, select: { id: true } } },
   })
-  if (!account?.agencySites.length) throw createError({ statusCode: 404, message: 'Blog not found' })
+  if (!account?.agencySites.length)
+    throw createError({ statusCode: 404, message: 'Blog not found', data: { code: 'NOT_FOUND' } })
 }
 
 /**

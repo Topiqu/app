@@ -390,7 +390,7 @@ export const assertAgencyNotClosing = (account: { closingAt: Date | null }) => {
 /** Billing is frozen while a blog closes: nobody could cancel a new subscription once the blog is gone. */
 export const assertBlogNotClosing = async (clientSiteId: string, message: string) => {
   const site = await prisma.clientSite.findUnique({ where: { id: clientSiteId }, select: { closingAt: true } })
-  if (site?.closingAt) throw createError({ statusCode: 409, message })
+  if (site?.closingAt) throw createError({ statusCode: 409, message, data: { code: 'BLOG_CLOSING' } })
 }
 
 const sendQuietly = async (description: string, context: Record<string, unknown>, send: () => Promise<unknown>) => {
@@ -480,7 +480,11 @@ export const sendDeletionConfirmEmail = (
 export const scheduleAccountDeletion = async (userId: string, confirmedSiteIds: string[], event: H3Event) => {
   const [blogs, agencies] = await Promise.all([closingBlogs(userId), closingAgencies(userId)])
   if (!sameLiveBlogs(blogs, confirmedSiteIds))
-    throw createError({ statusCode: 409, message: 'Blogs changed since the request' })
+    throw createError({
+      statusCode: 409,
+      message: 'Blogs changed since the request',
+      data: { code: 'CHANGED_MEANWHILE' },
+    })
 
   const now = new Date()
   const scheduledFor = new Date(now.getTime() + ACCOUNT_DELETION_GRACE_DAYS * DAY_MS)
@@ -491,7 +495,8 @@ export const scheduleAccountDeletion = async (userId: string, confirmedSiteIds: 
       where: { id: userId, deletedAt: null },
       select: { id: true, email: true, username: true, language: true },
     })
-    if (!current) throw createError({ statusCode: 409, message: 'Account is not active' })
+    if (!current)
+      throw createError({ statusCode: 409, message: 'Account is not active', data: { code: 'ACCOUNT_NOT_ACTIVE' } })
     await tx.user.update({
       where: { id: userId },
       data: {

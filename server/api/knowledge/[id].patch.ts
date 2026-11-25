@@ -19,12 +19,21 @@ export default defineEventHandler(async (event) => {
         select: { id: true, kind: true, title: true, contentHash: true, publicUrl: true },
       })
     : null
-  if (!current) throw createError({ statusCode: 404, statusMessage: 'Knowledge source not found' })
+  if (!current)
+    throw createError({ statusCode: 404, statusMessage: 'Knowledge source not found', data: { code: 'NOT_FOUND' } })
   if (body.text !== undefined && current.kind !== 'NOTE')
-    throw createError({ statusCode: 400, statusMessage: 'Only notes can be edited in place' })
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Only notes can be edited in place',
+      data: { code: 'KNOWLEDGE_NOTE_ONLY' },
+    })
   // A feed's links and dates are its products' own; a source-level override would misdate them.
   if (['FEED', 'SHOPIFY'].includes(current.kind) && (body.publicUrl !== undefined || body.validAsOf !== undefined))
-    throw createError({ statusCode: 400, statusMessage: 'A feed has no public URL or validity date' })
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'A feed has no public URL or validity date',
+      data: { code: 'KNOWLEDGE_FEED_FIELDS' },
+    })
 
   const content = body.text === undefined ? undefined : normalizeKnowledgeText(body.text)
   const contentChanged = content !== undefined && hashKnowledge(content) !== current.contentHash

@@ -39,7 +39,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, statusMessage: 'Knowledge quota reached', data: { code: 'KNOWLEDGE_QUOTA' } })
 
   if (Number(getRequestHeader(event, 'content-length') ?? 0) > KNOWLEDGE_LIMITS.maxFileBytes + 64 * 1024)
-    throw createError({ statusCode: 413, statusMessage: 'Knowledge upload is too large' })
+    throw createError({
+      statusCode: 413,
+      statusMessage: 'Knowledge upload is too large',
+      data: { code: 'FILE_TOO_LARGE' },
+    })
   const parts = (await readMultipartFormData(event)) ?? []
   const text = (name: string) => {
     const part = parts.find((entry) => entry.name === name && !entry.filename)
@@ -65,7 +69,7 @@ export default defineEventHandler(async (event) => {
   const fields = FieldsSchema.safeParse(raw)
   const options = OptionsSchema.safeParse(raw)
   if (!fields.success || !options.success)
-    throw createError({ statusCode: 400, statusMessage: 'Invalid knowledge source' })
+    throw createError({ statusCode: 400, statusMessage: 'Invalid knowledge source', data: { code: 'INVALID_REQUEST' } })
   const input = fields.data
 
   let extracted: ExtractedKnowledge
@@ -75,11 +79,11 @@ export default defineEventHandler(async (event) => {
   try {
     if (input.kind === 'NOTE') {
       if (input.text.length > KNOWLEDGE_LIMITS.maxNoteCharacters)
-        throw createError({ statusCode: 413, statusMessage: 'Note is too long' })
+        throw createError({ statusCode: 413, statusMessage: 'Note is too long', data: { code: 'NOTE_TOO_LONG' } })
       extracted = { title: input.title, content: normalizeKnowledgeText(input.text), mimeType: 'text/markdown' }
     } else if (input.kind === 'FILE') {
       const file = parts.find((entry) => entry.name === 'file' && entry.filename)
-      if (!file) throw createError({ statusCode: 400, statusMessage: 'Missing file' })
+      if (!file) throw createError({ statusCode: 400, statusMessage: 'Missing file', data: { code: 'FILE_REQUIRED' } })
       originalFilename = file.filename!.split(/[/\\]/).pop()!.slice(0, 255)
       sizeBytes = file.data.byteLength
       extracted = await extractKnowledgeFile(new Uint8Array(file.data), originalFilename)
@@ -113,7 +117,11 @@ export default defineEventHandler(async (event) => {
         ? await assertCitableUrl(options.data.publicUrl)
         : null
   if (isPublic && !publicUrl)
-    throw createError({ statusCode: 422, statusMessage: 'A public source needs its canonical URL' })
+    throw createError({
+      statusCode: 422,
+      statusMessage: 'A public source needs its canonical URL',
+      data: { code: 'KNOWLEDGE_URL_REQUIRED' },
+    })
 
   if (limits.usage.characters + extracted.content.length > limits.maxCharacters)
     throw createError({ statusCode: 409, statusMessage: 'Knowledge quota reached', data: { code: 'KNOWLEDGE_QUOTA' } })

@@ -5,17 +5,21 @@ export default defineEventHandler(async (event) => {
   const { membership } = await requireTenantScope(event, 'INTEGRATION_CONTROL', user.clientSiteId)
   const pending = await linkedShopifyInstallation(event)
   if (!pending)
-    throw createError({ statusCode: 403, message: 'The Shopify link has expired. Open Topiqu from Shopify again.' })
+    throw createError({
+      statusCode: 403,
+      message: 'The Shopify link has expired. Open Topiqu from Shopify again.',
+      data: { code: 'SHOPIFY_LINK_EXPIRED' },
+    })
   const clientSiteId = user.clientSiteId!
   const site = await prisma.clientSite.findUnique({
     where: { id: clientSiteId },
     select: { plan: true, stripeSubscriptionId: true, billingProvider: true },
   })
-  if (!site) throw createError({ statusCode: 404, message: 'Project not found' })
+  if (!site) throw createError({ statusCode: 404, message: 'Project not found', data: { code: 'NOT_FOUND' } })
   // Existing Stripe customers keep Stripe; anyone else entering through Shopify pays through Shopify.
   const shopifyBilled = !site.stripeSubscriptionId && site.plan !== 'CUSTOM'
   if (shopifyBilled && site.billingProvider !== 'SHOPIFY' && !hasTenantScope(membership, 'BILLING_CHANGE'))
-    throw createError({ statusCode: 403, message: 'Missing tenant scope: BILLING_CHANGE' })
+    throw missingScope('BILLING_CHANGE')
 
   const connectionId = await prisma.$transaction(async (tx) => {
     const installation = await tx.shopifyInstallation.findUnique({
@@ -34,7 +38,11 @@ export default defineEventHandler(async (event) => {
     })
     const claimed = await tx.shopifyInstallation.deleteMany({ where: { id: pending.id } })
     if (!installation || !claimed.count)
-      throw createError({ statusCode: 409, message: 'The Shopify store was already linked' })
+      throw createError({
+        statusCode: 409,
+        message: 'The Shopify store was already linked',
+        data: { code: 'SHOPIFY_ALREADY_LINKED' },
+      })
     const { shop } = installation
     const current = await tx.shopifyConnection.findUnique({
       where: { clientSiteId },
@@ -46,13 +54,21 @@ export default defineEventHandler(async (event) => {
     })
     if (current && current.shop !== shop) {
       if (current.status !== 'REVOKED')
-        throw createError({ statusCode: 409, message: 'Disconnect the current Shopify store from this project first' })
+        throw createError({
+          statusCode: 409,
+          message: 'Disconnect the current Shopify store from this project first',
+          data: { code: 'SHOPIFY_DISCONNECT_FIRST' },
+        })
       await tx.shopifyConnection.delete({ where: { id: current.id } })
     }
     // A store moves only off a project that already disconnected it.
     if (owner && owner.clientSiteId !== clientSiteId) {
       if (owner.status !== 'REVOKED')
-        throw createError({ statusCode: 409, message: 'This Shopify store is linked to another Topiqu project' })
+        throw createError({
+          statusCode: 409,
+          message: 'This Shopify store is linked to another Topiqu project',
+          data: { code: 'SHOPIFY_LINKED_ELSEWHERE' },
+        })
       await tx.shopifyConnection.delete({ where: { id: owner.id } })
     }
     const data = {

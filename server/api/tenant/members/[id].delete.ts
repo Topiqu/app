@@ -4,12 +4,14 @@ export default defineEventHandler(async (event) => {
   const target = await prisma.tenantMembership.findFirst({
     where: { id, clientSiteId: membership.clientSiteId, deletedAt: null },
   })
-  if (!target) throw createError({ statusCode: 404, message: 'Member not found' })
-  if (target.role === 'OWNER') throw createError({ statusCode: 403, message: 'Owner cannot be removed' })
+  if (!target) throw createError({ statusCode: 404, message: 'Member not found', data: { code: 'NOT_FOUND' } })
+  if (target.role === 'OWNER')
+    throw createError({ statusCode: 403, message: 'Owner cannot be removed', data: { code: 'OWNER_PROTECTED' } })
   // The agency sync would recreate the row; it is managed from /admin/agency.
   if (target.billingAccountId)
     throw createError({ statusCode: 409, message: 'Managed by the agency', data: { code: 'AGENCY_MEMBERSHIP' } })
-  if (target.id === membership.id) throw createError({ statusCode: 400, message: 'You cannot remove yourself' })
+  if (target.id === membership.id)
+    throw createError({ statusCode: 400, message: 'You cannot remove yourself', data: { code: 'CANNOT_REMOVE_SELF' } })
   const removedAt = new Date()
   const [user, next, tenant, owner] = await Promise.all([
     prisma.user.findUnique({

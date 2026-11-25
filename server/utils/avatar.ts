@@ -26,7 +26,11 @@ export async function prepareAvatar(input: Uint8Array) {
       .toBuffer()
   } catch (error: any) {
     if (error?.statusCode) throw error
-    throw createError({ statusCode: 415, statusMessage: 'Invalid or unsupported image' })
+    throw createError({
+      statusCode: 415,
+      statusMessage: 'Invalid or unsupported image',
+      data: { code: 'IMAGE_INVALID' },
+    })
   }
 }
 
@@ -48,7 +52,10 @@ export async function moderateAvatar(avatar: Uint8Array) {
       throw createError({
         statusCode: 422,
         statusMessage: 'Avatar blocked by content moderation',
-        data: { reasons: moderation.ModerationLabels.map((label) => label.Name).filter(Boolean) },
+        data: {
+          code: 'IMAGE_BLOCKED',
+          reasons: moderation.ModerationLabels.map((label) => label.Name).filter(Boolean),
+        },
       })
     }
   } catch (error) {

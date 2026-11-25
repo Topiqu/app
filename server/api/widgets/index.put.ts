@@ -17,7 +17,8 @@ export default defineEventHandler(async (event) => {
   for (const widget of widgets) {
     if (widget.kind !== 'CTA' || !widget.config.image) continue
     const asset = assets.find((a) => a.id === widget.config.image!.assetId)
-    if (!asset) throw createError({ statusCode: 400, message: 'Unknown media asset' })
+    if (!asset)
+      throw createError({ statusCode: 400, message: 'Unknown media asset', data: { code: 'INVALID_REQUEST' } })
     widget.config.image = {
       assetId: asset.id,
       url: asset.deliveryUrl ?? asset.url,

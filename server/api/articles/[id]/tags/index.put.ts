@@ -3,7 +3,8 @@ import { z } from 'zod'
 export default defineEventHandler(async (event) => {
   const { user } = await requireTenantScope(event, 'ARTICLE_WRITE')
   const articleId = getRouterParam(event, 'id')
-  if (!articleId) throw createError({ statusCode: 400, message: 'Missing article id' })
+  if (!articleId)
+    throw createError({ statusCode: 400, message: 'Missing article id', data: { code: 'INVALID_REQUEST' } })
   await requireArticleAccess(event, articleId)
   const { tagIds } = await readValidatedBody(
     event,
@@ -19,7 +20,8 @@ export default defineEventHandler(async (event) => {
     where: { id: { in: tagIds }, clientSiteId: user.clientSiteId },
     select: { id: true },
   })
-  if (validTags.length !== tagIds.length) throw createError({ statusCode: 400, message: 'Invalid article tag' })
+  if (validTags.length !== tagIds.length)
+    throw createError({ statusCode: 400, message: 'Invalid article tag', data: { code: 'INVALID_REQUEST' } })
 
   const db = await getEnhancedPrisma(user)
   const changed = await db.$transaction(async (tx) => {

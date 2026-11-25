@@ -4,7 +4,8 @@ export default defineEventHandler(async (event) => {
     where: { clientSiteId: site.id },
     select: { id: true, shop: true },
   })
-  if (!connection) throw createError({ statusCode: 404, message: 'Connect Shopify first' })
+  if (!connection)
+    throw createError({ statusCode: 404, message: 'Connect Shopify first', data: { code: 'SHOPIFY_NOT_CONNECTED' } })
   const token = await shopifyAccessToken(connection.id)
   const blogs: ShopifyBlog[] = []
   let after: string | null = null

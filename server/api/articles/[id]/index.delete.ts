@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, message: t('common.errors.articleEditForbidden')! })
   // Deleting a live article takes it off the site, which is a publishing decision.
   if (article.status === 'published' && !hasTenantScope(membership, 'ARTICLE_PUBLISH'))
-    throw createError({ statusCode: 403, message: 'Missing tenant scope: ARTICLE_PUBLISH' })
+    throw missingScope('ARTICLE_PUBLISH')
   // Read first: translations cascade away with the article.
   const removedPaths = await articlePublicPaths(id, user.clientSiteId!)
   const deleted = await db.article.delete({ where: { id } })

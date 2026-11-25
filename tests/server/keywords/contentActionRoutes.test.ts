@@ -3,6 +3,7 @@ import { createError } from 'h3'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 
 import { stubNitroImports } from '../../helpers/nitroImports'
+import { missingScope } from '../../../server/utils/tenantMembership'
 
 async function stubImports() {
   await stubNitroImports(
@@ -63,6 +64,7 @@ beforeEach(async () => {
       return { membership: { scopes } }
     }),
   )
+  vi.stubGlobal('missingScope', missingScope)
   vi.stubGlobal('hasTenantScope', (membership: { scopes: string[] }, scope: string) =>
     membership.scopes.includes(scope),
   )

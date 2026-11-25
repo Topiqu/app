@@ -6,7 +6,8 @@ import { createError, getRequestWebStream } from 'h3'
 /** Certificate material must be bounded even for chunked requests and absent Content-Length. */
 export const readDomainBody = async <T>(event: H3Event, schema: ZodType<T>, maxBytes = 100000): Promise<T> => {
   const stream = getRequestWebStream(event)
-  if (!stream) throw createError({ statusCode: 400, message: 'Request body required' })
+  if (!stream)
+    throw createError({ statusCode: 400, message: 'Request body required', data: { code: 'INVALID_REQUEST' } })
   const reader = stream.getReader()
   const chunks: Uint8Array[] = []
   let size = 0

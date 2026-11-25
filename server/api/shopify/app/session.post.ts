@@ -3,7 +3,7 @@ import type { H3Event } from 'h3'
 // App Bridge fetches a fresh ID token and retries once when it sees this header.
 const invalidSession = (event: H3Event) => {
   setHeader(event, 'X-Shopify-Retry-Invalid-Session-Request', '1')
-  return createError({ statusCode: 401, message: 'Invalid Shopify session' })
+  return createError({ statusCode: 401, message: 'Invalid Shopify session', data: { code: 'SHOPIFY_LINK_EXPIRED' } })
 }
 
 // `subscribed: false` sends App Home to plan selection; null means unknown or billed outside Shopify.
@@ -71,7 +71,7 @@ export default defineEventHandler(async (event) => {
     where: { id: connection.clientSiteId },
     select: { name: true, plan: true, billingProvider: true },
   })
-  if (!site) throw createError({ statusCode: 404, message: 'Project not found' })
+  if (!site) throw createError({ statusCode: 404, message: 'Project not found', data: { code: 'NOT_FOUND' } })
   const shopifyBilled = site.billingProvider === 'SHOPIFY'
   return {
     linked: true,

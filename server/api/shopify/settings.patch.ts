@@ -8,12 +8,18 @@ const Settings = z.object({
 export default defineEventHandler(async (event) => {
   const { db, site } = await requireShopifyAccess(event)
   const parsed = Settings.safeParse(await readBody(event))
-  if (!parsed.success) throw createError({ statusCode: 400, message: 'Choose a blog and author' })
+  if (!parsed.success)
+    throw createError({
+      statusCode: 400,
+      message: 'Choose a blog and author',
+      data: { code: 'SHOPIFY_BLOG_AUTHOR_REQUIRED' },
+    })
   const connection = await db.shopifyConnection.findUnique({
     where: { clientSiteId: site.id },
     select: { id: true, shop: true },
   })
-  if (!connection) throw createError({ statusCode: 404, message: 'Connect Shopify first' })
+  if (!connection)
+    throw createError({ statusCode: 404, message: 'Connect Shopify first', data: { code: 'SHOPIFY_NOT_CONNECTED' } })
   const token = await shopifyAccessToken(connection.id)
   const result = await shopifyGraphql<{ blog: { id: string; title: string } | null }>(
     connection.shop,
@@ -21,7 +27,12 @@ export default defineEventHandler(async (event) => {
     'query TopiquBlog($id: ID!) { blog(id: $id) { id title } }',
     { id: parsed.data.blogId },
   )
-  if (!result.blog) throw createError({ statusCode: 400, message: 'The selected blog does not exist in this store' })
+  if (!result.blog)
+    throw createError({
+      statusCode: 400,
+      message: 'The selected blog does not exist in this store',
+      data: { code: 'SHOPIFY_BLOG_MISSING' },
+    })
   await db.shopifyConnection.update({
     where: { id: connection.id },
     data: { blogId: result.blog.id, blogTitle: result.blog.title, author: parsed.data.author },

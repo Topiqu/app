@@ -17,14 +17,18 @@ const InputSchema = z.object({
 export default defineEventHandler(async (event) => {
   const { user } = await requireTenantScope(event, 'ARTICLE_WRITE')
   const id = getRouterParam(event, 'id')
-  if (!id) throw createError({ statusCode: 400, statusMessage: 'Missing media id' })
+  if (!id) throw createError({ statusCode: 400, statusMessage: 'Missing media id', data: { code: 'INVALID_REQUEST' } })
   const body = await readValidatedBody(event, InputSchema.parse)
   const current = await prisma.mediaAsset.findFirst({
     where: { id, clientSiteId: user.clientSiteId!, deletedAt: null },
   })
-  if (!current) throw createError({ statusCode: 404, statusMessage: 'Media not found' })
+  if (!current) throw createError({ statusCode: 404, statusMessage: 'Media not found', data: { code: 'NOT_FOUND' } })
   if (body.origin === 'TOPIQU_AI' && current.origin !== 'TOPIQU_AI')
-    throw createError({ statusCode: 400, statusMessage: 'System provenance cannot be assigned manually' })
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'System provenance cannot be assigned manually',
+      data: { code: 'MEDIA_PROVENANCE' },
+    })
 
   const materialChanged = ['origin', 'sourceUrl', 'author', 'license', 'licenseUrl'].some(
     (key) =>

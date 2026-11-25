@@ -72,7 +72,7 @@ export default defineEventHandler(async (event) => {
     const fullSubdomain = normalizeDomain(body.domainType === 'SUBDOMAIN' ? `${body.domain}.topiqu.com` : body.domain)
     // Every onboarding tenant starts on the trial plan, which includes a custom domain.
     if (domainError(fullSubdomain, { allowCustom: true }))
-      throw createError({ statusCode: 400, message: 'Invalid domain' })
+      throw createError({ statusCode: 400, message: 'Invalid domain', data: { code: 'INVALID_DOMAIN' } })
     const loginToken = attempt.loginToken
     const reqUrl = getRequestURL(event)
     const originUrl = process.env.APP_URL || `${reqUrl.protocol}//${fullSubdomain}`

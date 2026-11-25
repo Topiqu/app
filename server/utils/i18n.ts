@@ -2,6 +2,13 @@ import type { H3Event } from 'h3'
 import type { UiLanguage } from '~~/generated/zenstack/models'
 
 type Messages = Record<string, unknown>
+
+declare module 'h3' {
+  interface H3EventContext {
+    /** Every sentence this request translated, so `localizeError` can tell one from a route's raw English. */
+    translated?: Set<string>
+  }
+}
 const messageCache = new Map<UiLanguage, Promise<Messages>>()
 
 const serverLocale = (locale: string): UiLanguage => uiLanguageOf(locale)
@@ -51,14 +58,15 @@ export const getServerTranslator = async (requestedLocale: string, preloaded?: M
   const locale = serverLocale(requestedLocale)
   const messages = preloaded ?? (await getServerLocaleMessages(locale))
 
-  return (key: string, params?: Record<string, unknown> | unknown[]): string | undefined => {
+  // `optional` is for a key that may rightly be absent, such as one built from an error code.
+  return (key: string, params?: Record<string, unknown> | unknown[], optional = false): string | undefined => {
     let template: unknown = messages
     for (const part of key.split('.')) {
       template = isPlainObject(template) && Object.hasOwn(template, part) ? template[part] : undefined
     }
 
     if (typeof template !== 'string' || !template) {
-      console.warn(`Translation key "${key}" not found for locale "${locale}"`)
+      if (!optional) console.warn(`Translation key "${key}" not found for locale "${locale}"`)
       return undefined
     }
 
@@ -85,5 +93,11 @@ export const useServerI18n = async (
   // A client that knows its interface locale sends it: the cookie follows a language switch, not a /cs/ link.
   const locale = opts.locale || getHeader(event, 'x-ui-locale') || getCookie(event, 'i18n_lang') || 'en'
 
-  return { translate: await getServerTranslator(locale, opts.messages), locale: serverLocale(locale) }
+  const lookup = await getServerTranslator(locale, opts.messages)
+  const translate: typeof lookup = (...args) => {
+    const text = lookup(...args)
+    if (text) (event.context.translated ??= new Set()).add(text)
+    return text
+  }
+  return { translate, locale: serverLocale(locale) }
 }

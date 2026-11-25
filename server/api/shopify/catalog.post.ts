@@ -13,10 +13,18 @@ export default defineEventHandler(async (event) => {
     select: { id: true, shopName: true, status: true, grantedScopes: true },
   })
   if (!connection || connection.status !== 'CONNECTED' || !connection.grantedScopes.includes('read_products'))
-    throw createError({ statusCode: 409, message: 'Reconnect Shopify to import products' })
+    throw createError({
+      statusCode: 409,
+      message: 'Reconnect Shopify to import products',
+      data: { code: 'SHOPIFY_RECONNECT' },
+    })
   const existing = await db.knowledgeSource.findUnique({ where: { shopifyConnectionId: connection.id } })
   if (existing?.status === 'PROCESSING')
-    throw createError({ statusCode: 409, message: 'Catalog synchronization is in progress' })
+    throw createError({
+      statusCode: 409,
+      message: 'Catalog synchronization is in progress',
+      data: { code: 'SHOPIFY_SYNC_RUNNING' },
+    })
   if (!existing || existing.deletedAt) {
     const limits = await knowledgeLimits(site.id)
     if (limits.usage.sources >= limits.maxSources || limits.usage.products >= limits.maxProducts)

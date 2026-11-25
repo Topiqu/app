@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
       domainVerificationToken: true,
     },
   })
-  if (!site) throw createError({ statusCode: 404, message: 'Client site not found' })
+  if (!site) throw createError({ statusCode: 404, message: 'Client site not found', data: { code: 'NOT_FOUND' } })
   const connections = await db.domainConnection.findMany({
     where: { clientSiteId, state: { not: 'DISCONNECTED' } },
     select: { ...domainConnectionPublicSelect, challenge: true },

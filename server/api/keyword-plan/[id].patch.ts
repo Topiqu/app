@@ -12,6 +12,6 @@ export default defineEventHandler(async (event) => {
     where: { id, clientSiteId, status: { notIn: ['USED', 'RESERVED'] } },
     data: { status },
   })
-  if (!updated.count) throw createError({ statusCode: 404, message: 'Keyword not found' })
+  if (!updated.count) throw createError({ statusCode: 404, message: 'Keyword not found', data: { code: 'NOT_FOUND' } })
   return { status }
 })
