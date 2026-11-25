@@ -38,7 +38,8 @@ const fixture = async () => {
   sites.push(siteId, otherSiteId)
   users.push(userId, otherUserId)
   for (const id of [siteId, otherSiteId])
-    await db!.clientSite.create({ data: { id, name: `visibility-${id}`, domain: `${id}.test` } })
+    // A paid plan: a Free blog has no custom emoji to react with.
+    await db!.clientSite.create({ data: { id, name: `visibility-${id}`, domain: `${id}.test`, plan: 'PRO' } })
   for (const id of [userId, otherUserId])
     await db!.user.create({ data: { id, username: `reader-${id}`, email: `${id}@example.invalid` } })
   const article = await db!.article.create({

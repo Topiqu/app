@@ -22,6 +22,7 @@ async function stubImports() {
 await stubImports()
 
 const { sanitizeHtml } = await import('../../../server/utils/sanitize')
+const { parseBody } = await import('../../../server/utils/errorMessage')
 const { createDatabaseClient } = await import('../../../server/utils/database')
 const { changesReaderText } = await import('../../../server/utils/articleModified')
 const { requireArticleAccess, requireTenantScope } = await import('../../../server/utils/tenantMembership')
@@ -111,6 +112,7 @@ describe.skipIf(!enabled)('article version history on PostgreSQL', () => {
     vi.stubGlobal('getEnhancedPrisma', async () => f.scoped)
     vi.stubGlobal('getRouterParam', () => f.article.id)
     vi.stubGlobal('readBody', async () => ({ ...payload }))
+    vi.stubGlobal('parseBody', parseBody)
     vi.stubGlobal('hasTenantScope', () => true)
     vi.stubGlobal('assertTenantMedia', async () => null)
     vi.stubGlobal('isCoverImageUrl', () => true)
