@@ -137,8 +137,7 @@ watch(
 
 watch(error, (e) => {
   if (!e) return
-  const data = e.data as { message?: string } | undefined
-  toast.add({ color: 'error', title: data?.message || t('master.userList.messages.fetchFailed') })
+  toast.add({ color: 'error', title: fetchErrorMessage(e, t('master.userList.messages.fetchFailed')) })
 })
 
 watch(

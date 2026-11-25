@@ -61,8 +61,8 @@ const switchTenant = async (clientSiteId: string) => {
       body: { clientSiteId },
     })
     window.location.assign(tenantAdminUrl(site, window.location.href, localePath({ name: 'admin' }), baseDomain))
-  } catch {
-    toast.add({ color: 'error', title: $t('common.tenant.switchFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, $t('common.tenant.switchFailed')))
   } finally {
     switching.value = false
   }

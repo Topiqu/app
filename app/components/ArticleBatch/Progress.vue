@@ -116,7 +116,7 @@ const resumeBatch = async () => {
   try {
     await post('resume')
   } catch (error) {
-    toast.add({ color: 'error', title: t(articleBatchErrorKey(error)) })
+    toast.add(articleBatchErrorToast(error, t))
   } finally {
     resuming.value = false
   }
@@ -134,7 +134,7 @@ const cancelBatch = async () => {
   try {
     await post('cancel')
   } catch (error) {
-    toast.add({ color: 'error', title: t(articleBatchErrorKey(error)) })
+    toast.add(articleBatchErrorToast(error, t))
   } finally {
     cancelling.value = false
   }

@@ -43,11 +43,7 @@ export function useArticleReaction(
     } catch (error: any) {
       state.value = { ...state.value, [id]: previous }
       optimisticStatus.reverted()
-      toast.add({
-        color: 'error',
-        title: t('articles.comments.reactionFailed'),
-        description: error?.data?.message,
-      })
+      toast.add(errorToast(error, t('articles.comments.reactionFailed')))
     } finally {
       const { [id]: _finished, ...rest } = pending.value
       pending.value = rest

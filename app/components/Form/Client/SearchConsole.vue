@@ -157,8 +157,8 @@ const connect = async () => {
       },
     )
     await navigateTo(result.url, { external: true })
-  } catch {
-    toast.add({ color: 'error', title: t('admin.integrationsConnection.failed') })
+  } catch (error) {
+    toast.add(errorToast(error, t('admin.integrationsConnection.failed')))
   }
 }
 const loadProperties = async () => {

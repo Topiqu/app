@@ -516,8 +516,8 @@ const redirectTo = async (
     })
     if (res.url) window.location.href = res.url
     else throw new Error('no url')
-  } catch {
-    toast.add({ color: 'error', title: $t('common.preferences.billing.actionFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, $t('common.preferences.billing.actionFailed')))
     pendingAction.value = null
   }
 }

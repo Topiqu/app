@@ -163,7 +163,7 @@ const createNew = async () => {
     createOpen.value = false
     await invalidateTags()
   } catch (error: any) {
-    toast.add({ color: 'error', title: t('articles.tags.createFailed'), description: error.data?.message })
+    toast.add(errorToast(error, t('articles.tags.createFailed')))
   } finally {
     creating.value = false
   }

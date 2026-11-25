@@ -243,7 +243,7 @@ const guidance = computed(() =>
             : 'https'
           : 'ownership',
 )
-const errorMessage = (code: string) => {
+const errorMessage = (code: string, cause?: unknown) => {
   if (code === 'PLAN_REQUIRED') return t('common.domain.errors.plan')
   if (code === 'BILLING_UNAVAILABLE') return t('common.domain.errors.billingUnavailable')
   if (code === 'PAYMENT_REQUIRED') return t('common.domain.errors.paymentRequired')
@@ -260,7 +260,8 @@ const errorMessage = (code: string) => {
     'CLOUDFLARE_UNAVAILABLE',
     'DOKPLOY_UNAVAILABLE',
   ]
-  return t(`common.domain.provisioning.errors.${known.includes(code) ? code : 'UNKNOWN'}`)
+  if (known.includes(code)) return t(`common.domain.provisioning.errors.${code}`)
+  return fetchErrorMessage(cause, t('common.domain.provisioning.errors.UNKNOWN'))
 }
 const run = async (task: () => Promise<unknown>) => {
   busy.value = true
@@ -270,7 +271,7 @@ const run = async (task: () => Promise<unknown>) => {
     emit('changed')
   } catch (cause) {
     const code = (cause as { data?: { data?: { code?: string } } })?.data?.data?.code
-    error.value = errorMessage(code ?? 'UNKNOWN')
+    error.value = errorMessage(code ?? 'UNKNOWN', cause)
   } finally {
     busy.value = false
   }

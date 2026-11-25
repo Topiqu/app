@@ -60,8 +60,8 @@ const upgrade = async () => {
       },
     })
     if (url) window.location.href = url
-  } catch {
-    toast.add({ color: 'error', title: t('admin.upgrade.error') })
+  } catch (error) {
+    toast.add(errorToast(error, t('admin.upgrade.error')))
     loading.value = false
   }
 }

@@ -114,10 +114,11 @@ export const useAgencyMutation = <T, R = unknown>(
     },
     onError: (error: unknown) => {
       const code = (error as { data?: { data?: { code?: string } } } | null)?.data?.data?.code
-      toast.add({
-        color: 'error',
-        title: t(code && KNOWN_ERRORS.has(code) ? `agency.errors.${code}` : 'agency.errors.generic'),
-      })
+      toast.add(
+        code && KNOWN_ERRORS.has(code)
+          ? { color: 'error', title: t(`agency.errors.${code}`) }
+          : errorToast(error, t('agency.errors.generic')),
+      )
     },
     onSettled: () => queryCache.invalidateQueries({ key: queryKeys.agency.overview }),
   })

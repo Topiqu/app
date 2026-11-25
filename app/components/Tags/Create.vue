@@ -201,7 +201,7 @@ const createTag = async () => {
     tags.value = tags.value.filter((tag) => tag.id !== optimisticId)
     query.value = name
     optimisticStatus.reverted()
-    toast.add({ color: 'error', title: $t('articles.tags.createFailed'), description: error.data?.message })
+    toast.add(errorToast(error, $t('articles.tags.createFailed')))
   } finally {
     creating.value = false
   }
@@ -238,7 +238,7 @@ const deleteTag = async (id: string, name: string) => {
     tags.value.splice(index, 0, removed)
     optimisticStatus.reverted()
     await focusTag(id)
-    toast.add({ color: 'error', title: $t('common.messages.deleteFailed'), description: error.data?.message })
+    toast.add(errorToast(error, $t('common.messages.deleteFailed')))
   } finally {
     const pending = new Set(pendingTagIds.value)
     pending.delete(id)
@@ -303,7 +303,7 @@ const saveEdit = async (tag: TagItem, refocus = true) => {
     editingTagId.value = tag.id
     editDraft.value = name
     optimisticStatus.reverted()
-    toast.add({ color: 'error', title: $t('articles.tags.updateFailed'), description: error.data?.message })
+    toast.add(errorToast(error, $t('articles.tags.updateFailed')))
   } finally {
     const pending = new Set(pendingTagIds.value)
     pending.delete(tag.id)

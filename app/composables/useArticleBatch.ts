@@ -11,7 +11,13 @@ export const useArticleBatchOverview = () => {
 }
 
 /** The routes answer with a code; the sentence belongs to the reader's language. */
-export const articleBatchErrorKey = (error: unknown) => {
+const articleBatchErrorKey = (error: unknown) => {
   const code = (error as { data?: { data?: { code?: string } } } | null)?.data?.data?.code
   return `articleBatch.errors.${code && KNOWN_ERROR_CODES.includes(code) ? code : 'generic'}`
+}
+
+/** A code this screen has no sentence for still carries the server's reason. */
+export const articleBatchErrorToast = (error: unknown, t: (key: string) => string) => {
+  const key = articleBatchErrorKey(error)
+  return key.endsWith('.generic') ? errorToast(error, t(key)) : { color: 'error' as const, title: t(key) }
 }

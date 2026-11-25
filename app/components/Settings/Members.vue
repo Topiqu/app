@@ -356,7 +356,7 @@ const invite = async () => {
     toast.add({ color: 'success', title: $t('common.members.sent') })
   } catch (error) {
     if (isTeamSeatError(error)) seatError.value = true
-    else toast.add({ color: 'error', title: $t('common.messages.operationFailed') })
+    else toast.add(errorToast(error, $t('common.messages.operationFailed')))
   } finally {
     busy.value = false
   }

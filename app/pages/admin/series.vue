@@ -151,8 +151,8 @@ const deleteSeries = async (id: string) => {
     toast.add({ color: 'success', title: $t('common.messages.deleteSuccess') })
     await refresh()
     await invalidateArticles()
-  } catch {
-    toast.add({ color: 'error', title: $t('common.messages.deleteFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, $t('common.messages.deleteFailed')))
   } finally {
     deletingId.value = null
   }

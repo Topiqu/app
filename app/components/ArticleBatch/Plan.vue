@@ -82,7 +82,7 @@ const propose = async () => {
     await $fetch<unknown, string>('/api/article-batches/proposal', { method: 'POST' })
     emit('changed')
   } catch (error) {
-    toast.add({ color: 'error', title: t(articleBatchErrorKey(error)) })
+    toast.add(articleBatchErrorToast(error, t))
   } finally {
     proposing.value = false
   }

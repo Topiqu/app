@@ -97,11 +97,7 @@ const submit = async () => {
     toast.add({ color: 'success', title: t('common.translationLanguages.updated') })
     emit('purchased', quantity.value)
   } catch (error: any) {
-    toast.add({
-      color: 'error',
-      title: t('common.preferences.billing.actionFailed'),
-      description: error?.data?.message,
-    })
+    toast.add(errorToast(error, t('common.preferences.billing.actionFailed')))
   } finally {
     pending.value = false
   }

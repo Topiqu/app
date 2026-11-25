@@ -348,7 +348,7 @@ const savePreferences = async () => {
     form.value = buildClientSettingsForm(client.value)
     pristine.value = buildClientSettingsForm(client.value)
   } catch (e: any) {
-    toast.add({ color: 'error', title: $t('common.messages.saveFailed'), description: e?.data?.message })
+    toast.add(errorToast(e, $t('common.messages.saveFailed')))
   } finally {
     isSaving.value = false
   }

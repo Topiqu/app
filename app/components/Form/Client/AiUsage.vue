@@ -93,8 +93,8 @@ const buy = async (packId: AiUsagePackId) => {
     })
     if (!result.url) throw new Error('Checkout unavailable')
     await navigateTo(result.url, { external: true })
-  } catch {
-    toast.add({ color: 'error', title: t('common.preferences.billing.actionFailed') })
+  } catch (error) {
+    toast.add(errorToast(error, t('common.preferences.billing.actionFailed')))
   } finally {
     buying.value = null
   }
