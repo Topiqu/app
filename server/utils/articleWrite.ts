@@ -4,6 +4,19 @@ import { z } from 'zod'
 import { DbNull } from '@zenstackhq/orm'
 import { ArticleStatus } from '~~/generated/zenstack/models'
 
+/** Series are publicly readable, so the foreign key alone would accept another blog's series. */
+const assertTenantSeries = async (
+  db: { articleSeries: { count: (args: any) => Promise<number> } },
+  clientSiteId: string,
+  articleSeriesId: unknown,
+) => {
+  if (
+    typeof articleSeriesId !== 'string' ||
+    !(await db.articleSeries.count({ where: { id: articleSeriesId, clientSiteId, deletedAt: null } }))
+  )
+    throw createError({ statusCode: 400, message: 'Unknown article series' })
+}
+
 /** The editor's create. `POST /api/v1/articles` calls it too, as the API key's member. */
 export const createArticle = async (event: H3Event, body: Record<string, any>) => {
   const { translate: t } = await useServerI18n(event)
@@ -51,6 +64,7 @@ export const createArticle = async (event: H3Event, body: Record<string, any>) =
 
   let seriesOrder = 0
   if (body.articleSeriesId) {
+    await assertTenantSeries(db, user.clientSiteId!, body.articleSeriesId)
     const lastArticle = await db.article.findFirst({
       where: { articleSeriesId: body.articleSeriesId, clientSiteId: user.clientSiteId },
       orderBy: { seriesOrder: 'desc' },
@@ -230,9 +244,6 @@ export const updateArticle = async (
   if (rawBody.imageCredit === null) rawBody.imageCredit = DbNull
   const body = ArticleUpdateSchema.parse(rawBody)
 
-  if (body.clientSiteId && body.clientSiteId !== user?.clientSiteId)
-    throw createError({ statusCode: 403, message: t('common.errors.articleEditForbidden')! })
-
   const currentDate = new Date()
   const maxDate = new Date(currentDate.getFullYear() + 100, 11, 31, 23, 59)
 
@@ -292,7 +303,10 @@ export const updateArticle = async (
     if (body.status !== undefined && body.status !== ArticleStatus.published) body.releaseAt = null
     else delete body.releaseAt
   }
-  if ((body.status === ArticleStatus.published || body.releaseAt) && !hasTenantScope(membership, 'ARTICLE_PUBLISH'))
+  // Whatever readers see is a publishing decision: going live, scheduling, and any change to a live article.
+  const affectsLiveArticle =
+    previousArticle.status === ArticleStatus.published || body.status === ArticleStatus.published || body.releaseAt
+  if (affectsLiveArticle && !hasTenantScope(membership, 'ARTICLE_PUBLISH'))
     throw createError({ statusCode: 403, message: 'Missing tenant scope: ARTICLE_PUBLISH' })
   if ((body.status === ArticleStatus.published || body.releaseAt) && previousArticle.clientSite?.publishToWeb === false)
     throw createError({ statusCode: 403, message: t('common.errors.publicationChannelDisabled')! })
@@ -335,6 +349,7 @@ export const updateArticle = async (
     if (body.articleSeriesId === null) {
       newSeriesOrder = 0
     } else if (body.articleSeriesId !== previousArticle.articleSeriesId) {
+      await assertTenantSeries(db, user.clientSiteId!, body.articleSeriesId)
       const lastArticle = await db.article.findFirst({
         where: {
           articleSeriesId: body.articleSeriesId,

@@ -18,6 +18,7 @@ describe('article updates', () => {
     body: Record<string, unknown>,
     previous: Record<string, unknown> = {},
     includeVersion = true,
+    access: { scopes?: string[]; ownSeries?: boolean } = {},
   ) => {
     const previousArticle = {
       id: 'article-1',
@@ -59,6 +60,7 @@ describe('article updates', () => {
         findUnique: vi.fn().mockResolvedValue(previousArticle),
         findFirst: vi.fn().mockResolvedValue({ seriesOrder: 4 }),
       },
+      articleSeries: { count: vi.fn().mockResolvedValue(access.ownSeries === false ? 0 : 1) },
       $transaction: transaction,
     }
 
@@ -72,7 +74,7 @@ describe('article updates', () => {
     }))
     vi.stubGlobal('getEnhancedPrisma', async () => db)
     vi.stubGlobal('readBody', async () => ({ ...(includeVersion ? { expectedVersion: 4 } : {}), ...body }))
-    vi.stubGlobal('hasTenantScope', () => true)
+    vi.stubGlobal('hasTenantScope', (_membership: unknown, scope: string) => access.scopes?.includes(scope) ?? true)
     vi.stubGlobal('assertTenantMedia', async () => null)
     vi.stubGlobal('isCoverImageUrl', () => true)
     vi.stubGlobal('coverCreditFromMedia', async () => null)
@@ -110,6 +112,62 @@ describe('article updates', () => {
       where: { id: 'article-1' },
       data: expect.objectContaining({ faq: DbNull, imageCredit: DbNull, ...relations }),
     })
+  })
+
+  it.each([
+    { id: 'article-2' },
+    { userId: 'someone-else' },
+    { clientSiteId: 'site-2' },
+    { views: 100_000 },
+    { shared: 500 },
+    { publishedAt: '2020-01-01T00:00:00.000Z' },
+    { createdAt: '2020-01-01T00:00:00.000Z' },
+    { deletedAt: null },
+    { contentUpdatedAt: '2020-01-01T00:00:00.000Z' },
+    { seriesOrder: 1 },
+  ])('rejects a body that sets a server-owned field: %o', async (forged) => {
+    const { run, update } = await setup({ title: 'Updated article', ...forged })
+
+    await expect(run()).rejects.toThrow(/Unrecognized key/)
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('never writes the version or the release hold from the body', async () => {
+    const { run, update } = await setup({
+      title: 'Updated article',
+      editVersion: 99,
+      releaseHold: { reason: 'forged' },
+    })
+
+    await expect(run()).resolves.toEqual({ success: true, editVersion: 5 })
+    const { data } = update.mock.calls[0]![0]
+    expect(data).not.toHaveProperty('editVersion')
+    expect(data).not.toHaveProperty('releaseHold')
+  })
+
+  it('refuses a series that belongs to another blog', async () => {
+    const { run, update } = await setup({ articleSeriesId: 'series-9' }, {}, true, { ownSeries: false })
+
+    await expect(run()).rejects.toMatchObject({ statusCode: 400 })
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { change: { title: 'Rewritten live' }, previous: { status: 'published' } },
+    { change: { status: 'draft' }, previous: { status: 'published' } },
+    { change: { status: 'archived' }, previous: { status: 'published' } },
+    { change: { status: 'published' }, previous: { status: 'draft' } },
+  ])('needs ARTICLE_PUBLISH for a change readers would see: %o', async ({ change, previous }) => {
+    const { run, update } = await setup(change, previous, true, { scopes: ['ARTICLE_WRITE'] })
+
+    await expect(run()).rejects.toMatchObject({ statusCode: 403, message: 'Missing tenant scope: ARTICLE_PUBLISH' })
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('lets a writer without ARTICLE_PUBLISH keep editing a draft', async () => {
+    const { run } = await setup({ title: 'Draft, second pass' }, {}, true, { scopes: ['ARTICLE_WRITE'] })
+
+    await expect(run()).resolves.toEqual({ success: true, editVersion: 5 })
   })
 
   it.each([{ entries: [] }, { entries: faq }])(

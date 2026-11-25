@@ -5,10 +5,13 @@ export default defineEventHandler(async (event) => {
   if (!id) throw createError({ statusCode: 400, message: t('common.errors.invalidRequest')! })
 
   const db = await getEnhancedPrisma(user)
-  const article = await db.article.findUnique({ where: { id }, select: { userId: true } })
+  const article = await db.article.findUnique({ where: { id }, select: { userId: true, status: true } })
   if (!article) throw createError({ statusCode: 404, message: t('common.errors.articleNotFound')! })
   if (article.userId !== user.id && !hasTenantScope(membership, 'ARTICLE_WRITE_OTHERS'))
     throw createError({ statusCode: 403, message: t('common.errors.articleEditForbidden')! })
+  // Deleting a live article takes it off the site, which is a publishing decision.
+  if (article.status === 'published' && !hasTenantScope(membership, 'ARTICLE_PUBLISH'))
+    throw createError({ statusCode: 403, message: 'Missing tenant scope: ARTICLE_PUBLISH' })
   // Read first: translations cascade away with the article.
   const removedPaths = await articlePublicPaths(id, user.clientSiteId!)
   const deleted = await db.article.delete({ where: { id } })

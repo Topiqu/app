@@ -5,6 +5,8 @@ const bodySchema = z.object({ email: z.email(), scopes: z.array(z.enum(TENANT_SC
 export default defineEventHandler(async (event) => {
   const { user, membership } = await requireTenantScope(event, 'MEMBER_CONTROL')
   const body = await readValidatedBody(event, bodySchema.parse)
+  if (membership.role !== 'OWNER' && body.scopes.some((scope) => !membership.scopes.includes(scope)))
+    throw createError({ statusCode: 403, message: 'You cannot grant a permission you do not have' })
   const email = invitationEmail(body.email)
   const token = invitationToken()
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)

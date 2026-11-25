@@ -22,6 +22,7 @@ describe('POST /api/comments reply', () => {
       commentGifsEnabled?: boolean
       allowedComments?: boolean
       gifUrl?: string
+      limited?: (key: string) => boolean
     } = {},
   ) => {
     const body = {
@@ -52,6 +53,8 @@ describe('POST /api/comments reply', () => {
     vi.stubGlobal('unsubscribeUrl', () => 'https://example.com/unsubscribe')
     vi.stubGlobal('sendEmail', sendEmail)
     vi.stubGlobal('reportCaughtError', vi.fn().mockResolvedValue(undefined))
+    const consumeRateLimit = vi.fn(async (key: string) => !options.limited?.(key))
+    vi.stubGlobal('consumeRateLimit', consumeRateLimit)
     const db = {
       article: {
         findUnique: vi.fn().mockResolvedValue({
@@ -79,7 +82,7 @@ describe('POST /api/comments reply', () => {
     vi.stubGlobal('prisma', db)
     vi.stubGlobal('getEnhancedPrisma', async () => db)
     const handler = (await import('../../../server/api/comments/index.post')).default
-    return { run: () => handler({} as never), create, findFirst, sendEmail }
+    return { run: () => handler({} as never), create, findFirst, sendEmail, consumeRateLimit }
   }
 
   it('blocks replies for the whole tenant even when the article allows comments', async () => {
@@ -102,6 +105,25 @@ describe('POST /api/comments reply', () => {
     })
     await expect(run()).rejects.toMatchObject({ statusCode: 403 })
     expect(create).not.toHaveBeenCalled()
+  })
+
+  it('stops a commenter over the limit before anything is saved or sent', async () => {
+    const { run, create, sendEmail, consumeRateLimit } = await setup('Parent', {
+      limited: (key) => key === 'comment:reply-user',
+    })
+    await expect(run()).rejects.toMatchObject({ statusCode: 429 })
+    expect(consumeRateLimit).toHaveBeenCalledWith('comment:reply-user', 10, 300)
+    expect(create).not.toHaveBeenCalled()
+    expect(sendEmail).not.toHaveBeenCalled()
+  })
+
+  it('saves the reply but stops mailing a person the commenter keeps answering', async () => {
+    const { run, create, sendEmail } = await setup('Parent', {
+      limited: (key) => key === 'comment-mail:reply-user:parent-user',
+    })
+    await expect(run()).resolves.toMatchObject({ id: 'reply-1' })
+    expect(create).toHaveBeenCalledOnce()
+    expect(sendEmail).not.toHaveBeenCalled()
   })
 
   it('still saves text-only replies when GIFs are disabled', async () => {

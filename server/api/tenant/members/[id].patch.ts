@@ -18,6 +18,9 @@ export default defineEventHandler(async (event) => {
   const addedScopes = scopes.filter((scope) => !target.scopes.includes(scope))
   const removedScopes = target.scopes.filter((scope) => !scopes.includes(scope))
   if (!addedScopes.length && !removedScopes.length) return { id: target.id, scopes: target.scopes }
+  // Member control hands out only what its holder has; otherwise it is a path to every other scope.
+  if (membership.role !== 'OWNER' && addedScopes.some((scope) => !membership.scopes.includes(scope)))
+    throw createError({ statusCode: 403, message: 'You cannot grant a permission you do not have' })
   const updated = await prisma.tenantMembership.update({
     where: { id },
     data: { scopes },

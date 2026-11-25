@@ -52,6 +52,12 @@ export default defineEventHandler(async (event) => {
     select: { id: true },
   })
   if (activeBan) throw createError({ statusCode: 403, message: t('articles.comments.postingBanned')! })
+  // Every comment also notifies and mails other people, so the limit protects them, not only the table.
+  if (
+    !(await consumeRateLimit(`comment:${user.id}`, 10, 5 * 60)) ||
+    !(await consumeRateLimit(`comment-hour:${user.id}`, 60, 60 * 60))
+  )
+    throw createError({ statusCode: 429, message: t('common.errors.tooManyRequests')! })
 
   const protocol = import.meta.dev ? 'http' : 'https'
   const host = import.meta.dev ? 'localhost:3000' : `${article.clientSite.domain}`
@@ -111,9 +117,16 @@ export default defineEventHandler(async (event) => {
         })),
       })
 
+    // One commenter mails one person a few times an hour at most; the comments themselves still appear.
+    const mayMail = (recipientId: string) => consumeRateLimit(`comment-mail:${user.id}:${recipientId}`, 3, 60 * 60)
+    const mailParent =
+      !!parent?.user.allowEmail && !!parent.user.email && !parent.user.deletedAt && (await mayMail(parent.user.id))
+    const mailed: typeof audience = []
+    for (const member of audience)
+      if (member.allowEmail && member.email && (await mayMail(member.id))) mailed.push(member)
     // One failed mailbox must not fail a comment that is already saved.
     const sent = await Promise.allSettled([
-      ...(parent?.user.allowEmail && parent.user.email && !parent.user.deletedAt
+      ...(parent && mailParent
         ? [
             sendEmail({
               event,
@@ -134,27 +147,25 @@ export default defineEventHandler(async (event) => {
             }),
           ]
         : []),
-      ...audience
-        .filter((member) => member.allowEmail && member.email)
-        .map((member) =>
-          sendEmail({
-            event,
-            to: member.email,
-            lang: member.language,
-            template: 'newComment',
-            data: {
-              userName: user.name,
-              articleTitle: article.title,
-              text: `${user.name}: "${emailExcerpt(body.content)}".\n${commentUrl(comment.id)}`,
-              commentContent: emailExcerpt(body.content),
-              commentUrl: commentUrl(comment.id),
-              replyUrl,
-              avatarUrl: user.avatarUrl || 'https://via.placeholder.com/50',
-              logoUrl,
-              unsubscribeUrl: unsubscribeUrl(member, `${protocol}://${host}`),
-            },
-          }),
-        ),
+      ...mailed.map((member) =>
+        sendEmail({
+          event,
+          to: member.email,
+          lang: member.language,
+          template: 'newComment',
+          data: {
+            userName: user.name,
+            articleTitle: article.title,
+            text: `${user.name}: "${emailExcerpt(body.content)}".\n${commentUrl(comment.id)}`,
+            commentContent: emailExcerpt(body.content),
+            commentUrl: commentUrl(comment.id),
+            replyUrl,
+            avatarUrl: user.avatarUrl || 'https://via.placeholder.com/50',
+            logoUrl,
+            unsubscribeUrl: unsubscribeUrl(member, `${protocol}://${host}`),
+          },
+        }),
+      ),
     ])
     for (const result of sent)
       if (result.status === 'rejected')

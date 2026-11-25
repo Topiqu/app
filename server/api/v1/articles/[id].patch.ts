@@ -10,10 +10,12 @@ export default defineEventHandler(async (event) => {
     const current = id
       ? await prisma.article.findFirst({
           where: { id, clientSiteId: key.clientSiteId, deletedAt: null },
-          select: { editVersion: true },
+          select: { editVersion: true, status: true },
         })
       : null
     if (!id || !current) throw createError({ statusCode: 404, message: 'Article not found' })
+    // `updateArticle` asks the same of the member; this answers in the API's own terms.
+    if (current.status === 'published') requirePublishScope(key)
 
     const { tags, expectedVersion, ...fields } = input
     // Without `expectedVersion` the write is last-wins against the version read just now.

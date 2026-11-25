@@ -70,6 +70,7 @@ const setup = async (
     }),
   )
   vi.stubGlobal('reportCaughtError', vi.fn().mockResolvedValue(undefined))
+  vi.stubGlobal('consumeRateLimit', async () => true)
   const db = {
     article: { findUnique: vi.fn().mockResolvedValue(article) },
     userBan: { findFirst: vi.fn().mockResolvedValue(null) },
