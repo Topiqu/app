@@ -165,17 +165,48 @@ test('custom domains support credentials, SSR sessions and a browser-bound Topiq
     const cold = await browser.newContext({ storageState: { cookies: [], origins: [] } })
     try {
       const visitor = await cold.newPage()
+      // A step that stops says where the visitor was, instead of the whole test timing out.
+      const step = async (name: string, action: () => Promise<unknown>) => {
+        try {
+          await action()
+        } catch (cause) {
+          const text = await visitor
+            .locator('body')
+            .innerText({ timeout: 2_000 })
+            .catch(() => '')
+          throw new Error(`${name} at ${visitor.url()}: ${text.replace(/\s+/g, ' ').slice(0, 600)}`, { cause })
+        }
+      }
+      const within = { timeout: 15_000 }
       await visitor.goto(`${origin}/en/auth`)
       await visitor.locator('html[data-topiqu-hydrated="true"]').waitFor()
       await visitor.getByRole('button', { name: 'Continue with Topiqu', exact: true }).click()
       await visitor.waitForURL(/127\.0\.0\.1:4173\/en\/auth-transfer\?request=/)
       await visitor.locator('html[data-topiqu-hydrated="true"]').waitFor()
-      await visitor.getByLabel('Email').fill('reader@test.local')
-      await visitor.getByRole('textbox', { name: 'Password', exact: true }).fill('test1234')
-      await visitor.getByRole('button', { name: 'Log In', exact: true }).last().click()
-      await visitor.getByRole('button', { name: /^(Continue as|Pokračovat jako) / }).click()
-      await visitor.waitForURL(
-        (current) => current.origin === origin && !current.pathname.includes('/api/auth/transfer'),
+      await step('email', () => visitor.getByLabel('Email').fill('reader@test.local', within))
+      await step('password', () =>
+        visitor.getByRole('textbox', { name: 'Password', exact: true }).fill('test1234', within),
+      )
+      const documentBeforeSignIn = await visitor.evaluate(() => performance.timeOrigin)
+      await step('log in', () => visitor.getByRole('button', { name: 'Log In', exact: true }).last().click(within))
+      // Signing in reloads the page; a click on the server-rendered button before it hydrates is lost.
+      await step('reload after signing in', async () => {
+        const reloaded = await visitor.waitForFunction(
+          (previous) =>
+            performance.timeOrigin !== previous && document.documentElement.dataset.topiquHydrated === 'true',
+          documentBeforeSignIn,
+          within,
+        )
+        await reloaded.dispose()
+      })
+      await step('continue', () =>
+        visitor.getByRole('button', { name: /^(Continue as|Pokračovat jako) / }).click(within),
+      )
+      await step('return to the blog', () =>
+        visitor.waitForURL(
+          (current) => current.origin === origin && !current.pathname.includes('/api/auth/transfer'),
+          within,
+        ),
       )
       await visitor.locator('html[data-topiqu-hydrated="true"]').waitFor()
       expect(
