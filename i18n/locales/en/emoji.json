@@ -29,6 +29,7 @@
     "createFailed": "Failed to add emoji",
     "loadFailed": "Failed to load emojis",
     "shortcodeRequired": "Enter an emoji name",
+    "planRequired": "Custom emoji are part of paid plans.",
     "invalidShortcode": "Use 1–50 lowercase letters, numbers, hyphens, or underscores",
     "duplicateShortcode": "An emoji with this name already exists",
     "duplicateInQueue": "This name appears twice in the queue",

@@ -6,6 +6,7 @@ export default defineEventHandler(async (event) => {
   const { user } = await requireTenantScope(event, 'TENANT_SETTINGS')
   if (user.role !== 'admin' || !user.clientSiteId)
     throw createError({ statusCode: 403, message: t('common.errors.forbidden')! })
+  await requirePaidPlan(user.clientSiteId, t('emoji.planRequired')!)
 
   const parts = await readMultipartFormData(event)
   if (!parts?.length) throw createError({ statusCode: 400, message: t('common.errors.missing')! })

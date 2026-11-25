@@ -29,6 +29,7 @@
     "createFailed": "Přidání emoji selhalo",
     "loadFailed": "Emoji se nepodařilo načíst",
     "shortcodeRequired": "Doplňte název emoji",
+    "planRequired": "Vlastní emoji jsou součástí placených plánů.",
     "invalidShortcode": "Použijte 1–50 malých písmen bez diakritiky, číslic, pomlček nebo podtržítek",
     "duplicateShortcode": "Emoji s tímto názvem už existuje",
     "duplicateInQueue": "Tento název je ve frontě dvakrát",
