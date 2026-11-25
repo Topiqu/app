@@ -240,10 +240,13 @@ export default defineEventHandler(async (event) => {
       : null
   }
 
-  const { reactions, _count, clientSite, deletedAt: _deletedAt, ...rest } = article
+  const { reactions, _count, clientSite, deletedAt: _deletedAt, content, ...rest } = article
 
   return {
     ...rest,
+    // Readers render `blocks`; the stored body would double the payload, so only the editor gets it.
+    ...(isAdmin ? { content } : {}),
+    description: articleExcerpt(null, article.excerpt?.trim() || content, 160),
     commentingEnabled: article.allowedComments && clientSite.commentsEnabled,
     commentGifsEnabled: clientSite.commentGifsEnabled,
     // Likes, feedback and poll votes open with publication; the page shows them closed until then.
@@ -254,7 +257,7 @@ export default defineEventHandler(async (event) => {
     translationStatus,
     alternates,
     // Only place that sees the resolved translation, so the split belongs here.
-    // `content` stays as stored for the editor; only the rendered blocks carry resolved links.
+    // The editor's `content` stays as stored; only the rendered blocks carry resolved links.
     ...articleBlocks(
       await resolveProductCards(
         prisma,
