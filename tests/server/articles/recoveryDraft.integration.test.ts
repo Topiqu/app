@@ -26,7 +26,7 @@ describe.skipIf(!databaseEnabled)('recovery drafts on PostgreSQL', () => {
 
   beforeAll(async () => {
     await stubServerRuntime()
-    await stubModules('server/utils/mediaLibrary', 'shared/zod/enums/Language.schema')
+    await stubModules('server/utils/mediaLibrary', 'shared/siteSchemas')
     tenant = await fixtures.tenant({ plan: 'CUSTOM' })
     otherTenant = await fixtures.tenant({ plan: 'CUSTOM' })
     writer = await fixtures.user()

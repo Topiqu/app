@@ -37,7 +37,7 @@ describe.skipIf(!databaseEnabled)('article creation boundaries on PostgreSQL', (
       'server/utils/images/cdn',
       'shared/utils/articleEditor',
       'shared/utils/articleSlug',
-      'shared/zod/enums/Language.schema',
+      'shared/siteSchemas',
     )
     for (const name of [
       'reportCaughtError',

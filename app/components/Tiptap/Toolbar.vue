@@ -36,7 +36,7 @@
             labelKey="label"
             :searchInput="false"
             :items="headingItems"
-            :aria-label="$t('articles.editor.title')"
+            :aria-label="headingLabel"
             :ui="{ base: 'whitespace-nowrap' }"
           />
         </div>
@@ -335,6 +335,13 @@ const headingItems = computed<Array<{ label: string; value: string; icon?: strin
   { value: 'h5', label: $t('articles.editor.toolbar.heading', { level: 5 }), icon: 'mdi:format-header-5' },
   { value: 'h6', label: $t('articles.editor.toolbar.heading', { level: 6 }), icon: 'mdi:format-header-6' },
 ])
+
+// The name contains the visible value (WCAG 2.5.3), so a voice command for what is on screen reaches it.
+const headingLabel = computed(() =>
+  $t('articles.editor.toolbar.textStyle', {
+    style: headingItems.value.find((item) => item.value === headingValue.value)?.label ?? '',
+  }),
+)
 
 const headingValue = computed({
   get: () => {

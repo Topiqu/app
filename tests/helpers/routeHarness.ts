@@ -38,6 +38,8 @@ export const stubServerRuntime = async () => {
   stubExports(await import('../../server/utils/teamSeats'))
   stubExports(await import('../../server/utils/requireUser'))
   stubExports(await import('../../server/utils/tenantMembership'))
+  stubExports(await import('../../server/utils/requirePaidPlan'))
+  stubExports(await import('../../server/utils/errorMessage'))
   // Binds the policy client to the stubbed `prisma` above.
   stubExports(await import('../../server/utils/zenstack'))
   stubExports(await import('../../server/utils/session'))

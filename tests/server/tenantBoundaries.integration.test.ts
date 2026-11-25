@@ -51,8 +51,7 @@ describe.skipIf(!databaseEnabled)('tenant boundaries on PostgreSQL', () => {
       'server/utils/ensureAiAuthor',
       'server/utils/databaseError',
       'shared/utils/domain',
-      'shared/zod/enums/Language.schema',
-      'shared/zod/enums/Theme.schema',
+      'shared/siteSchemas',
     )
     vi.stubGlobal('logAction', logAction)
     vi.stubGlobal('consumeRateLimit', async () => true)

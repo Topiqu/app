@@ -11,6 +11,17 @@ export default defineNuxtPlugin({
       secure: useRequestURL().protocol === 'https:',
       maxAge: 31_536_000,
     })
+    // On mount the colour-mode module resets its state to what its inline script read from the cookie. Putting
+    // the preference back in the same tick is no change to its watcher, so the value and the class would keep the
+    // cookie's theme while the account says another: set the value and the class here as well.
+    const paint = (theme: 'light' | 'dark') => {
+      if (colorMode.forced) return
+      ;(colorMode as { value: string }).value = theme
+      const classes = document.documentElement.classList
+      if (classes.contains(theme)) return
+      classes.remove(theme === 'dark' ? 'light' : 'dark')
+      classes.add(theme)
+    }
     const apply = () => {
       const language = data.value?.user.language ?? preferences.language.value
       const theme = data.value?.user.theme ?? preferences.theme.value
@@ -23,6 +34,7 @@ export default defineNuxtPlugin({
         preferences.theme.value = theme
         localTheme.value = theme
         colorMode.preference = theme
+        if (import.meta.client) paint(theme)
       }
     }
     apply()

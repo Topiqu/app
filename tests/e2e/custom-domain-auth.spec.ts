@@ -62,6 +62,9 @@ test('custom domains support credentials, SSR sessions and a browser-bound Topiq
     const signedIn = page.waitForResponse((r) => r.url().includes('/api/auth/sign-in/credentials'))
     await page.getByRole('button', { name: 'Log In', exact: true }).last().click()
     expect((await signedIn).ok()).toBe(true)
+    // Signing in replaces the document; a reload sent before that navigation ends is aborted with it.
+    await page.waitForURL((current) => current.origin === origin && current.pathname === '/en/admin')
+    await page.locator('html[data-topiqu-hydrated="true"]').waitFor()
     await expect
       .poll(async () => page.evaluate(async () => (await (await fetch('/api/auth/get-session')).json())?.user?.role))
       .toBe('admin')
@@ -102,7 +105,13 @@ test('custom domains support credentials, SSR sessions and a browser-bound Topiq
     expect(preferences.user).toMatchObject({ language: 'cs', theme: 'dark' })
     await page.goto(`${origin}/en/auth`)
     await page.locator('html[data-topiqu-hydrated="true"]').waitFor()
-    await expect(page.locator('html')).toHaveClass(/dark/)
+    // What the page knew when the theme did not follow the account: its URL, cookies and session.
+    const seen = await page.evaluate(async () => ({
+      url: location.href,
+      cookies: document.cookie,
+      user: (await (await fetch('/api/auth/get-session')).json())?.user ?? null,
+    }))
+    await expect(page.locator('html'), JSON.stringify(seen)).toHaveClass(/dark/)
     expect(new URL(page.url()).pathname).toMatch(/^\/en\//)
     await page.goto(origin)
     await expect(page).toHaveURL(/\/cs(?:\/|$)/)
