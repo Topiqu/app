@@ -187,7 +187,18 @@ test('custom domains support credentials, SSR sessions and a browser-bound Topiq
       await step('password', () =>
         visitor.getByRole('textbox', { name: 'Password', exact: true }).fill('test1234', within),
       )
+      const documentBeforeSignIn = await visitor.evaluate(() => performance.timeOrigin)
       await step('log in', () => visitor.getByRole('button', { name: 'Log In', exact: true }).last().click(within))
+      // Signing in reloads the page; a click on the server-rendered button before it hydrates is lost.
+      await step('reload after signing in', async () => {
+        const reloaded = await visitor.waitForFunction(
+          (previous) =>
+            performance.timeOrigin !== previous && document.documentElement.dataset.topiquHydrated === 'true',
+          documentBeforeSignIn,
+          within,
+        )
+        await reloaded.dispose()
+      })
       await step('continue', () =>
         visitor.getByRole('button', { name: /^(Continue as|Pokračovat jako) / }).click(within),
       )
