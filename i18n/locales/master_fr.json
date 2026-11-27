@@ -80,6 +80,15 @@
           "placeholder": "Mots-clés (séparés par des virgules, p. ex. SEO, marketing, technologie)",
           "count": "Mots : {0}"
         },
+        "trust": {
+          "label": "Moteurs de recherche et visibilité",
+          "help": "Automatique : un blog gratuit sur sous-domaine est indexé après 30 jours et 3 articles publiés, ou dès qu’il est payé. Suspendu retire le blog public (spam, hameçonnage).",
+          "options": {
+            "AUTO": "Automatique",
+            "TRUSTED": "Fiable : indexer maintenant",
+            "SUSPENDED": "Suspendu : retirer le blog"
+          }
+        },
         "plan": { "label": "Offre" },
         "generationFrequency": {
           "label": "Fréquence de génération",

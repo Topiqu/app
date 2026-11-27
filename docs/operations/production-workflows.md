@@ -88,7 +88,9 @@ BASIC 1, PRO 2, PREMIUM 3, including its owner. Pending invitations reserve a se
 days; accepting or resending rechecks capacity under the same row lock as billing changes.
 After a downgrade, the owner and oldest eligible members retain access. Other memberships
 remain visible as paused and resume after an upgrade or an earlier member is removed.
-Managed CUSTOM starts with three paid seats; buying capacity requires an explicit
+STARTER, PRO and PREMIUM add seats on top of the ones they include at $20/month ($192/year)
+each, as a member line next to the plan price; the plan never changes to CUSTOM. Managed
+CUSTOM starts with three paid seats. Buying capacity requires an explicit
 Stripe price preview and confirmation. Invitations never charge. Legacy CUSTOM
 contracts keep their individually configured terms. Additional blogs start BASIC
 without another trial. See the billing policy for the exact catalog and migration requirements.

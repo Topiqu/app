@@ -1,16 +1,18 @@
 import type Stripe from 'stripe'
 
 import { z } from 'zod'
+import { CUSTOM_MAX_SEATS } from '~~/shared/utils/billingCatalog'
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
-import { CUSTOM_MIN_SEATS, CUSTOM_MAX_SEATS } from '~~/shared/utils/billingCatalog'
 
+// v2 binds the plan: a quote for a self-serve plan's seats must not apply after a change to CUSTOM.
 const quoteSchema = z.object({
-  purpose: z.literal('custom-seats-v1'),
+  purpose: z.literal('team-seats-v2'),
   userId: z.string(),
   clientSiteId: z.string(),
   subscriptionId: z.string(),
   fingerprint: z.string(),
-  seats: z.number().int().min(CUSTOM_MIN_SEATS).max(CUSTOM_MAX_SEATS),
+  plan: z.enum(['STARTER', 'PRO', 'PREMIUM', 'CUSTOM']),
+  seats: z.number().int().min(1).max(CUSTOM_MAX_SEATS),
   interval: z.enum(['month', 'year']),
   prorationDate: z.number().int(),
   due: z.number().int(),
@@ -31,7 +33,7 @@ export const billingFingerprint = (subscription: Stripe.Subscription) =>
 
 export const signSeatQuote = (value: Omit<Quote, 'purpose' | 'exp'>) => {
   const payload = Buffer.from(
-    JSON.stringify({ ...value, purpose: 'custom-seats-v1', exp: Date.now() + 5 * 60_000 }),
+    JSON.stringify({ ...value, purpose: 'team-seats-v2', exp: Date.now() + 5 * 60_000 }),
   ).toString('base64url')
   return `${payload}.${quoteSignature(payload)}`
 }

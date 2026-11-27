@@ -17,6 +17,7 @@ async function stubImports() {
     'primaryPlanItem',
     'subscriptionPlan',
     'managedCustomSeats',
+    'subscriptionSeats',
     'revokesPlan',
   )
   await stubNitroImports(

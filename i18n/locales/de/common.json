@@ -19,6 +19,10 @@
       "purchasePolicy": "Einmalzahlung vor Steuern. Gekaufte Nutzung verfällt nicht und verlängert sich nicht automatisch. Sie ist von Artikelpaketen getrennt; ein aktiver KI-Tarif ist erforderlich."
     },
     "customBilling": {
+      "planTitle": "Teamplätze",
+      "planPolicy": "Im Tarif {plan} enthaltene Plätze einschließlich Eigentümer: {included}. Jeder weitere Platz kostet {monthly} pro Monat oder {annual} pro Jahr. Einladungen lösen keine automatischen Zahlungen aus.",
+      "planSeats": "Plätze einschließlich Eigentümer",
+      "notActive": "Plätze lassen sich hinzufügen, sobald das Abonnement aktiv ist, also nach der Testphase oder einer ausstehenden Änderung.",
       "title": "CUSTOM-Teamkapazität",
       "policy": "Der Eigentümer zählt mit. Mindestens 3 Plätze: 159 USD Basis + 20 USD je weiterem Platz, insgesamt 199 USD/Monat. Jährliche Zahlung kostet 20 % weniger. Einladungen lösen keine automatischen Zahlungen aus.",
       "seats": "Bezahlte Plätze einschließlich Eigentümer",
@@ -30,8 +34,7 @@
       "confirm": "Abonnementänderung bestätigen",
       "pending": "Die Zahlung benötigt Aufmerksamkeit. Schließen Sie die Stripe-Zahlung ab, bevor neue Plätze verfügbar sind.",
       "inUse": "Entfernen Sie zuerst ungenutzte Einladungen oder Teammitglieder.",
-      "retry": "Ihr Abonnement oder Angebot kann sich geändert haben. Prüfen Sie den Preis erneut.",
-      "start": "CUSTOM beginnt mit 3 bezahlten Plätzen einschließlich Eigentümer. Weitere Kapazität kann nach der Aktivierung gekauft werden."
+      "retry": "Ihr Abonnement oder Angebot kann sich geändert haben. Prüfen Sie den Preis erneut."
     },
     "websiteImport": {
       "title": "Einstellungen aus Ihrer Website",
@@ -1893,7 +1896,7 @@
     "members": {
       "seats": "Team: {used} von {limit} Plätzen · {reserved} offene Einladungen",
       "seatPolicy": "Der Eigentümer belegt einen Platz. Einladungen reservieren Plätze für sieben Tage. Nach einem Tarifwechsel nach unten behalten der Eigentümer und die ältesten Mitglieder Zugriff; ein Upgrade stellt die übrigen Zugänge wieder her.",
-      "seatLimit": "Dieser Blog hat keine freien Teamplätze. Erhöhen Sie den Tarif oder entfernen Sie ein Mitglied oder eine offene Einladung.",
+      "seatLimit": "Dieser Blog hat keine freien Teamplätze. Fügen Sie in den Abrechnungseinstellungen Plätze hinzu, erhöhen Sie den Tarif oder entfernen Sie ein Mitglied oder eine offene Einladung.",
       "seatInactive": "Zugriff durch Tariflimit pausiert",
       "title": "Mitglieder",
       "description": "Verwalte den Zugriff und die Berechtigungen der Mitglieder.",

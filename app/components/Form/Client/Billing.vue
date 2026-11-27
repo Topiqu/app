@@ -231,7 +231,13 @@
       :canBuy="stripeOffers"
     />
     <FormClientCustomSeats
-      v-if="stripeOffers && client?.stripeSubscriptionId && (client.plan !== 'CUSTOM' || client.paidTeamSeats != null)"
+      v-if="
+        stripeOffers &&
+        client?.stripeSubscriptionId &&
+        client.plan !== 'BASIC' &&
+        (client.plan !== 'CUSTOM' || client.paidTeamSeats != null)
+      "
+      :plan="client.plan"
       :paidSeats="client.paidTeamSeats ?? null"
       @changed="emit('refresh')"
     />

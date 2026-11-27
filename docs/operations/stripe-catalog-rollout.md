@@ -31,7 +31,11 @@ A separate active, non-default Customer Portal configuration allows changing pri
 between the current PRO/PREMIUM monthly and annual offers. Its ID is stored in
 `STRIPE_PORTAL_CONFIGURATION`. It creates prorations, schedules decreases and
 annual-to-monthly changes for the period end, and preserves payment-method updates,
-invoice history and period-end cancellation. CUSTOM seat changes are not exposed.
+invoice history and period-end cancellation. Seat changes are not exposed there.
+STARTER, PRO and PREMIUM buy extra seats with the CUSTOM member price as a second item, so
+invoices show that Product's name until it is renamed in the dashboard. Confirm whether this
+portal configuration offers plan changes on a two-item subscription: if it does, the member
+line is kept and the webhook recomputes seats from the new plan.
 The default portal configuration retains its original disabled plan-change feature;
 the new app explicitly selects the staged configuration after deployment.
 

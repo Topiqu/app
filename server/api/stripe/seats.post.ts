@@ -2,14 +2,18 @@ import type Stripe from 'stripe'
 
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
-import { CUSTOM_MIN_SEATS, CUSTOM_MAX_SEATS, customPriceCents } from '~~/shared/utils/billingCatalog'
+import { INCLUDED_TEAM_SEATS } from '~~/shared/utils/teamSeats'
+import { CUSTOM_MIN_SEATS, CUSTOM_MAX_SEATS } from '~~/shared/utils/billingCatalog'
 
 const bodySchema = z.object({
-  seats: z.number().int().min(CUSTOM_MIN_SEATS).max(CUSTOM_MAX_SEATS),
+  seats: z.number().int().min(1).max(CUSTOM_MAX_SEATS),
   quote: z.string().max(4096).optional(),
 })
 
-/** Explicit owner confirmation buys capacity; inviting a colleague never charges a card. */
+/**
+ * Explicit owner confirmation buys capacity; inviting a colleague never charges a card. Seats are a
+ * member line next to the plan, which stays what it is: CUSTOM is arranged with us, never bought here.
+ */
 export default defineEventHandler(async (event) => {
   const { user, membership } = await requireTenantScope(event, 'BILLING_CHANGE')
   if (!(await consumeRateLimit(`billing-seats:${membership.clientSiteId}`, 10, 60)))
@@ -50,24 +54,28 @@ export default defineEventHandler(async (event) => {
       })
     const primary = primaryPlanItem(subscription)
     const rawInterval = primary?.price.recurring?.interval
-    if (!primary || (rawInterval !== 'month' && rawInterval !== 'year') || !subscriptionPlan(subscription))
+    const plan = subscriptionPlan(subscription)
+    if (!primary || (rawInterval !== 'month' && rawInterval !== 'year') || !plan || primary.quantity !== 1)
       throw createError({
         statusCode: 409,
         message: 'Unsupported subscription',
         data: { code: 'SUBSCRIPTION_NEEDS_SUPPORT' },
       })
-    if (subscription.items.data.length !== (subscriptionPlan(subscription) === 'CUSTOM' ? 2 : 1))
+    const interval = rawInterval === 'year' ? 'year' : 'month'
+    const member = await getConfiguredMemberPrice(interval)
+    if (!member) throw createError({ statusCode: 503, message: 'Seat price unavailable' })
+    const existingMember = subscription.items.data.find((item) => item.price.id === member.id)
+    if (subscription.items.data.length !== (existingMember ? 2 : 1) || (plan === 'CUSTOM' && !existingMember))
       throw createError({
         statusCode: 409,
         message: 'Subscription items need operator review',
         data: { code: 'SUBSCRIPTION_NEEDS_SUPPORT' },
       })
-    const interval = rawInterval === 'year' ? 'year' : 'month'
-    const [base, member] = await Promise.all([
-      getConfiguredPlanPrice('CUSTOM', interval),
-      getConfiguredMemberPrice(interval),
-    ])
-    if (!base || !member) throw createError({ statusCode: 503, message: 'CUSTOM price unavailable' })
+    // CUSTOM's base price covers only the owner; a self-serve plan covers its included seats.
+    const included = plan === 'CUSTOM' ? 1 : INCLUDED_TEAM_SEATS[plan]
+    const minSeats = plan === 'CUSTOM' ? CUSTOM_MIN_SEATS : included
+    if (body.seats < minSeats)
+      throw createError({ statusCode: 400, message: 'Too few seats', data: { code: 'INVALID_SEATS' } })
     const [members, invites] = await Promise.all([
       prisma.tenantMembership.count({
         where: { clientSiteId: membership.clientSiteId, deletedAt: null, user: { deletedAt: null } },
@@ -84,20 +92,23 @@ export default defineEventHandler(async (event) => {
     ])
     if (body.seats < members + invites)
       throw createError({ statusCode: 409, message: 'Seats are still in use', data: { code: 'TEAM_SEATS_IN_USE' } })
-    const currentSeats = managedCustomSeats(subscription)
-    const existingMember = subscription.items.data.find((item) => item.price.id === member.id)
-    const items: Stripe.SubscriptionUpdateParams.Item[] = [
-      { id: primary.id, price: base.id, quantity: 1 },
-      { ...(existingMember ? { id: existingMember.id } : {}), price: member.id, quantity: body.seats - 1 },
-    ]
-    const decrease = currentSeats !== null && body.seats < currentSeats
+    const currentSeats = subscriptionSeats(subscription, plan) ?? included
     if (currentSeats === body.seats) return { applied: true, pending: false, url: null }
+    const extra = body.seats - included
+    // Back to the included seats: the member line goes, rather than staying at quantity 0.
+    const memberChange: Stripe.SubscriptionUpdateParams.Item =
+      extra > 0
+        ? { ...(existingMember ? { id: existingMember.id } : {}), price: member.id, quantity: extra }
+        : { id: existingMember!.id, deleted: true }
+    const items: Stripe.SubscriptionUpdateParams.Item[] = [{ id: primary.id, quantity: 1 }, memberChange]
+    const decrease = body.seats < currentSeats
     const quote = body.quote ? readSeatQuote(body.quote, user.id, membership.clientSiteId) : null
     const prorationDate = quote?.prorationDate ?? Math.floor(Date.now() / 1000)
     if (
       quote &&
       (quote.subscriptionId !== subscription.id ||
         quote.fingerprint !== billingFingerprint(subscription) ||
+        quote.plan !== plan ||
         quote.seats !== body.seats ||
         quote.interval !== interval)
     )
@@ -114,7 +125,8 @@ export default defineEventHandler(async (event) => {
           subscription_details: { items, proration_date: prorationDate, proration_behavior: 'always_invoice' },
         })
     const due = preview?.amount_due ?? 0
-    const recurring = customPriceCents(body.seats, interval)
+    // From the subscription's own prices, so a retired plan price is shown as it is billed.
+    const recurring = (primary.price.unit_amount ?? 0) + Math.max(0, extra) * (member.unit_amount ?? 0)
     if (!quote)
       return {
         quote: signSeatQuote({
@@ -122,6 +134,7 @@ export default defineEventHandler(async (event) => {
           clientSiteId: membership.clientSiteId,
           subscriptionId: subscription.id,
           fingerprint: billingFingerprint(subscription),
+          plan,
           seats: body.seats,
           interval,
           prorationDate,
@@ -156,19 +169,19 @@ export default defineEventHandler(async (event) => {
     )
     // Stripe may return a cached idempotent response after the seats changed again.
     const updated = await stripe.subscriptions.retrieve(subscription.id, { expand: ['latest_invoice'] })
-    const paidSeats = managedCustomSeats(updated)
-    if (!updated.pending_update && paidSeats !== body.seats)
+    const paidSeats = subscriptionSeats(updated, plan)
+    if (!updated.pending_update && (paidSeats ?? included) !== body.seats)
       throw createError({
         statusCode: 409,
         message: 'Billing quote already used; review the current price',
         data: { code: 'BILLING_QUOTE_STALE' },
       })
-    if (!updated.pending_update && paidSeats !== null && updated.status === 'active') {
+    if (!updated.pending_update && updated.status === 'active') {
       await serializableTransaction(async (tx) => {
         await assertBillingLease(tx, membership.clientSiteId, leaseId)
         const changed = await tx.clientSite.updateMany({
           where: { id: membership.clientSiteId, stripeSubscriptionId: updated.id },
-          data: { plan: 'CUSTOM', paidTeamSeats: paidSeats, stripePriceId: base.id },
+          data: { paidTeamSeats: paidSeats },
         })
         if (changed.count) await syncPlanFeatures(tx, membership.clientSiteId)
       })

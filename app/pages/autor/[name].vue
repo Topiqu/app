@@ -212,7 +212,7 @@ useSeoMeta({
   ogUrl: () => (hasSeoPlan.value ? canonicalUrl.value : undefined),
   twitterCard: () => (hasSeoPlan.value ? 'summary' : undefined),
   robots: () =>
-    hasSeoPlan.value && !search.value && !hasExternalContentHome(clientSite) ? 'index, follow' : 'noindex, follow',
+    hiddenSiteRobots(clientSite) ?? (hasSeoPlan.value && !search.value ? 'index, follow' : 'noindex, follow'),
 })
 
 useHead(() => ({ link: publicationSeoLinks(clientSite, [{ rel: 'canonical', href: canonicalUrl.value }]) }))

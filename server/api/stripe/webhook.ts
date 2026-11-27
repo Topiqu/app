@@ -152,9 +152,7 @@ export default defineEventHandler(async (event) => {
               },
               data: {
                 ...(derivedPlan ? { plan: derivedPlan as ClientPlan } : {}),
-                ...(derivedPlan
-                  ? { paidTeamSeats: derivedPlan === 'CUSTOM' ? managedCustomSeats(subscription) : null }
-                  : {}),
+                ...(derivedPlan ? { paidTeamSeats: subscriptionSeats(subscription, derivedPlan) } : {}),
                 ...(paid ? { lastPaidAt: new Date() } : {}),
                 stripeCustomerId: customerId ?? undefined,
                 stripeSubscriptionId: subscriptionId ?? undefined,
@@ -243,7 +241,7 @@ export default defineEventHandler(async (event) => {
               },
               data: {
                 plan: derivedPlan as ClientPlan,
-                paidTeamSeats: derivedPlan === 'CUSTOM' ? managedCustomSeats(subscription) : null,
+                paidTeamSeats: subscriptionSeats(subscription, derivedPlan),
                 stripePriceId: currentPriceId ?? undefined,
                 ...(billingPlan ? { billingPlan } : {}),
                 ...(trialEnded ? { lastPaidAt: new Date() } : {}),
@@ -348,7 +346,7 @@ export default defineEventHandler(async (event) => {
             },
             data: {
               plan: derivedPlan,
-              paidTeamSeats: derivedPlan === 'CUSTOM' ? managedCustomSeats(subscription) : null,
+              paidTeamSeats: subscriptionSeats(subscription, derivedPlan),
               stripeSubscriptionId: subscriptionId,
               stripeCustomerId: customerId,
               stripePriceId: price?.id,

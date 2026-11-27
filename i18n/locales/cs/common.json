@@ -19,6 +19,10 @@
       "purchasePolicy": "Jednorázová platba bez daně. Zakoupená spotřeba neexpiruje a automaticky se neobnovuje. Je oddělená od balíčků článků; vyžaduje aktivní tarif s AI."
     },
     "customBilling": {
+      "planTitle": "Místa v týmu",
+      "planPolicy": "Počet míst v ceně tarifu {plan} včetně majitele: {included}. Každé další místo stojí {monthly} měsíčně nebo {annual} ročně. Pozvánky nic automaticky neúčtují.",
+      "planSeats": "Místa včetně majitele",
+      "notActive": "Místa přidáte, až bude předplatné aktivní, tedy po zkušební době nebo po dokončení rozpracované změny.",
       "title": "Kapacita týmu CUSTOM",
       "policy": "Majitel se počítá. Minimum jsou 3 místa: základ 159 USD + 20 USD za každé další místo, celkem 199 USD měsíčně. Roční platba je o 20 % levnější. Pozvánky nic automaticky neúčtují.",
       "seats": "Placená místa včetně majitele",
@@ -30,8 +34,7 @@
       "confirm": "Potvrdit změnu předplatného",
       "pending": "Platba vyžaduje pozornost. Nová místa budou dostupná po dokončení platby ve Stripe.",
       "inUse": "Nejprve odeberte nepotřebné pozvánky nebo členy týmu.",
-      "retry": "Předplatné nebo nabídka se mohly změnit. Zkontrolujte cenu znovu.",
-      "start": "CUSTOM začíná se 3 placenými místy včetně majitele. Další kapacitu lze dokoupit po aktivaci."
+      "retry": "Předplatné nebo nabídka se mohly změnit. Zkontrolujte cenu znovu."
     },
     "websiteImport": {
       "title": "Nastavení z vašeho webu",
@@ -1893,7 +1896,7 @@
     "members": {
       "seats": "Tým: {used} z {limit} míst · {reserved} čekajících pozvánek",
       "seatPolicy": "Majitel zabírá jedno místo. Pozvánky rezervují místo na sedm dní. Po snížení tarifu zůstane přístup majiteli a nejstarším členům; navýšením tarifu se ostatním přístup obnoví.",
-      "seatLimit": "Tento blog nemá volná místa v týmu. Zvyšte jeho tarif nebo odeberte člena či čekající pozvánku.",
+      "seatLimit": "Tento blog nemá volná místa v týmu. Dokupte místa v nastavení fakturace, zvyšte tarif, nebo odeberte člena či čekající pozvánku.",
       "seatInactive": "Přístup pozastaven kvůli limitu tarifu",
       "title": "Členové",
       "description": "Správa přístupu a oprávnění k webu.",

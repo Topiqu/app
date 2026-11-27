@@ -39,8 +39,6 @@ export function useArticleSeo(
   const resolvedAlternates = computed(() => toValue(alternates) ?? [])
 
   const seoEnabled = computed(() => hasSeoPlan(site.value?.plan))
-  // A noindex copy must not also claim to be the canonical or offer language alternates.
-  const external = computed(() => hasExternalContentHome(site.value))
 
   // Both go in as the body so the perex is also cut at a word and entity-decoded.
   const description = computed(
@@ -60,7 +58,7 @@ export function useArticleSeo(
   const faq = computed(() => readFaq(article.value?.faq))
 
   useSeoMeta({
-    robots: () => (external.value ? 'noindex, follow' : undefined),
+    robots: () => hiddenSiteRobots(site.value) ?? undefined,
     title: () => article.value?.title || 'Article',
     description: () => (seoEnabled.value ? description.value : undefined),
     ogTitle: () => (seoEnabled.value ? article.value?.title || 'Article' : undefined),

@@ -42,10 +42,15 @@ export const announceArticle = async (articleId: string, clientSiteId: string, r
   try {
     const [article, site] = await Promise.all([
       prisma.article.findFirst({ where: { id: articleId, clientSiteId }, select: { status: true } }),
-      prisma.clientSite.findUnique({ where: { id: clientSiteId }, select: { domain: true, domainVerified: true } }),
+      prisma.clientSite.findUnique({
+        where: { id: clientSiteId },
+        select: { ...searchTrustSelect, domainVerified: true },
+      }),
     ])
     // The same rule `tenantByHost` serves by: an unverified custom domain shows nothing.
     if (!site?.domain || (!site.domainVerified && !isManagedDomain(site.domain))) return
+    // An untrusted blog is noindex, nofollow: pinging engines would only invite crawls of it.
+    if (!(await resolveSearchTrust(site))) return
 
     const live = article?.status === 'published' ? await articlePublicPaths(articleId, clientSiteId) : []
     const paths = [...new Set([...removedPaths, ...live])]

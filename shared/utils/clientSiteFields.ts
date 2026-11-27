@@ -4,7 +4,8 @@ import type { PublicWidget } from './widgets'
 
 // A tenant changes `domain` only through the verified swap in `/api/domain/pending`.
 // `extraTranslationLanguages` mirrors Stripe on PRO/PREMIUM; operators set it by hand on CUSTOM.
-export const PRIVILEGED_CLIENT_SITE_FIELDS = ['plan', 'domain', 'extraTranslationLanguages'] as const
+// `trust` is an operator's verdict: vouch for a blog's indexing, or take it down.
+export const PRIVILEGED_CLIENT_SITE_FIELDS = ['plan', 'domain', 'extraTranslationLanguages', 'trust'] as const
 
 export const TENANT_EDITABLE_CLIENT_SITE_FIELDS = [
   'name',
@@ -143,4 +144,6 @@ export type PublicClientSiteField = (typeof PUBLIC_CLIENT_SITE_FIELDS)[number]
 export type PublicClientSite = Pick<ClientSite, PublicClientSiteField> & {
   socials: { platform: SocialPlatform; url: string }[]
   widgets: PublicWidget[]
+  /** `isSearchTrusted`, computed by `/api/clients/slug/[slug]` from private fields. */
+  searchTrusted?: boolean
 }

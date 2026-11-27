@@ -117,6 +117,15 @@
           "placeholder": "Klíčová slova (oddělená čárkou, např. seo, marketing, tech)",
           "count": "Slova: {0}"
         },
+        "trust": {
+          "label": "Vyhledávače a viditelnost",
+          "help": "Automaticky: blog zdarma na subdoméně se indexuje po 30 dnech a 3 publikovaných článcích, nebo po zaplacení. Pozastavený blog zmizí z webu (spam, phishing).",
+          "options": {
+            "AUTO": "Automaticky",
+            "TRUSTED": "Důvěryhodný: indexovat hned",
+            "SUSPENDED": "Pozastavený: stáhnout blog z webu"
+          }
+        },
         "plan": {
           "label": "Plán"
         },

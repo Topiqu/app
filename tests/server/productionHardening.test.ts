@@ -21,6 +21,7 @@ async function stubImports() {
     'primaryPlanItem',
     'subscriptionPlan',
     'managedCustomSeats',
+    'subscriptionSeats',
     'revokesPlan',
   )
   await stubNitroImports(import('../../server/utils/translationLanguageBilling'), 'isTranslationLanguageSubscription')

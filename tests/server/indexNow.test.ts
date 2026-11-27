@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { resolveSearchTrust } from '../../server/utils/searchTrust'
 import { announceArticle, indexNowKey } from '../../server/utils/indexNow'
 
 const fetchMock = vi.fn()
@@ -9,9 +10,18 @@ const stubDb = ({
   status = 'published',
   domain = 'blog.topiqu.com',
   domainVerified = false,
-}: { status?: string | null; domain?: string; domainVerified?: boolean } = {}) =>
+  createdAt = new Date('2026-01-01T00:00:00Z'),
+  firstPaidAt = null,
+}: {
+  status?: string | null
+  domain?: string
+  domainVerified?: boolean
+  createdAt?: Date
+  firstPaidAt?: Date | null
+} = {}) =>
   vi.stubGlobal('prisma', {
     article: {
+      count: vi.fn(async () => 5),
       findFirst: vi.fn(async ({ where }: { where: { publishedAt?: unknown } }) => {
         if (status === null) return null
         // `articlePublicPaths` asks for the URLs; `announceArticle` asks for the status.
@@ -20,7 +30,9 @@ const stubDb = ({
           : { status }
       }),
     },
-    clientSite: { findUnique: vi.fn(async () => ({ domain, domainVerified })) },
+    clientSite: {
+      findUnique: vi.fn(async () => ({ domain, domainVerified, plan: 'BASIC', createdAt, firstPaidAt })),
+    },
   })
 
 const submitted = () => JSON.parse(fetchMock.mock.calls[0]![1].body)
@@ -31,6 +43,8 @@ beforeEach(() => {
   vi.stubEnv('BASE_DOMAIN', 'topiqu.com')
   vi.stubGlobal('fetch', fetchMock)
   vi.stubGlobal('reportCaughtError', reportCaughtError)
+  vi.stubGlobal('resolveSearchTrust', resolveSearchTrust)
+  vi.stubGlobal('publicArticleWhere', () => ({}))
   fetchMock.mockReset().mockResolvedValue({ ok: true, status: 202 })
   reportCaughtError.mockReset()
 })
@@ -81,6 +95,17 @@ describe('announceArticle', () => {
     vi.stubEnv('APP_ENV', 'staging')
     await announceArticle('a1', 'site-a')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('stays silent for a young free subdomain blog until it is paid for', async () => {
+    const young = new Date(Date.now() - 5 * 86_400_000)
+    stubDb({ createdAt: young })
+    await announceArticle('a1', 'site-a')
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    stubDb({ createdAt: young, firstPaidAt: new Date() })
+    await announceArticle('a1', 'site-a')
+    expect(fetchMock).toHaveBeenCalledOnce()
   })
 
   it('reports a rejected submission instead of throwing', async () => {

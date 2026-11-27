@@ -80,6 +80,13 @@ enum SocialPlatform {
     OTHER
 }
 
+/// An operator's verdict on a blog. AUTO leaves search to age, articles and payment; SUSPENDED takes the public blog down.
+enum SiteTrust {
+    AUTO
+    TRUSTED
+    SUSPENDED
+}
+
 /// The one indexable copy of the articles: this blog, or the customer's site fed by the plugin or API.
 enum ContentHome {
     TOPIQU
@@ -164,6 +171,7 @@ model ClientSite with Base {
     publishToShopify     Boolean             @default(true)
     publishToLinkedIn    Boolean             @default(true)
     contentHome          ContentHome         @default(TOPIQU)
+    trust                SiteTrust           @default(AUTO)
     mediaAssets          MediaAsset[]
     articleMediaUsages   ArticleMediaUsage[]
     mediaRightsSnapshots MediaRightsPublicationSnapshot[]

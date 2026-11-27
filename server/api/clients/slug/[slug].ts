@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
       deletedAt: null,
       ...(process.env.NODE_ENV === 'production' ? { domain: slug } : { OR: [{ domain: slug }, { name: slug }] }),
     },
-    select: publicClientSiteSelect,
+    select: { ...publicClientSiteSelect, ...searchTrustSelect },
   })
 
   if (!clientSite) {
@@ -21,5 +21,22 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Blog nenalezen', data: { code: 'NOT_FOUND' } })
   }
 
-  return { ...clientSite, widgets: publicWidgets(clientSite.widgets, clientSite) }
+  // An operator took this blog down; it answers like a missing one.
+  if (clientSite.trust === 'SUSPENDED')
+    throw createError({ statusCode: 404, message: 'Blog nenalezen', data: { code: 'NOT_FOUND' } })
+
+  // The trust inputs are private; pages get only the verdict.
+  const {
+    trust: _trust,
+    createdAt: _createdAt,
+    firstPaidAt: _firstPaidAt,
+    billingAccountId: _billingAccountId,
+    billingPlan: _billingPlan,
+    ...site
+  } = clientSite
+  return {
+    ...site,
+    searchTrusted: await resolveSearchTrust(clientSite),
+    widgets: publicWidgets(clientSite.widgets, clientSite),
+  }
 })

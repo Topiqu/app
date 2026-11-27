@@ -23,7 +23,7 @@ let customerId: string
 let subscriptionId: string
 let body: { seats: number; quote?: string }
 
-describe.skipIf(!enabled)('CUSTOM confirmed changes against the real Stripe sandbox', () => {
+describe.skipIf(!enabled)('Team seat changes against the real Stripe sandbox', () => {
   beforeAll(async () => {
     if (!db || !stripe) throw new Error('Dedicated test database and Stripe sandbox key required')
     if ((await stripe.balance.retrieve()).livemode) throw new Error('Live Stripe access refused')
@@ -83,6 +83,7 @@ describe.skipIf(!enabled)('CUSTOM confirmed changes against the real Stripe sand
       import('../../../server/utils/stripeWebhook'),
       'primaryPlanItem',
       'managedCustomSeats',
+      'subscriptionSeats',
       'subscriptionPlan',
     )
     await stubNitroImports(
@@ -99,11 +100,12 @@ describe.skipIf(!enabled)('CUSTOM confirmed changes against the real Stripe sand
     vi.unstubAllGlobals()
   })
 
+  // PRO includes 2 seats; each extra one is a member line next to the PRO price, and the plan stays PRO.
   it('quotes and charges the same prorated upgrade, makes replay harmless, and reduces unused capacity without an extra invoice', async () => {
     const route = (await import('../../../server/api/stripe/seats.post')).default
     body = { seats: 3 }
     const quote = await route({} as never)
-    expect(quote).toMatchObject({ recurring: 19900, interval: 'month', currency: 'USD', decrease: false })
+    expect(quote).toMatchObject({ recurring: 4900 + 2000, interval: 'month', currency: 'USD', decrease: false })
     if (!('quote' in quote)) throw new Error('Missing seat quote')
     const invoiceCount = (await stripe!.invoices.list({ customer: customerId })).data.length
     body = { seats: 5, quote: quote.quote }
@@ -117,7 +119,7 @@ describe.skipIf(!enabled)('CUSTOM confirmed changes against the real Stripe sand
     expect(invoice.status).toBe('paid')
     expect(invoice.amount_due).toBe(quote.due)
     expect(await db!.clientSite.findUniqueOrThrow({ where: { id: siteId } })).toMatchObject({
-      plan: 'CUSTOM',
+      plan: 'PRO',
       paidTeamSeats: 3,
     })
     const paidCount = (await stripe!.invoices.list({ customer: customerId })).data.length
@@ -131,7 +133,7 @@ describe.skipIf(!enabled)('CUSTOM confirmed changes against the real Stripe sand
     const beforeReduction = (await stripe!.invoices.list({ customer: customerId })).data.length
     body = { seats: 3 }
     const less = await route({} as never)
-    expect(less).toMatchObject({ due: 0, recurring: 19900, decrease: true })
+    expect(less).toMatchObject({ due: 0, recurring: 4900 + 2000, decrease: true })
     if (!('quote' in less)) throw new Error('Missing decrease quote')
     body = { seats: 3, quote: less.quote }
     expect(await route({} as never)).toMatchObject({ applied: true })
