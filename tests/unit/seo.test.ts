@@ -1,6 +1,52 @@
 import { describe, it, expect } from 'vitest'
 
-import { brandTitle, buildCanonicalOrigin, withOrigin } from '../../shared/utils/seo'
+import {
+  brandTitle,
+  buildCanonicalOrigin,
+  isHiddenFromSearch,
+  isOutOfSearch,
+  isSearchTrusted,
+  withOrigin,
+} from '../../shared/utils/seo'
+
+describe('isSearchTrusted', () => {
+  const now = new Date('2026-11-27T12:00:00Z')
+  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000)
+  const free = { domain: 'jarda.topiqu.com', plan: 'BASIC', firstPaidAt: null, billingAccountId: null }
+
+  it('keeps a free subdomain blog out of search for its first 30 days', () => {
+    expect(isSearchTrusted({ ...free, createdAt: daysAgo(29) }, now)).toBe(false)
+    expect(isSearchTrusted({ ...free, createdAt: daysAgo(30) }, now)).toBe(true)
+    expect(isSearchTrusted({ ...free, createdAt: null }, now)).toBe(false)
+  })
+
+  it('does not count a trial: its Premium plan is no payment', () => {
+    expect(isSearchTrusted({ ...free, plan: 'PREMIUM', createdAt: daysAgo(3) }, now)).toBe(false)
+  })
+
+  it('trusts a young blog that is paid for, by itself, an agency, a grant or a contract', () => {
+    const young = { ...free, createdAt: daysAgo(1) }
+    expect(isSearchTrusted({ ...young, plan: 'PRO', firstPaidAt: daysAgo(1) }, now)).toBe(true)
+    expect(isSearchTrusted({ ...young, plan: 'PRO', billingAccountId: 'agency1' }, now)).toBe(true)
+    expect(isSearchTrusted({ ...young, plan: 'PRO', billingPlan: 'PERMANENT' }, now)).toBe(true)
+    expect(isSearchTrusted({ ...young, plan: 'CUSTOM' }, now)).toBe(true)
+  })
+
+  it('leaves a custom domain alone, since connecting one already took a payment', () => {
+    expect(isSearchTrusted({ ...free, domain: 'blog.heatwise.cz', createdAt: daysAgo(1) }, now)).toBe(true)
+  })
+
+  it('combines with the external content home on the server and in pages', () => {
+    const young = { ...free, createdAt: new Date(), contentHome: 'TOPIQU' }
+    expect(isOutOfSearch(young)).toBe(true)
+    expect(isOutOfSearch({ ...young, createdAt: daysAgo(60) })).toBe(false)
+    expect(isOutOfSearch({ domain: 'blog.heatwise.cz', contentHome: 'EXTERNAL' })).toBe(true)
+    expect(isHiddenFromSearch({ contentHome: 'TOPIQU', searchTrusted: false })).toBe(true)
+    expect(isHiddenFromSearch({ contentHome: 'TOPIQU', searchTrusted: true })).toBe(false)
+    // An older payload without the verdict keeps today's behaviour.
+    expect(isHiddenFromSearch({ contentHome: 'TOPIQU' })).toBe(false)
+  })
+})
 
 describe('buildCanonicalOrigin', () => {
   it('forces https and strips www by default', () => {

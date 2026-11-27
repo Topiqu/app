@@ -64,6 +64,9 @@ describe.skipIf(!databaseEnabled)('client site projection on PostgreSQL', () => 
       const site = await callRoute('clients/slug/[slug].ts', { params: { slug: domain } })
       expect(site).toMatchObject({ id: tenant })
       expect(secrets(site)).toEqual([])
+      // Search trust is read from private fields; only the verdict goes out.
+      expect(typeof site.searchTrusted).toBe('boolean')
+      expect('createdAt' in site).toBe(false)
     })
 
     it('serves an author’s publication without any secret field', async () => {

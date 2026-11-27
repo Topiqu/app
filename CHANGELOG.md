@@ -7,6 +7,7 @@ the [commit log](https://github.com/Topiqu/app/commits/main).
 
 ### Added
 
+- Blogs on a free Topiqu subdomain stay out of search engines (`noindex`, empty sitemap, no IndexNow, no `llms.txt`) for their first 30 days unless they are paid for. A trial does not count; custom domains are unaffected.
 - GNU AGPL v3 license, contributor and security policies, code ownership and contribution templates.
 - Payment or saved-card checks for custom domains; Topiqu subdomain changes stay free on all plans.
 - Per-blog team limits of 1 / 2 / 3 for Basic / Pro / Premium, including the owner, with reserved invitation seats and recoverable access after plan changes. Blog count is unlimited. Managed CUSTOM starts at $199/month for three members; existing individually contracted plans retain their terms.

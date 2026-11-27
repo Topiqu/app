@@ -12,6 +12,7 @@ const TENANT_SELECT = {
   focus: true,
   audience: true,
   contentHome: true,
+  ...searchTrustSelect,
 } as const
 
 /** The blog host, or null when the request is for the platform's own hosts. */

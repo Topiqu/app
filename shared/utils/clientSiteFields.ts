@@ -143,4 +143,6 @@ export type PublicClientSiteField = (typeof PUBLIC_CLIENT_SITE_FIELDS)[number]
 export type PublicClientSite = Pick<ClientSite, PublicClientSiteField> & {
   socials: { platform: SocialPlatform; url: string }[]
   widgets: PublicWidget[]
+  /** `isSearchTrusted`, computed by `/api/clients/slug/[slug]` from private fields. */
+  searchTrusted?: boolean
 }

@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
       deletedAt: null,
       ...(process.env.NODE_ENV === 'production' ? { domain: slug } : { OR: [{ domain: slug }, { name: slug }] }),
     },
-    select: publicClientSiteSelect,
+    select: { ...publicClientSiteSelect, ...searchTrustSelect },
   })
 
   if (!clientSite) {
@@ -21,5 +21,17 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Blog nenalezen', data: { code: 'NOT_FOUND' } })
   }
 
-  return { ...clientSite, widgets: publicWidgets(clientSite.widgets, clientSite) }
+  // The trust inputs are private; pages get only the verdict.
+  const {
+    createdAt: _createdAt,
+    firstPaidAt: _firstPaidAt,
+    billingAccountId: _billingAccountId,
+    billingPlan: _billingPlan,
+    ...site
+  } = clientSite
+  return {
+    ...site,
+    searchTrusted: isSearchTrusted(clientSite),
+    widgets: publicWidgets(clientSite.widgets, clientSite),
+  }
 })
