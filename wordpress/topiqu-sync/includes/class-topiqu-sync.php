@@ -87,8 +87,10 @@ final class Topiqu_Sync {
         if (!$this->lock->heartbeat()) return $this->lost_lock();
         $remote_id = sanitize_text_field((string) $article['id']);
         $post_id = $this->page_posts[$remote_id] ?? 0;
-        // Keep this an opaque revision token, including on SQLite date coercion.
-        $remote_updated = 'revision:' . sanitize_text_field((string) ($article['updatedAt'] ?? ''));
+        // Keep this an opaque revision token, including on SQLite date coercion. `revision` hashes what
+        // the post is built from; `updatedAt` also moves when an article is only read, so it stands in
+        // only for servers that predate `revision`.
+        $remote_updated = 'revision:' . sanitize_text_field((string) ($article['revision'] ?? $article['updatedAt'] ?? ''));
 
         if ($post_id && get_post_meta($post_id, '_topiqu_updated_at', true) === $remote_updated) {
             return 'skipped';

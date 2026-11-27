@@ -159,3 +159,5 @@ function wp_set_post_tags($id, $tags, $append = false) { return array(); }
 function get_date_from_gmt($value) { return $value; }
 function topiqu_check($condition, $label) { if (!$condition) throw new RuntimeException($label); echo "PASS: $label\n"; }
 function topiqu_test_settings() { return array('api_url' => 'https://service.test', 'api_key' => 'offline-key', 'update_mode' => 'safe', 'missing_action' => 'draft', 'download_images' => 0); }
+function get_permalink($id) { return 'https://wp.test/?p=' . (int) $id; }
+function esc_url($url) { return str_replace(array('&', '"', "'"), array('&#038;', '&#034;', '&#039;'), (string) $url); }

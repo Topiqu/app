@@ -4,7 +4,7 @@ Tags: content sync, articles, publishing, import, headless
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,8 @@ Synchronize published Topiqu articles into native WordPress posts.
 == Description ==
 
 Topiqu Sync connects a WordPress site to the Topiqu content service. It imports published source-language articles as native WordPress posts, including their titles, slugs, excerpts, HTML content, publication dates, tags, metadata, and featured images.
+
+Topiqu blocks arrive as markup any theme can show: callouts, pros and cons, aligned images, tables, product cards and calls to action keep their look through a small stylesheet the plugin loads on imported posts; YouTube videos use WordPress embeds; polls and quizzes show their question with a link to answer on the Topiqu blog. The answer summary, key takeaways, FAQ, sources and the cover image credit are part of the post. A link to another imported article points to its WordPress post.
 
 The plugin identifies posts by their verified publication and stable Topiqu article ID. It supports manual synchronization and scheduled synchronization through WP-Cron. Switching publications never reconciles posts imported from an earlier source.
 
@@ -32,7 +34,7 @@ This plugin connects to the Topiqu server URL entered by the site administrator.
 
 The plugin sends the configured API key in the `x-api-key` request header. It also sends the plugin name and version as the HTTP User-Agent. It does not send WordPress users, visitor activity, post edits, analytics, or the WordPress site URL to Topiqu.
 
-Imported article data and downloaded images are stored in the WordPress database and Media Library. Please review the Topiqu [privacy policy](https://topiqu.com/en/privacy-policy) and [terms of service](https://topiqu.com/en/terms-of-service) before connecting a site.
+Imported article data and downloaded images are stored in the WordPress database and Media Library. Images inside article bodies, product images and links to polls and quizzes keep pointing to the Topiqu publication, so readers' browsers load those images from the Topiqu CDN, and following such a link opens the Topiqu blog. Please review the Topiqu [privacy policy](https://topiqu.com/en/privacy-policy) and [terms of service](https://topiqu.com/en/terms-of-service) before connecting a site.
 
 == Installation ==
 
@@ -66,7 +68,7 @@ WP-Cron is triggered by site traffic. For predictable production scheduling, inv
 
 = Does it import translations? =
 
-Version 1.0.0 imports the primary source-language article. Full WPML or Polylang translation mapping is not included.
+Topiqu Sync imports the primary source-language article. Full WPML or Polylang translation mapping is not included.
 
 = What if synchronization stays locked after a server crash? =
 
@@ -82,9 +84,26 @@ Topiqu Sync does not track visitors and does not collect analytics. An administr
 
 == Changelog ==
 
+= 1.1.0 =
+
+* Request article bodies in the WordPress format: Topiqu blocks become theme-friendly markup, YouTube videos become WordPress embeds, and polls and quizzes show a static version with a link to answer them.
+* Add the answer summary, key takeaways, FAQ, sources and cover image credit to imported posts.
+* Point links between imported articles to their WordPress posts.
+* Load a small stylesheet for Topiqu blocks on imported posts.
+* Re-import an article only when its content changes, not whenever it is read. The first synchronization after the update refreshes every unedited post once.
+* Tie imported posts to a verified publication. After updating, confirm the publication under **Settings > Topiqu Sync**; synchronization pauses until then. Posts imported by 1.0.0 are adopted only when you opt in.
+* Replace the abandoned-lock command with a guarded **Synchronization recovery** screen; active synchronizations are never taken over.
+* Never draft missing posts after an incomplete or changing article list, and limit API responses to 16 MB.
+
 = 1.0.0 =
 
 * Initial public release.
 * Import and update native posts, tags, metadata, publication dates, and featured images.
 * Add safe, overwrite, and new-posts-only update policies.
 * Add complete-scan reconciliation, manual synchronization, WP-Cron scheduling, and concurrent-run locking.
+
+== Upgrade Notice ==
+
+= 1.1.0 =
+
+Confirm the publication under Settings > Topiqu Sync after updating; synchronization pauses until you do. Imported posts gain their FAQ, summary, sources, embeds and block styling on the next synchronization.

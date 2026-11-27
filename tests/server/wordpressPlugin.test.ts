@@ -42,6 +42,20 @@ describe('Topiqu WordPress plugin contract', () => {
     expect(sync).toContain('hash_equals($import_hash, $this->post_hash($post_id))')
   })
 
+  it('styles imported Topiqu blocks with the stylesheet the export classes expect', () => {
+    const plugin = pluginFile('includes/class-topiqu-plugin.php')
+    const content = pluginFile('includes/class-topiqu-content.php')
+    const css = pluginFile('assets/topiqu-content.css')
+    const exporter = readFileSync(join(process.cwd(), 'server/utils/articleExport.ts'), 'utf8')
+
+    expect(plugin).toContain('(new Topiqu_Content())->boot()')
+    expect(content).toContain("plugins_url('assets/topiqu-content.css', TOPIQU_SYNC_FILE)")
+    // Class names sit after a quote or a space; paths and `data-topiqu-article` do not.
+    const classes = new Set([...exporter.matchAll(/(?<=["'` ])topiqu-[a-z]+(?:__[a-z]+)?/g)].map(([name]) => name))
+    expect(classes).toContain('topiqu-callout__label')
+    for (const name of classes) expect(css, name).toContain(`.${name}`)
+  })
+
   const phpAvailable = spawnSync('php', ['-r', 'exit(extension_loaded("pdo_sqlite") ? 0 : 1);']).status === 0
   it
     .skipIf(!phpAvailable)
@@ -51,6 +65,7 @@ describe('Topiqu WordPress plugin contract', () => {
       'wordpress-locks.php',
       'wordpress-source.php',
       'wordpress-admin.php',
+      'wordpress-content.php',
     ])('runs isolated behavioral regressions in %s', (script) => {
     const result = spawnSync('php', [join(process.cwd(), 'tests/server', script)], {
       encoding: 'utf8',
