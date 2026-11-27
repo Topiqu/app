@@ -58,7 +58,7 @@
 
           <div
             class="grid grid-cols-1 gap-3"
-            :class="planOptions.length > 1 ? 'sm:grid-cols-2 lg:grid-cols-5' : undefined"
+            :class="planOptions.length > 1 ? 'sm:grid-cols-2 lg:grid-cols-4' : undefined"
           >
             <button
               v-for="plan in planOptions"
@@ -89,7 +89,6 @@
             </button>
           </div>
 
-          <p v-if="form.plan === 'CUSTOM'" class="text-sm text-muted">{{ $t('common.customBilling.start') }}</p>
           <div v-if="form.plan !== 'BASIC'" class="rounded-xl border border-default bg-muted/40 p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -442,7 +441,8 @@ const planOptions = computed(() => [
     description: $t('common.tenant.basicDescription'),
     icon: 'mdi:feather',
   },
-  ...(shopifyInstall.value ? [] : (['STARTER', 'PRO', 'PREMIUM', 'CUSTOM'] as const)).map((plan) => ({
+  // CUSTOM is arranged with us; more seats are bought on top of any paid plan once it is active.
+  ...(shopifyInstall.value ? [] : (['STARTER', 'PRO', 'PREMIUM'] as const)).map((plan) => ({
     value: plan,
     label: `${plan} · ${formatMinorAmount(planPricing.value?.[plan]?.[form.interval] ?? null)}`,
     description: $t(`admin.upgrade.${upgradeCopyKey(plan)}.description`),

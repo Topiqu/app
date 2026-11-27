@@ -19,6 +19,10 @@
       "purchasePolicy": "Paiement unique, hors taxes. L’utilisation achetée n’expire pas et ne se renouvelle pas automatiquement. Elle est distincte des packs d’articles ; un forfait IA actif est requis."
     },
     "customBilling": {
+      "planTitle": "Places de l’équipe",
+      "planPolicy": "Places incluses dans {plan}, propriétaire compris : {included}. Chaque place supplémentaire coûte {monthly} par mois ou {annual} par an. Les invitations ne déclenchent aucun paiement automatique.",
+      "planSeats": "Places, propriétaire inclus",
+      "notActive": "Vous pourrez ajouter des places une fois l’abonnement actif, après l’essai ou une modification en cours.",
       "title": "Capacité de l’équipe CUSTOM",
       "policy": "Le propriétaire est inclus. Minimum de 3 places : base de 159 USD + 20 USD par place supplémentaire, soit 199 USD/mois. Le paiement annuel est 20 % moins cher. Les invitations ne déclenchent aucun paiement automatique.",
       "seats": "Places payées, propriétaire inclus",
@@ -30,8 +34,7 @@
       "confirm": "Confirmer le changement d’abonnement",
       "pending": "Le paiement nécessite votre attention. Terminez le paiement Stripe avant que les nouvelles places soient disponibles.",
       "inUse": "Retirez d’abord les invitations ou membres inutilisés.",
-      "retry": "Votre abonnement ou devis a pu changer. Vérifiez à nouveau le prix.",
-      "start": "CUSTOM commence avec 3 places payées, propriétaire inclus. La capacité supplémentaire peut être achetée après l’activation."
+      "retry": "Votre abonnement ou devis a pu changer. Vérifiez à nouveau le prix."
     },
     "websiteImport": {
       "title": "Réglages issus de votre site",
@@ -1893,7 +1896,7 @@
     "members": {
       "seats": "Équipe : {used} sur {limit} places · {reserved} invitations en attente",
       "seatPolicy": "Le propriétaire occupe une place. Les invitations réservent des places pendant sept jours. Après une baisse d’offre, le propriétaire et les membres les plus anciens gardent l’accès ; une mise à niveau rétablit les autres accès.",
-      "seatLimit": "Ce blog n’a plus de places disponibles. Changez d’offre ou retirez un membre ou une invitation en attente.",
+      "seatLimit": "Ce blog n’a plus de places disponibles. Ajoutez des places dans les paramètres de facturation, changez d’offre ou retirez un membre ou une invitation en attente.",
       "seatInactive": "Accès suspendu par la limite de l’offre",
       "title": "Membres",
       "description": "Gérez les accès et les autorisations des membres.",

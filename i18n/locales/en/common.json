@@ -19,6 +19,10 @@
       "purchasePolicy": "One-time payment, before tax. Purchased usage does not expire and does not renew. It is separate from article packs; an active AI plan is required."
     },
     "customBilling": {
+      "planTitle": "Team seats",
+      "planPolicy": "Seats included in {plan}, owner included: {included}. Each extra seat costs {monthly} a month or {annual} a year. Invitations never charge automatically.",
+      "planSeats": "Seats including the owner",
+      "notActive": "Seats can be added once the subscription is active, after the trial or a pending change.",
       "title": "CUSTOM team capacity",
       "policy": "Includes the owner. Minimum 3 seats: $159 base + $20 per additional seat, $199/month in total. Annual billing is 20% less. Invitations never charge automatically.",
       "seats": "Paid seats including the owner",
@@ -30,8 +34,7 @@
       "confirm": "Confirm subscription change",
       "pending": "Payment needs attention. Finish the Stripe payment before the new seats become available.",
       "inUse": "Remove unused invitations or members before reducing the seat count.",
-      "retry": "Your subscription or quote may have changed. Review the price again.",
-      "start": "CUSTOM starts with 3 paid seats including the owner. Additional capacity can be purchased after activation."
+      "retry": "Your subscription or quote may have changed. Review the price again."
     },
     "websiteImport": {
       "title": "Settings from your website",
@@ -1893,7 +1896,7 @@
     "members": {
       "seats": "Team: {used} of {limit} seats · {reserved} pending invitations",
       "seatPolicy": "The owner counts as one seat. Invitations reserve seats for seven days. After a downgrade, the owner and earliest members keep access; upgrading restores the remaining memberships.",
-      "seatLimit": "This blog has no team seats available. Upgrade its plan or remove a member or pending invitation.",
+      "seatLimit": "This blog has no team seats available. Add seats in billing settings, upgrade its plan, or remove a member or pending invitation.",
       "seatInactive": "Access paused by plan limit",
       "title": "Members",
       "description": "Manage tenant access and permissions.",

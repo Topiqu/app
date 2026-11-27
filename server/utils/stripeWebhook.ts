@@ -1,6 +1,7 @@
 import type Stripe from 'stripe'
 import type { SubscribablePlan } from '~~/shared/types/planPricing'
 
+import { INCLUDED_TEAM_SEATS } from '~~/shared/utils/teamSeats'
 import { CUSTOM_MIN_SEATS, CUSTOM_MAX_SEATS } from '~~/shared/utils/billingCatalog'
 
 export const isSubscribablePlan = (value: unknown): value is SubscribablePlan =>
@@ -50,13 +51,18 @@ export const extractSubscriptionId = (invoice: Stripe.Invoice): string | null =>
 export const primaryPlanItem = (subscription: Stripe.Subscription) =>
   subscription.items.data.find((item) => planFromPriceId(item.price.id)) ?? subscription.items.data[0]
 
+const memberItem = (subscription: Stripe.Subscription, base: Stripe.SubscriptionItem) => {
+  const memberId =
+    base.price.recurring?.interval === 'year'
+      ? process.env.STRIPE_PRICE_CUSTOM_MEMBER_ANNUAL
+      : process.env.STRIPE_PRICE_CUSTOM_MEMBER
+  return memberId ? subscription.items.data.find((item) => item.price.id === memberId) : undefined
+}
+
 export const managedCustomSeats = (subscription: Stripe.Subscription): number | null => {
   const base = primaryPlanItem(subscription)
   if (!base || planFromPriceId(base.price.id) !== 'CUSTOM' || base.quantity !== 1) return null
-  const interval = base.price.recurring?.interval
-  const memberId =
-    interval === 'year' ? process.env.STRIPE_PRICE_CUSTOM_MEMBER_ANNUAL : process.env.STRIPE_PRICE_CUSTOM_MEMBER
-  const members = subscription.items.data.find((item) => item.price.id === memberId)
+  const members = memberItem(subscription, base)
   const seats = 1 + (members?.quantity ?? 0)
   return members &&
     subscription.items.data.length === 2 &&
@@ -65,6 +71,20 @@ export const managedCustomSeats = (subscription: Stripe.Subscription): number | 
     seats <= CUSTOM_MAX_SEATS
     ? seats
     : null
+}
+
+/**
+ * The `paidTeamSeats` a subscription buys. A self-serve plan adds its member line to the seats it
+ * includes; without one (or with any other extra line) its own limit applies, so this is null.
+ */
+export const subscriptionSeats = (subscription: Stripe.Subscription, plan: string | null): number | null => {
+  if (plan === 'CUSTOM') return managedCustomSeats(subscription)
+  if (plan !== 'STARTER' && plan !== 'PRO' && plan !== 'PREMIUM') return null
+  const base = primaryPlanItem(subscription)
+  const members = base && memberItem(subscription, base)
+  if (!members?.quantity || subscription.items.data.length !== 2) return null
+  const seats = INCLUDED_TEAM_SEATS[plan] + members.quantity
+  return Number.isSafeInteger(seats) && seats <= CUSTOM_MAX_SEATS ? seats : null
 }
 
 export const subscriptionPlan = (

@@ -57,6 +57,7 @@ describe.skipIf(!enabled)('subscription invoice allowances on PostgreSQL', () =>
       'primaryPlanItem',
       'subscriptionPlan',
       'managedCustomSeats',
+      'subscriptionSeats',
     )
     await stubNitroImports(
       import('../../../server/utils/translationLanguageBilling'),

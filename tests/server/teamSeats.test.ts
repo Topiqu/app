@@ -48,6 +48,14 @@ describe('team seats per blog', () => {
       null,
     ])
   })
+
+  it('adds seats bought on top of a self-serve plan, never below what the plan includes', () => {
+    expect(teamSeatLimit('PREMIUM', 5)).toBe(5)
+    expect(teamSeatLimit('STARTER', 2)).toBe(2)
+    expect(teamSeatLimit('PRO', 1)).toBe(2)
+    expect(teamSeatLimit('BASIC', 4)).toBe(1)
+    expect(teamSeatLimit('CUSTOM', 4)).toBe(4)
+  })
   it('locks the blog before counting seats and reserves pending invitations', async () => {
     const { tx, db, calls } = fixture('PRO', 1, 1)
     await expect(requireTeamSeatCapacity(db, 'blog')).rejects.toMatchObject({

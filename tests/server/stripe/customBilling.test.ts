@@ -5,7 +5,7 @@ import { createError } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { customPriceCents } from '../../../shared/utils/billingCatalog'
-import { managedCustomSeats, subscriptionPlan } from '../../../server/utils/stripeWebhook'
+import { managedCustomSeats, subscriptionPlan, subscriptionSeats } from '../../../server/utils/stripeWebhook'
 import {
   billingFingerprint,
   readSeatQuote,
@@ -29,6 +29,8 @@ beforeEach(() => {
   vi.stubEnv('AUTH_SECRET', 'synthetic-signing-secret-for-tests')
   vi.stubEnv('STRIPE_PRICE_CUSTOM', 'price_base')
   vi.stubEnv('STRIPE_PRICE_CUSTOM_MEMBER', 'price_member')
+  vi.stubEnv('STRIPE_PRICE_PREMIUM', 'price_premium')
+  vi.stubEnv('STRIPE_PRICE_STARTER', 'price_starter')
   vi.stubGlobal('createError', createError)
 })
 afterEach(() => {
@@ -61,6 +63,7 @@ describe('CUSTOM paid seats and confirmation', () => {
       clientSiteId: 'blog-a',
       subscriptionId: 'sub_fixture',
       fingerprint: billingFingerprint(subscription()),
+      plan: 'CUSTOM' as const,
       seats: 5,
       interval: 'month' as const,
       prorationDate: Math.floor(Date.now() / 1000),
@@ -77,6 +80,61 @@ describe('CUSTOM paid seats and confirmation', () => {
   })
   it('changes the fingerprint when capacity changes', () => {
     expect(billingFingerprint(subscription(3))).not.toBe(billingFingerprint(subscription(4)))
+  })
+  it('rejects a quote signed before it named the plan', () => {
+    const legacy = Buffer.from(
+      JSON.stringify({
+        purpose: 'custom-seats-v1',
+        userId: 'owner',
+        clientSiteId: 'blog-a',
+        subscriptionId: 'sub_fixture',
+        fingerprint: 'f',
+        seats: 4,
+        interval: 'month',
+        prorationDate: 1,
+        due: 0,
+        exp: Date.now() + 60_000,
+      }),
+    ).toString('base64url')
+    expect(() => readSeatQuote(`${legacy}.forged`, 'owner', 'blog-a')).toThrow()
+  })
+})
+
+describe('extra seats on a self-serve plan', () => {
+  const plan = (price: string, members?: number) =>
+    ({
+      id: 'sub_plan',
+      metadata: {},
+      items: {
+        data: [
+          { id: 'si_plan', quantity: 1, price: { id: price, recurring: { interval: 'month' } } },
+          ...(members === undefined
+            ? []
+            : [
+                { id: 'si_member', quantity: members, price: { id: 'price_member', recurring: { interval: 'month' } } },
+              ]),
+        ],
+      },
+    }) as unknown as Stripe.Subscription
+
+  it('adds the member line to the seats the plan includes and keeps the plan', () => {
+    expect(subscriptionPlan(plan('price_premium', 2))).toBe('PREMIUM')
+    expect(subscriptionSeats(plan('price_premium', 2), 'PREMIUM')).toBe(5)
+    expect(subscriptionSeats(plan('price_starter', 1), 'STARTER')).toBe(2)
+  })
+  it('leaves the plan limit in place without a member line or with an unknown extra line', () => {
+    expect(subscriptionSeats(plan('price_premium'), 'PREMIUM')).toBeNull()
+    const extra = plan('price_premium', 1)
+    extra.items.data.push({ id: 'si_other', quantity: 1, price: { id: 'price_other' } } as Stripe.SubscriptionItem)
+    expect(subscriptionSeats(extra, 'PREMIUM')).toBeNull()
+  })
+  it('recomputes from the new plan when a plan switch keeps the member line', () => {
+    expect(subscriptionSeats(plan('price_premium', 2), 'PRO')).toBe(4)
+  })
+  it('gives a free blog no paid seats and keeps managed CUSTOM as it was', () => {
+    expect(subscriptionSeats(plan('price_premium', 2), 'BASIC')).toBeNull()
+    expect(subscriptionSeats(plan('price_premium', 2), null)).toBeNull()
+    expect(subscriptionSeats(subscription(4), 'CUSTOM')).toBe(4)
   })
   it('does not call a provider when another billing mutation owns the lease', async () => {
     const run = vi.fn()

@@ -1,10 +1,23 @@
 <template>
   <section class="space-y-4 rounded-(--topiqu-surface-radius) border border-default bg-default p-5">
-    <h2 class="text-lg font-semibold text-highlighted">{{ $t('common.customBilling.title') }}</h2>
-    <p class="text-sm text-muted">{{ $t('common.customBilling.policy') }}</p>
+    <h2 class="text-lg font-semibold text-highlighted">
+      {{ $t(custom ? 'common.customBilling.title' : 'common.customBilling.planTitle') }}
+    </h2>
+    <p class="text-sm text-muted">
+      {{
+        custom
+          ? $t('common.customBilling.policy')
+          : $t('common.customBilling.planPolicy', {
+              plan: planName(plan),
+              included: minSeats,
+              monthly: money(CUSTOM_MEMBER_CENTS.month),
+              annual: money(CUSTOM_MEMBER_CENTS.year),
+            })
+      }}
+    </p>
     <form class="flex flex-wrap items-end gap-3" @submit.prevent="preview">
-      <UFormField :label="$t('common.customBilling.seats')" name="seats"
-        ><UInputNumber v-model="seats" :min="CUSTOM_MIN_SEATS" :max="CUSTOM_MAX_SEATS" :disabled="busy"
+      <UFormField :label="$t(custom ? 'common.customBilling.seats' : 'common.customBilling.planSeats')" name="seats"
+        ><UInputNumber v-model="seats" :min="minSeats" :max="CUSTOM_MAX_SEATS" :disabled="busy"
       /></UFormField>
       <UButton type="submit" color="neutral" variant="soft" :loading="busy" :disabled="!Number.isSafeInteger(seats)">{{
         $t('common.customBilling.preview')
@@ -44,16 +57,21 @@
 
 <script setup lang="ts">
 import type { InternalApi } from 'nitropack'
+import type { ClientPlan } from '~~/generated/zenstack/models'
 
-import { CUSTOM_MIN_SEATS, CUSTOM_MAX_SEATS } from '~~/shared/utils/billingCatalog'
+import { INCLUDED_TEAM_SEATS } from '~~/shared/utils/teamSeats'
+import { CUSTOM_MAX_SEATS, CUSTOM_MEMBER_CENTS, CUSTOM_MIN_SEATS } from '~~/shared/utils/billingCatalog'
 
-const { paidSeats } = defineProps<{ paidSeats: number | null }>()
+const { plan, paidSeats } = defineProps<{ plan: Exclude<ClientPlan, 'BASIC'>; paidSeats: number | null }>()
 const emit = defineEmits<{ changed: [] }>()
 const { locale, t } = useI18n()
 const toast = useToast()
 const { data: auth } = useAuth()
 const { invalidateClientFeatures } = useCacheInvalidation()
-const seats = ref(paidSeats ?? CUSTOM_MIN_SEATS)
+const custom = computed(() => plan === 'CUSTOM')
+// CUSTOM's base covers only the owner and starts at 3; a self-serve plan starts at the seats it includes.
+const minSeats = computed(() => (plan === 'CUSTOM' ? CUSTOM_MIN_SEATS : INCLUDED_TEAM_SEATS[plan]))
+const seats = ref(paidSeats ?? minSeats.value)
 const busy = shallowRef(false)
 const failure = shallowRef('')
 const pendingPayment = shallowRef(false)
@@ -65,7 +83,7 @@ const money = (amount: number) =>
 watch(
   () => paidSeats,
   (value) => {
-    seats.value = value ?? CUSTOM_MIN_SEATS
+    seats.value = value ?? minSeats.value
   },
 )
 watch(seats, () => {
@@ -96,7 +114,9 @@ const request = async (token?: string) => {
     failure.value =
       code === 'TEAM_SEATS_IN_USE'
         ? t('common.customBilling.inUse')
-        : fetchErrorMessage(error, t('common.customBilling.retry'))
+        : code === 'SUBSCRIPTION_CHANGE_PENDING'
+          ? t('common.customBilling.notActive')
+          : fetchErrorMessage(error, t('common.customBilling.retry'))
     quote.value = null
   } finally {
     busy.value = false
