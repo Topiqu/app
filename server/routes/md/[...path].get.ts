@@ -3,7 +3,7 @@ import type { Language } from '~~/generated/zenstack/models'
 /** `/md/{locale}/{segment}/{slug}[.md]` — the plain-text article for LLM and agent consumption. */
 export default defineEventHandler(async (event) => {
   const tenant = await tenantByHost(event)
-  if (!tenant || isOutOfSearch(tenant))
+  if (!tenant || (await isOutOfSearch(tenant)))
     throw createError({ statusCode: 404, message: 'Not found', data: { code: 'NOT_FOUND' } })
 
   const parts = (getRouterParam(event, 'path') ?? '').replace(/\.md$/, '').split('/').filter(Boolean)

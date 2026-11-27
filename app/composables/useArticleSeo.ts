@@ -58,7 +58,7 @@ export function useArticleSeo(
   const faq = computed(() => readFaq(article.value?.faq))
 
   useSeoMeta({
-    robots: () => (isHiddenFromSearch(site.value) ? 'noindex, follow' : undefined),
+    robots: () => hiddenSiteRobots(site.value) ?? undefined,
     title: () => article.value?.title || 'Article',
     description: () => (seoEnabled.value ? description.value : undefined),
     ogTitle: () => (seoEnabled.value ? article.value?.title || 'Article' : undefined),

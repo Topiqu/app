@@ -644,11 +644,11 @@ useSeoMeta({
   robots: () =>
     preview.active.value
       ? 'noindex, nofollow'
-      : isBlankSite.value ||
-          isHiddenFromSearch(clientSite) ||
-          (featuredError.value && !featuredData.value) ||
-          (requestedPage() > 1 && !feedPending.value && !feed.value?.items?.length)
-        ? 'noindex, follow'
-        : 'index, follow',
+      : (hiddenSiteRobots(clientSite) ??
+        (isBlankSite.value ||
+        (featuredError.value && !featuredData.value) ||
+        (requestedPage() > 1 && !feedPending.value && !feed.value?.items?.length)
+          ? 'noindex, follow'
+          : 'index, follow')),
 })
 </script>

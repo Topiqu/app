@@ -11,6 +11,7 @@ import { articleExcerpt } from '../../../shared/utils/articleBlocks'
 async function stubImports() {
   await stubNitroImports(import('../../../server/utils/externalApi'), 'externalArticleSelect')
   await stubNitroImports(import('../../../server/utils/articleViewerAccess'), 'publicArticleWhere', 'canReadArticle')
+  await stubNitroImports(import('../../../server/utils/searchTrust'), 'isOutOfSearch', 'resolveSearchTrust')
   await stubNitroImports(import('../../../server/utils/articleCard'), 'articleCardSelect')
 }
 

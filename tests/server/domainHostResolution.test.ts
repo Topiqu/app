@@ -30,6 +30,10 @@ describe('current host entitlement', () => {
     expect(b).toEqual(site)
     expect(find).toHaveBeenCalledOnce()
   })
+  it('serves nothing for a blog an operator suspended', async () => {
+    find.mockResolvedValue({ id: 'blog', domain: 'custom.example.com', domainVerified: true, trust: 'SUSPENDED' })
+    expect(await cachedTenantByHost({ context: {} } as H3Event)).toBeNull()
+  })
   it('does not serve a retired domain from a previous request cache', async () => {
     find
       .mockResolvedValueOnce({ id: 'blog', domain: 'custom.example.com', domainVerified: true })

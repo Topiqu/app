@@ -30,6 +30,9 @@ describe.skipIf(!databaseEnabled)('client site projection on PostgreSQL', () => 
       'shared/utils/domain',
       'shared/utils/widgets',
       'shared/utils/trial',
+      'shared/utils/seo',
+      'server/utils/searchTrust',
+      'server/utils/articleViewerAccess',
     )
     vi.stubGlobal('getPagination', async () => ({ skip: 0, take: 50 }))
     tenant = await fixtures.tenant({ plan: 'PRO' })

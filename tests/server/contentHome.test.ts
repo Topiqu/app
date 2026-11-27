@@ -3,6 +3,7 @@ import { createError } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { models } from '../../shared/databaseSchemas'
+import { isOutOfSearch } from '../../server/utils/searchTrust'
 import { hasExternalContentHome } from '../../shared/utils/seo'
 import { TENANT_EDITABLE_CLIENT_SITE_FIELDS, fieldMask } from '../../shared/utils/clientSiteFields'
 
@@ -17,6 +18,7 @@ beforeEach(() => {
   vi.stubGlobal('defineSitemapEventHandler', (handler: unknown) => handler)
   vi.stubGlobal('tenantByHost', async () => tenant)
   vi.stubGlobal('hasExternalContentHome', hasExternalContentHome)
+  vi.stubGlobal('isOutOfSearch', isOutOfSearch)
   vi.stubGlobal('prisma', { article: { findMany } })
 })
 afterEach(() => vi.unstubAllGlobals())

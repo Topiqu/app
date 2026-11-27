@@ -49,8 +49,8 @@ export const announceArticle = async (articleId: string, clientSiteId: string, r
     ])
     // The same rule `tenantByHost` serves by: an unverified custom domain shows nothing.
     if (!site?.domain || (!site.domainVerified && !isManagedDomain(site.domain))) return
-    // Trust only grows, so an untrusted blog was never indexable: nothing to announce or withdraw.
-    if (!isSearchTrusted(site)) return
+    // An untrusted blog is noindex, nofollow: pinging engines would only invite crawls of it.
+    if (!(await resolveSearchTrust(site))) return
 
     const live = article?.status === 'published' ? await articlePublicPaths(articleId, clientSiteId) : []
     const paths = [...new Set([...removedPaths, ...live])]

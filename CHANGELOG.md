@@ -7,7 +7,9 @@ the [commit log](https://github.com/Topiqu/app/commits/main).
 
 ### Added
 
-- Blogs on a free Topiqu subdomain stay out of search engines (`noindex`, empty sitemap, no IndexNow, no `llms.txt`) for their first 30 days unless they are paid for. A trial does not count; custom domains are unaffected.
+- Extra team seats on Starter, Pro and Premium at $20/month ($192/year) each, on top of the seats the plan includes, bought from billing settings once the subscription is active.
+- Blogs on a free Topiqu subdomain stay out of search engines (`noindex, nofollow`, empty sitemap, no IndexNow, no `llms.txt`) until they are 30 days old and have 3 published articles, unless they are paid for. A trial does not count; custom domains are unaffected.
+- Operators can mark a blog as trusted (indexed at once) or suspend it, which takes the public blog down, for spam or phishing.
 - GNU AGPL v3 license, contributor and security policies, code ownership and contribution templates.
 - Payment or saved-card checks for custom domains; Topiqu subdomain changes stay free on all plans.
 - Per-blog team limits of 1 / 2 / 3 for Basic / Pro / Premium, including the owner, with reserved invitation seats and recoverable access after plan changes. Blog count is unlimited. Managed CUSTOM starts at $199/month for three members; existing individually contracted plans retain their terms.
@@ -20,6 +22,7 @@ the [commit log](https://github.com/Topiqu/app/commits/main).
 
 ### Changed
 
+- Buying team seats keeps the blog's plan instead of moving it to Custom. Custom is now arranged with us and is no longer offered when creating a blog; existing Custom subscriptions keep working.
 - API keys are stored only as hashes and shown once. Existing keys keep working with read-only access, and each key is limited to 120 requests per minute.
 
 ### Fixed

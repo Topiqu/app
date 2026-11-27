@@ -2,6 +2,7 @@
 import { createEvent, getRequestURL } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { isOutOfSearch } from '../../server/utils/searchTrust'
 import { hasExternalContentHome, hasSeoPlan } from '../../shared/utils/seo'
 import { articlePath, authorPath, homePath, tagPath } from '../../shared/utils/routes'
 
@@ -41,11 +42,13 @@ beforeEach(() => {
   vi.stubGlobal('cachedTenantByHost', async () => tenant)
   vi.stubGlobal('tenantByHost', async () => tenant)
   vi.stubGlobal('hasExternalContentHome', hasExternalContentHome)
+  vi.stubGlobal('isOutOfSearch', isOutOfSearch)
   vi.stubGlobal('hasSeoPlan', hasSeoPlan)
   vi.stubGlobal('publicArticleWhere', () => ({}))
   vi.stubGlobal('articleModifiedAt', () => new Date('2026-11-14T00:00:00Z'))
   Object.entries({ articlePath, authorPath, homePath, tagPath }).forEach(([name, fn]) => vi.stubGlobal(name, fn))
-  vi.stubGlobal('prisma', { article: { findMany } })
+  // An aged free subdomain blog is trusted by its live articles.
+  vi.stubGlobal('prisma', { article: { findMany, count: async () => 5 } })
   findMany.mockReset().mockResolvedValue([
     {
       slug: 'eudr-a-nabytek',

@@ -1,18 +1,16 @@
 import type { H3Event } from 'h3'
 
 const TENANT_SELECT = {
+  ...searchTrustSelect,
   id: true,
   name: true,
-  domain: true,
   domainVerified: true,
   description: true,
   logoUrl: true,
   language: true,
-  plan: true,
   focus: true,
   audience: true,
   contentHome: true,
-  ...searchTrustSelect,
 } as const
 
 /** The blog host, or null when the request is for the platform's own hosts. */
@@ -34,6 +32,8 @@ const loadTenant = async (hostname: string) => {
 
   // Unverified custom domain: anyone could point DNS at us and serve this blog under their name.
   if (isProd && !site.domainVerified && !isManagedDomain(site.domain)) return null
+  // A suspended blog (phishing, spam) serves nothing on its host: no feeds, sitemap or widgets.
+  if (site.trust === 'SUSPENDED') return null
 
   return site
 }

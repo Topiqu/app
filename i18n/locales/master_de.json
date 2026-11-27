@@ -83,6 +83,15 @@
           "placeholder": "Schlüsselwörter (durch Kommas getrennt, z. B. SEO, Marketing, Technik)",
           "count": "Wörter: {0}"
         },
+        "trust": {
+          "label": "Suchmaschinen und Sichtbarkeit",
+          "help": "Automatisch: Ein kostenloser Subdomain-Blog wird nach 30 Tagen und 3 veröffentlichten Artikeln indexiert oder sobald er bezahlt ist. Gesperrt nimmt den öffentlichen Blog vom Netz (Spam, Phishing).",
+          "options": {
+            "AUTO": "Automatisch",
+            "TRUSTED": "Vertrauenswürdig: sofort indexieren",
+            "SUSPENDED": "Gesperrt: Blog vom Netz nehmen"
+          }
+        },
         "plan": { "label": "Tarif" },
         "generationFrequency": {
           "label": "Generierungshäufigkeit",

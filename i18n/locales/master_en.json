@@ -117,6 +117,15 @@
           "placeholder": "Keywords (comma-separated, e.g. seo, marketing, tech)",
           "count": "Words: {0}"
         },
+        "trust": {
+          "label": "Search and visibility",
+          "help": "Automatic: a free subdomain blog is indexed after 30 days and 3 live articles, or once paid. Suspended takes the public blog down (spam, phishing).",
+          "options": {
+            "AUTO": "Automatic",
+            "TRUSTED": "Trusted: index now",
+            "SUSPENDED": "Suspended: take the blog down"
+          }
+        },
         "plan": {
           "label": "Plan"
         },

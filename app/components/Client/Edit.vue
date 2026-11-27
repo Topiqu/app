@@ -62,6 +62,23 @@
               ]"
             />
           </UFormField>
+          <UFormField
+            :label="$t('master.clientEdit.fields.trust.label')"
+            :help="$t('master.clientEdit.fields.trust.help')"
+          >
+            <USelectMenu
+              v-model="editedClient.trust"
+              valueKey="value"
+              labelKey="label"
+              :searchInput="false"
+              :items="
+                (['AUTO', 'TRUSTED', 'SUSPENDED'] as const).map((value) => ({
+                  label: $t(`master.clientEdit.fields.trust.options.${value}`),
+                  value,
+                }))
+              "
+            />
+          </UFormField>
           <UFormField :label="$t('master.clientEdit.fields.generationFrequency.label')">
             <USelectMenu
               v-model="editedClient.generationFrequency"
@@ -118,6 +135,7 @@ const editedClient = ref({
   name: props.client.name,
   domain: props.client.domain,
   plan: props.client.plan,
+  trust: props.client.trust ?? 'AUTO',
   generationFrequency: props.client.generationFrequency,
   description: props.client.description || '',
   logoUrl: props.client.logoUrl || '',

@@ -21,8 +21,13 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Blog nenalezen', data: { code: 'NOT_FOUND' } })
   }
 
+  // An operator took this blog down; it answers like a missing one.
+  if (clientSite.trust === 'SUSPENDED')
+    throw createError({ statusCode: 404, message: 'Blog nenalezen', data: { code: 'NOT_FOUND' } })
+
   // The trust inputs are private; pages get only the verdict.
   const {
+    trust: _trust,
     createdAt: _createdAt,
     firstPaidAt: _firstPaidAt,
     billingAccountId: _billingAccountId,
@@ -31,7 +36,7 @@ export default defineEventHandler(async (event) => {
   } = clientSite
   return {
     ...site,
-    searchTrusted: isSearchTrusted(clientSite),
+    searchTrusted: await resolveSearchTrust(clientSite),
     widgets: publicWidgets(clientSite.widgets, clientSite),
   }
 })

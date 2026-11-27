@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { resolveSearchTrust } from '../../server/utils/searchTrust'
 import { announceArticle, indexNowKey } from '../../server/utils/indexNow'
 
 const fetchMock = vi.fn()
@@ -20,6 +21,7 @@ const stubDb = ({
 } = {}) =>
   vi.stubGlobal('prisma', {
     article: {
+      count: vi.fn(async () => 5),
       findFirst: vi.fn(async ({ where }: { where: { publishedAt?: unknown } }) => {
         if (status === null) return null
         // `articlePublicPaths` asks for the URLs; `announceArticle` asks for the status.
@@ -41,6 +43,8 @@ beforeEach(() => {
   vi.stubEnv('BASE_DOMAIN', 'topiqu.com')
   vi.stubGlobal('fetch', fetchMock)
   vi.stubGlobal('reportCaughtError', reportCaughtError)
+  vi.stubGlobal('resolveSearchTrust', resolveSearchTrust)
+  vi.stubGlobal('publicArticleWhere', () => ({}))
   fetchMock.mockReset().mockResolvedValue({ ok: true, status: 202 })
   reportCaughtError.mockReset()
 })

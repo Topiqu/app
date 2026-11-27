@@ -7,45 +7,56 @@ export const hasSeoPlan = (plan: string | null | undefined) => !!plan && plan !=
 export const hasExternalContentHome = (site: { contentHome?: string | null } | null | undefined) =>
   site?.contentHome === 'EXTERNAL'
 
-/** How long a blog on a free Topiqu subdomain stays out of search unless someone pays for it. */
+/** A free Topiqu subdomain stays out of search this long, and until it has this many live articles. */
 export const SUBDOMAIN_TRUST_DAYS = 30
+export const SUBDOMAIN_TRUST_ARTICLES = 3
 
 export const searchTrustSelect = {
+  id: true,
   domain: true,
   plan: true,
+  trust: true,
   createdAt: true,
   firstPaidAt: true,
   billingAccountId: true,
   billingPlan: true,
 } as const
 
-type SearchTrustSite = {
+export type SearchTrustSite = {
   domain?: string | null
   plan?: string | null
+  trust?: string | null
   createdAt?: Date | string | null
   firstPaidAt?: Date | string | null
   billingAccountId?: string | null
   billingPlan?: string | null
+  /** Live articles; only read when age alone cannot settle it (`searchTrustBasis` = `ARTICLES`). */
+  publishedArticles?: number
 }
 
-// Spam lands on free subdomains, so they earn indexing by age or payment; a trial is neither.
-// A custom domain already required payment to connect.
-export const isSearchTrusted = (site: SearchTrustSite | null | undefined, now = new Date()) => {
-  if (!site?.domain || !isManagedDomain(site.domain)) return true
+// Spam lands on free subdomains, so they earn indexing by age plus content, or by payment; a trial
+// is neither. A custom domain already required payment to connect. An operator's verdict wins.
+export const searchTrustBasis = (site: SearchTrustSite, now = new Date()): 'TRUSTED' | 'UNTRUSTED' | 'ARTICLES' => {
+  if (site.trust === 'SUSPENDED') return 'UNTRUSTED'
+  if (site.trust === 'TRUSTED' || !site.domain || !isManagedDomain(site.domain)) return 'TRUSTED'
   if (site.firstPaidAt || site.billingAccountId || site.billingPlan === 'PERMANENT' || site.plan === 'CUSTOM')
-    return true
+    return 'TRUSTED'
   const createdAt = site.createdAt ? new Date(site.createdAt).getTime() : Number.NaN
-  return now.getTime() - createdAt >= SUBDOMAIN_TRUST_DAYS * 86_400_000
+  return now.getTime() - createdAt >= SUBDOMAIN_TRUST_DAYS * 86_400_000 ? 'ARTICLES' : 'UNTRUSTED'
 }
 
-/** For server code, which has the trust inputs at hand. */
-export const isOutOfSearch = (site: (SearchTrustSite & { contentHome?: string | null }) | null | undefined) =>
-  hasExternalContentHome(site) || !isSearchTrusted(site)
+export const isSearchTrusted = (site: SearchTrustSite, now = new Date()) => {
+  const basis = searchTrustBasis(site, now)
+  return basis === 'ARTICLES' ? (site.publishedArticles ?? 0) >= SUBDOMAIN_TRUST_ARTICLES : basis === 'TRUSTED'
+}
 
-/** Pages read the server's verdict (`searchTrusted`), because its inputs stay private. */
-export const isHiddenFromSearch = (
+/**
+ * Robots for a blog search engines should skip, from the server's `searchTrusted` verdict (its inputs
+ * stay private). Links on an untrusted blog pass nothing; an external home still points readers on.
+ */
+export const hiddenSiteRobots = (
   site: { contentHome?: string | null; searchTrusted?: boolean | null } | null | undefined,
-) => hasExternalContentHome(site) || site?.searchTrusted === false
+) => (site?.searchTrusted === false ? 'noindex, nofollow' : hasExternalContentHome(site) ? 'noindex, follow' : null)
 
 // Apply at every head owner: an empty page-level link list cannot remove a parent's links.
 export const publicationSeoLinks = <T>(site: { contentHome?: string | null } | null | undefined, links: T[]): T[] =>
