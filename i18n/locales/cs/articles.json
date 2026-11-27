@@ -346,6 +346,7 @@
       "view": "Zobrazit na X"
     },
     "poll": {
+      "exportNote": "Mimo blog Topiqu (WordPress, Shopify) se anketa zobrazí jen jako otázka s možnostmi a odkazem na hlasování na blogu.",
       "defaultQuestion": "Zadejte otázku",
       "defaultOption": "Možnost 1",
       "option": "Možnost {index}",
@@ -1270,6 +1271,7 @@
     "keyTakeaways": "Klíčové body",
     "faq": "Časté otázky",
     "quiz": {
+      "exportNote": "Mimo blog Topiqu (WordPress, Shopify) se kvíz zobrazí jen jako otázky bez odpovědí a odkaz na jeho vyplnění na blogu.",
       "label": "Kvíz",
       "yourAnswer": "Vaše odpověď",
       "correctAnswer": "Správná odpověď",

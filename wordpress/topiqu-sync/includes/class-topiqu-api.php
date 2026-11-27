@@ -16,7 +16,8 @@ final class Topiqu_API {
     }
 
     public function articles(int $page, int $limit = 100) {
-        return $this->get('/api/external/articles?page=' . $page . '&limit=' . $limit);
+        // The WordPress format turns Topiqu blocks into markup a theme can show; older servers ignore it.
+        return $this->get('/api/external/articles?page=' . $page . '&limit=' . $limit . '&format=wordpress');
     }
 
     private function get(string $path) {

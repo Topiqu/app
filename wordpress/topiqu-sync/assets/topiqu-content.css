@@ -1,0 +1,218 @@
+/*
+ * Topiqu blocks inside imported posts. Colours come from the theme's text colour wherever
+ * possible, so the blocks sit on light and dark themes alike; only the accents are fixed.
+ */
+.topiqu-callout,
+.topiqu-poll,
+.topiqu-quiz,
+.topiqu-product,
+.topiqu-cta,
+.topiqu-proscons {
+  box-sizing: border-box;
+  margin-block: 2rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 12px;
+}
+
+.topiqu-callout,
+.topiqu-cta {
+  --topiqu-accent: #2563eb;
+  border-inline-start: 3px solid var(--topiqu-accent);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background: rgba(127, 127, 127, 0.08);
+}
+
+.topiqu-callout--tip {
+  --topiqu-accent: #16a34a;
+}
+
+.topiqu-callout--warning {
+  --topiqu-accent: #d97706;
+}
+
+.topiqu-cta--accent {
+  --topiqu-accent: currentColor;
+}
+
+.topiqu-callout__label {
+  margin: 0 0 0.25rem;
+  opacity: 0.7;
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.topiqu-callout > :last-child,
+.topiqu-poll > :last-child,
+.topiqu-quiz > :last-child,
+.topiqu-product > :last-child,
+.topiqu-cta > :last-child,
+.topiqu-proscons__side > :last-child {
+  margin-block-end: 0;
+}
+
+.topiqu-callout > :first-child,
+.topiqu-poll > :first-child,
+.topiqu-quiz > :first-child,
+.topiqu-product > :first-child,
+.topiqu-cta > :first-child {
+  margin-block-start: 0;
+}
+
+.topiqu-poll,
+.topiqu-quiz,
+.topiqu-product,
+.topiqu-proscons {
+  border: 1px solid rgba(127, 127, 127, 0.3);
+}
+
+.topiqu-embed__link a,
+.topiqu-product a {
+  font-weight: 600;
+}
+
+.topiqu-product__image {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin-block-end: 0.75rem;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.topiqu-product__price {
+  font-weight: 600;
+}
+
+.topiqu-cta__button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.topiqu-proscons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem 2rem;
+}
+
+.topiqu-proscons__title {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.topiqu-proscons__label {
+  margin: 0;
+  color: #16a34a;
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.topiqu-proscons__side--cons .topiqu-proscons__label {
+  color: #dc2626;
+}
+
+.topiqu-proscons__side ul {
+  margin-block: 0.625rem 0;
+}
+
+.topiqu-figure {
+  max-width: 100%;
+  margin-block: 1.5rem;
+}
+
+.topiqu-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.topiqu-figure.aligncenter {
+  margin-inline: auto;
+}
+
+.topiqu-figure--left {
+  margin-inline: 0 auto;
+}
+
+.topiqu-figure--right {
+  margin-inline: auto 0;
+}
+
+.topiqu-figure figcaption,
+.topiqu-video figcaption {
+  padding-top: 0.5rem;
+  opacity: 0.75;
+  font-size: 0.875em;
+  text-align: center;
+}
+
+.topiqu-figure.alignleft figcaption,
+.topiqu-figure--left figcaption {
+  text-align: left;
+}
+
+.topiqu-figure.alignright figcaption,
+.topiqu-figure--right figcaption {
+  text-align: right;
+}
+
+/* Floats beside a phone-width column leave a sliver of text, so they start at 640 px, as on the blog. */
+@media (min-width: 640px) {
+  .topiqu-figure.alignleft {
+    float: left;
+    margin: 0.375rem 1.5rem 1rem 0;
+  }
+
+  .topiqu-figure.alignright {
+    float: right;
+    margin: 0.375rem 0 1rem 1.5rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .topiqu-figure.alignleft,
+  .topiqu-figure.alignright {
+    float: none;
+    width: 100% !important;
+    margin-inline: 0;
+  }
+}
+
+.topiqu-table {
+  overflow-x: auto;
+  margin-block: 1.5rem;
+}
+
+.topiqu-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.topiqu-table th,
+.topiqu-table td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  text-align: start;
+  vertical-align: top;
+}
+
+.topiqu-video {
+  margin-block: 1.5rem;
+}
+
+.topiqu-answer {
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+  background: rgba(127, 127, 127, 0.08);
+}
+
+.topiqu-credit {
+  opacity: 0.75;
+}

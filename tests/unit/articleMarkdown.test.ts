@@ -19,6 +19,19 @@ describe('contentToMarkdown', () => {
     expect(contentToMarkdown(html)).toBe('- one\n  - deeper\n- two')
   })
 
+  it('puts a figure caption on its own line under the picture or video link', () => {
+    expect(
+      contentToMarkdown(
+        '<figure class="article-image"><a href="https://x.dev"><img src="https://cdn.x/a.jpg" alt="A"></a><figcaption>Foto: <a href="https://lib.x">Jan</a></figcaption></figure>',
+      ),
+    ).toBe('[![A](https://cdn.x/a.jpg)](https://x.dev)\n\n*Foto: [Jan](https://lib.x)*')
+    expect(
+      contentToMarkdown(
+        '<figure><p><a href="https://youtu.be/x">https://youtu.be/x</a></p><figcaption>Video</figcaption></figure>',
+      ),
+    ).toBe('[https://youtu.be/x](https://youtu.be/x)\n\n*Video*')
+  })
+
   it('numbers ordered lists', () => {
     expect(contentToMarkdown('<ol><li>first</li><li>second</li></ol>')).toBe('1. first\n2. second')
   })

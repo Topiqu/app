@@ -29,7 +29,7 @@ describe('Shopify publication media review', () => {
             content: '<p>Content</p>',
             language: 'cs',
             tags: [],
-            clientSite: { domain: 'blog.test' },
+            clientSite: { domain: 'blog.test', discloseAiContent: true },
           }),
         },
         shopifyConnection: {
@@ -41,7 +41,7 @@ describe('Shopify publication media review', () => {
     vi.stubGlobal('requireTenantScope', async () => ({ membership: {} }))
     vi.stubGlobal('requireMediaRightsReview', review)
     vi.stubGlobal('createMediaRightsSnapshot', snapshot)
-    vi.stubGlobal('applyMediaAttributions', async (_site: string, content: string) => content)
+    vi.stubGlobal('resolvePortableContent', async (_db: unknown, article: { content: string }) => article.content)
     vi.stubGlobal('shopifyHandle', () => 'article')
     vi.stubGlobal('exportShopifyContent', () => '<p>Content</p>')
     vi.stubGlobal('prisma', {})

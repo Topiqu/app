@@ -346,6 +346,7 @@
       "view": "View on X"
     },
     "poll": {
+      "exportNote": "Outside the Topiqu blog (WordPress, Shopify) the poll shows only its question and options, with a link to vote on the blog.",
       "defaultQuestion": "Enter a question",
       "defaultOption": "Option 1",
       "option": "Option {index}",
@@ -1275,6 +1276,7 @@
     "keyTakeaways": "Key takeaways",
     "faq": "Frequently asked questions",
     "quiz": {
+      "exportNote": "Outside the Topiqu blog (WordPress, Shopify) the quiz shows only its questions, without answers, with a link to take it on the blog.",
       "label": "Quiz",
       "yourAnswer": "Your answer",
       "correctAnswer": "Correct answer",

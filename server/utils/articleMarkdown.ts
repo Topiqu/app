@@ -103,6 +103,21 @@ const block = ($: cheerio.CheerioAPI, node: AnyNode): string => {
       return table($, el)
     case 'hr':
       return '---'
+    case 'figure': {
+      // The picture (or a video link), then its caption as a line of its own.
+      const media = el.children
+        .filter((child) => !(child.type === 'tag' && (child as Element).tagName === 'figcaption'))
+        .map((child) =>
+          child.type === 'tag' && ['p', 'div', 'table'].includes((child as Element).tagName)
+            ? block($, child)
+            : inline($, [child]).trim(),
+        )
+      const caption = $(el)
+        .children('figcaption')
+        .toArray()
+        .map((item) => inline($, (item as Element).children).trim())
+      return [...media, ...caption.filter(Boolean).map((line) => `*${line}*`)].filter(Boolean).join('\n\n')
+    }
     case 'aside':
     case 'div': {
       // Poll and quiz blocks carry their questions and options in attributes, not in the markup.

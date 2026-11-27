@@ -12,6 +12,8 @@ final class Topiqu_Plugin {
     public function boot(): void {
         add_filter('cron_schedules', array($this, 'cron_schedules'));
         add_action('topiqu_sync_cron', array($this, 'run_cron'));
+        // Front end, feeds and admin-ajax (infinite scroll) alike print imported posts.
+        (new Topiqu_Content())->boot();
 
         if (is_admin()) {
             (new Topiqu_Admin())->boot();

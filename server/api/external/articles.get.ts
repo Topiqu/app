@@ -3,6 +3,7 @@ export default defineEventHandler(async (event) => {
   const { skip, take } = await getPagination(event)
   const clientSite = await requireExternalClient(event)
   const tags = parseExternalTagFilter(query.tag)
+  const format = parseExternalFormat(query.format)
   const whereCondition = externalArticleWhere(clientSite.id, tags)
 
   const [total, articles] = await prisma.$transaction([
@@ -23,7 +24,11 @@ export default defineEventHandler(async (event) => {
         content: true,
         imageUrl: true,
         imageCredit: true,
+        answer: true,
+        keyTakeaways: true,
+        faq: true,
         updatedAt: true,
+        contentUpdatedAt: true,
         publishedAt: true,
         readingTime: true,
         totalWords: true,
@@ -55,8 +60,12 @@ export default defineEventHandler(async (event) => {
     }),
   ])
 
+  // One article at a time: each resolves its own links and products, and a page is at most 100.
+  const data = []
+  for (const article of articles) data.push(await presentExternalArticle(article, clientSite, format))
+
   return {
-    data: articles,
+    data,
     meta: {
       siteId: clientSite.id,
       total,
