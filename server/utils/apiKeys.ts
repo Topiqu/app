@@ -85,6 +85,7 @@ export const requireApiKey = async (event: H3Event, scope: ApiKeyScope) => {
           language: true,
           theme: true,
           plan: true,
+          discloseAiContent: true,
           deletedAt: true,
         },
       },

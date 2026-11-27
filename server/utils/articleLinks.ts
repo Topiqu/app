@@ -16,11 +16,18 @@ type Target = { id: string; slug: string; language: Language }
  * Bodies keep the URL a link was written with. At render it is pointed at the article's current
  * slug in the reader's language, and unwrapped once the article is unpublished or deleted.
  * `clientSiteId` is the only isolation here, so it must come from the resolved article or tenant.
+ * `markArticles` stamps `data-topiqu-article` with the target's id, so an export host can point
+ * the link at its own copy of that article.
  */
 export const resolveArticleLinks = async (
   db: LinkDb,
   content: string | null | undefined,
-  { clientSiteId, language, tenantDomain }: { clientSiteId: string; language: Language; tenantDomain?: string | null },
+  {
+    clientSiteId,
+    language,
+    tenantDomain,
+    markArticles = false,
+  }: { clientSiteId: string; language: Language; tenantDomain?: string | null; markArticles?: boolean },
 ) => {
   if (!content?.includes('<a')) return content ?? ''
 
@@ -83,6 +90,7 @@ export const resolveArticleLinks = async (
           ? articlePath(language, translated)
           : articlePath(target.language, target.slug)
     $(link.el).attr('href', href + link.hash)
+    if (markArticles) $(link.el).attr('data-topiqu-article', target.id)
   }
 
   return $.html()

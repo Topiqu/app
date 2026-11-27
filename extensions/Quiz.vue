@@ -26,6 +26,11 @@
     </div>
 
     <ArticleQuiz :quiz="pageQuiz" preview class="my-0!" />
+    <!-- Votes and answers post to the blog; exports carry a static copy (`server/utils/articleExport.ts`). -->
+    <p v-if="editable" class="mt-2 flex items-start gap-1.5 text-xs text-muted">
+      <UIcon name="mdi:information-outline" class="mt-px size-4 shrink-0" />
+      {{ $t('articles.quiz.exportNote') }}
+    </p>
 
     <USlideover v-model:open="open" :title="$t('articles.quiz.edit')" :overlay="false">
       <template #body>

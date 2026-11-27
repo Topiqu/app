@@ -1,4 +1,3 @@
-import { load } from 'cheerio'
 import { createHash } from 'node:crypto'
 
 export interface ShopifyArticleContent {
@@ -28,95 +27,15 @@ export interface ShopifyArticlePayload {
   image?: { url: string; altText: string } | null
 }
 
-const labels = {
-  en: {
-    photo: 'Photo: {author}',
-    illustration: 'Illustrative photo: {author}',
-    faq: 'Frequently asked questions',
-    sources: 'Sources',
-    takeaways: 'Key takeaways',
-    ai: 'AI-generated illustration',
-  },
-  cs: {
-    photo: 'Foto: {author}',
-    illustration: 'Ilustrační foto: {author}',
-    faq: 'Časté otázky',
-    sources: 'Zdroje',
-    takeaways: 'Hlavní body',
-    ai: 'Ilustrace vytvořená AI',
-  },
-  de: {
-    photo: 'Foto: {author}',
-    illustration: 'Symbolfoto: {author}',
-    faq: 'Häufig gestellte Fragen',
-    sources: 'Quellen',
-    takeaways: 'Wichtigste Punkte',
-    ai: 'KI-generierte Illustration',
-  },
-  fr: {
-    photo: 'Photo : {author}',
-    illustration: "Photo d'illustration : {author}",
-    faq: 'Questions fréquentes',
-    sources: 'Sources',
-    takeaways: 'Points essentiels',
-    ai: 'Illustration générée par IA',
-  },
-}
-
 export const shopifyHandle = (slug: string, articleId: string) =>
   `${slug.replace(/[^a-z0-9-]/g, '').slice(0, 80) || 'article'}-${createHash('sha256').update(articleId).digest('hex').slice(0, 12)}`
 
-export const exportShopifyContent = (article: ShopifyArticleContent, origin: string, language: string) => {
-  const text = labels[language as keyof typeof labels] || labels.en
-  const $ = load(sanitizeHtml(article.content), null, false)
-  $('script, style, form, button, input, select, textarea, [data-type="poll"], poll').remove()
-  $('a[href], img[src], iframe[src]').each((_, element) => {
-    const node = $(element)
-    const attribute = element.tagName === 'a' ? 'href' : 'src'
-    const value = node.attr(attribute)
-    try {
-      const url = new URL(value || '', origin)
-      if (url.protocol !== 'https:') node.removeAttr(attribute)
-      else node.attr(attribute, url.href)
-    } catch {
-      node.removeAttr(attribute)
-    }
-  })
-  $('*').each((_, element) => {
-    if (!('attribs' in element)) return
-    for (const attribute of Object.keys(element.attribs || {})) {
-      if (attribute.startsWith('data-') || ['class', 'colwidth', 'contenteditable'].includes(attribute))
-        $(element).removeAttr(attribute)
-    }
-  })
-  const parts: string[] = []
-  if (article.answer) parts.push(`<p><strong>${escapeHtml(article.answer)}</strong></p>`)
-  if (article.keyTakeaways.length)
-    parts.push(
-      `<h2>${text.takeaways}</h2><ul>${article.keyTakeaways.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`,
-    )
-  parts.push($.html())
-  const faq = readFaq(article.faq)
-  if (faq.length)
-    parts.push(
-      `<h2>${text.faq}</h2>${faq.map((entry) => `<h3>${escapeHtml(entry.question)}</h3><p>${escapeHtml(entry.answer)}</p>`).join('')}`,
-    )
-  const sources = article.sources.filter((source) => {
-    try {
-      return new URL(source).protocol === 'https:'
-    } catch {
-      return false
-    }
-  })
-  if (sources.length)
-    parts.push(
-      `<h2>${text.sources}</h2><ul>${sources.map((source) => `<li><a href="${escapeHtml(source)}" rel="noopener noreferrer">${escapeHtml(source)}</a></li>`).join('')}</ul>`,
-    )
-  const credit = article.imageCredit as CoverCredit | null
-  if (credit?.kind === 'ai') parts.push(`<p><small>${text.ai}</small></p>`)
-  if (credit?.credit && typeof credit.credit.source === 'string')
-    parts.push(
-      `<p><small>${renderCredit(credit.credit, credit.kind === 'illustration' ? text.illustration : text.photo)}</small></p>`,
-    )
-  return sanitizeHtml(parts.join('\n'))
-}
+/**
+ * Shopify keeps no classes and no data attributes, so blocks travel as plain markup with inline
+ * style (`portableArticleHtml`). Resolve the body with `resolvePortableContent` first.
+ */
+export const exportShopifyContent = (
+  article: ShopifyArticleContent & { language: string },
+  origin: string,
+  { discloseAi }: { discloseAi: boolean },
+) => portableArticleHtml(article, { profile: EXPORT_PROFILES.shopify, origin, discloseAi })

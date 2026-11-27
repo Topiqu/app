@@ -1,8 +1,12 @@
 import { z } from 'zod'
 
+/** Lists stay light: the body and the summary, takeaways and FAQ that go with it come with the detail. */
 export const externalArticleSummaryV1Select = {
   ...externalArticleSelect,
   content: false,
+  answer: false,
+  keyTakeaways: false,
+  faq: false,
   imageCredit: false,
   sources: false,
   allowedComments: false,
@@ -43,10 +47,12 @@ export const externalOwnedArticleV1Select = {
   releaseAt: true,
 } as const
 
+/** `view` asks for the body in another format (`GET` with `?format`); writes answer with the stored one. */
 export const loadOwnedArticleV1 = async (
   clientSiteId: string,
   id: string,
   db: Pick<DatabaseClient, 'article'> = prisma,
+  view?: { site: PortableSite; format: ExternalFormat },
 ) => {
   const article = await db.article.findFirst({
     where: { id, clientSiteId, deletedAt: null },
@@ -54,8 +60,9 @@ export const loadOwnedArticleV1 = async (
   })
   if (!article) return null
   const { status, editVersion, releaseAt, ...rest } = article
+  const content = view ? await externalArticleContent(rest, view.site, view.format) : rest.content
   return {
-    ...serializeExternalArticleV1(rest, rest.language),
+    ...serializeExternalArticleV1(withRevision({ ...rest, content }), rest.language),
     status,
     editVersion,
     releaseAt: releaseAt?.toISOString() ?? null,

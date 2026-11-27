@@ -29,9 +29,12 @@ const {
   externalArticleSelect,
   externalArticleWhere,
   flattenExternalArticle,
+  parseExternalFormat,
   parseExternalTagFilter,
+  presentExternalArticle,
   requireExternalClient,
 } = await import('../../../server/utils/externalApi')
+const { readFaq } = await import('../../../shared/utils/articleFaq')
 const { hashApiKey, requireApiKey } = await import('../../../server/utils/apiKeys')
 
 // Nuxt's Vite transform imports this composable directly; a global stub alone cannot replace it.
@@ -190,6 +193,9 @@ const fixture = async () => {
     vi.stubGlobal('externalArticleWhere', externalArticleWhere)
     vi.stubGlobal('externalArticleSelect', externalArticleSelect)
     vi.stubGlobal('flattenExternalArticle', flattenExternalArticle)
+    vi.stubGlobal('parseExternalFormat', parseExternalFormat)
+    vi.stubGlobal('presentExternalArticle', presentExternalArticle)
+    vi.stubGlobal('readFaq', readFaq)
     vi.stubGlobal('externalArticleDetailV1Select', externalArticleDetailV1Select)
     vi.stubGlobal('externalArticleSummaryV1Select', externalArticleSummaryV1Select)
     vi.stubGlobal('serializeExternalArticleV1', serializeExternalArticleV1)

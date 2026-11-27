@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
       language: true,
       coverMediaId: true,
       tags: { select: { tag: { select: { name: true } } } },
-      clientSite: { select: { domain: true } },
+      clientSite: { select: { domain: true, discloseAiContent: true } },
     },
   })
   if (!article) throw createError({ statusCode: 404, message: 'Article not found', data: { code: 'NOT_FOUND' } })
@@ -59,13 +59,14 @@ export default defineEventHandler(async (event) => {
           language: article.language,
         })
       : null
-  const content = await applyMediaAttributions(site.id, article.content)
+  const { domain, discloseAiContent } = article.clientSite
+  const content = await resolvePortableContent(prisma, article, { id: site.id, domain })
   const payload: ShopifyArticlePayload = {
     blogId: connection.blogId,
     author: { name: connection.author },
     title: article.title,
     handle: shopifyHandle(article.slug, article.id),
-    body: exportShopifyContent({ ...article, content }, `https://${article.clientSite.domain}`, article.language),
+    body: exportShopifyContent({ ...article, content }, `https://${domain}`, { discloseAi: discloseAiContent }),
     summary: article.excerpt ? `<p>${escapeHtml(article.excerpt)}</p>` : '',
     tags: article.tags.map(({ tag }) => tag.name),
     isPublished: parsed.data.mode === 'published',

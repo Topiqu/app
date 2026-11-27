@@ -70,4 +70,19 @@ describe('resolveArticleLinks', () => {
       ),
     ).toBe('<p>Read about <strong>compost</strong> or this.</p>')
   })
+
+  it('marks resolved links with the target id for export hosts only on request', async () => {
+    const db = makeDb({ articles: [compost] })
+    const content = '<p><a href="/cs/clanky/kompost#tips">kompost</a> and <a href="/cs/clanky/gone">gone</a></p>'
+
+    expect(
+      await resolveArticleLinks(db, content, {
+        clientSiteId: 'site',
+        language: 'cs',
+        tenantDomain: 'blog.test',
+        markArticles: true,
+      }),
+    ).toBe('<p><a href="/cs/clanky/kompost#tips" data-topiqu-article="a1">kompost</a> and gone</p>')
+    expect(await resolve(db, content)).not.toContain('data-topiqu-article')
+  })
 })

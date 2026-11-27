@@ -40,7 +40,11 @@ const articleProperties = {
   readingTime: { type: ['integer', 'null'], minimum: 0 },
   totalWords: { type: ['integer', 'null'], minimum: 0 },
   createdAt: dateTime,
-  updatedAt: dateTime,
+  updatedAt: { ...dateTime, description: 'Moves on any change to the row, including view counts.' },
+  contentUpdatedAt: {
+    oneOf: [dateTime, { type: 'null' }],
+    description: 'Last change to the published text readers see; null until the first one after publication.',
+  },
   publishedAt: { oneOf: [dateTime, { type: 'null' }] },
   language: { type: 'string', example: 'cs' },
   tags: { type: 'array', items: tag },
@@ -200,7 +204,17 @@ const document = {
         description:
           'Published articles for any key. A key with the WRITE scope also reads drafts and gets `status`, `editVersion` and `releaseAt`.',
         tags: ['Articles'],
-        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          {
+            name: 'format',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['stored', 'html', 'markdown', 'wordpress'], default: 'stored' },
+            description:
+              'Format of `content`. `stored`: the body as saved, with Topiqu block markup (polls, quizzes, calls to action and product cards keep their data in attributes). `html`: ready for any website: inline styles, polls and quizzes as their question with a link to answer on the blog, absolute links, current product prices. `markdown`: the same as Markdown. `wordpress`: what the Topiqu Sync plugin stores. All but `stored` include the summary, key takeaways, FAQ, sources and cover credit in the body.',
+          },
+        ],
         responses: {
           '200': {
             description: 'The published article.',
@@ -299,9 +313,36 @@ const document = {
           { $ref: '#/components/schemas/ArticleSummary' },
           {
             type: 'object',
-            required: ['content', 'imageCredit', 'sources', 'allowedComments'],
+            required: [
+              'content',
+              'imageCredit',
+              'sources',
+              'allowedComments',
+              'answer',
+              'keyTakeaways',
+              'faq',
+              'revision',
+            ],
             properties: {
-              content: { type: 'string', description: 'Article body as sanitized HTML.' },
+              content: { type: 'string', description: 'Article body in the requested `format`.' },
+              answer: {
+                ...nullableString,
+                description: 'Direct answer to the article question, shown above the body.',
+              },
+              keyTakeaways: { type: 'array', items: { type: 'string' } },
+              faq: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['question', 'answer'],
+                  properties: { question: { type: 'string' }, answer: { type: 'string' } },
+                },
+              },
+              revision: {
+                type: 'string',
+                description:
+                  'Hash of everything in this response except `updatedAt`. Compare it to skip unchanged articles when syncing; it changes with the text, cover, tags, linked articles and product prices.',
+              },
               imageCredit: { type: ['object', 'array', 'string', 'number', 'boolean', 'null'] },
               sources: { type: 'array', items: { type: 'string' } },
               allowedComments: { type: 'boolean' },

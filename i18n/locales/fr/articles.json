@@ -346,6 +346,7 @@
       "view": "Voir sur X"
     },
     "poll": {
+      "exportNote": "En dehors du blog Topiqu (WordPress, Shopify), le sondage s'affiche seulement sous forme de question avec ses options et un lien pour voter sur le blog.",
       "defaultQuestion": "Saisissez une question",
       "defaultOption": "Option 1",
       "option": "Option {index}",
@@ -1270,6 +1271,7 @@
     "keyTakeaways": "Points clés",
     "faq": "Questions fréquentes",
     "quiz": {
+      "exportNote": "En dehors du blog Topiqu (WordPress, Shopify), le quiz s'affiche seulement sous forme de questions sans réponses et un lien pour y répondre sur le blog.",
       "label": "Quiz",
       "yourAnswer": "Votre réponse",
       "correctAnswer": "Bonne réponse",

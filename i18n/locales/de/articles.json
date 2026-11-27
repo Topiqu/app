@@ -346,6 +346,7 @@
       "view": "Auf X ansehen"
     },
     "poll": {
+      "exportNote": "Außerhalb des Topiqu-Blogs (WordPress, Shopify) erscheint die Umfrage nur als Frage mit Optionen und einem Link zum Abstimmen im Blog.",
       "defaultQuestion": "Frage eingeben",
       "defaultOption": "Option 1",
       "option": "Option {index}",
@@ -1275,6 +1276,7 @@
     "keyTakeaways": "Das Wichtigste auf einen Blick",
     "faq": "Häufig gestellte Fragen",
     "quiz": {
+      "exportNote": "Außerhalb des Topiqu-Blogs (WordPress, Shopify) erscheint das Quiz nur als Fragen ohne Lösungen und mit einem Link zum Quiz im Blog.",
       "label": "Quiz",
       "yourAnswer": "Ihre Antwort",
       "correctAnswer": "Richtige Antwort",

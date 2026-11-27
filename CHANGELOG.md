@@ -10,6 +10,9 @@ the [commit log](https://github.com/Topiqu/app/commits/main).
 - Extra team seats on Starter, Pro and Premium at $20/month ($192/year) each, on top of the seats the plan includes, bought from billing settings once the subscription is active.
 - Blogs on a free Topiqu subdomain stay out of search engines (`noindex, nofollow`, empty sitemap, no IndexNow, no `llms.txt`) until they are 30 days old and have 3 published articles, unless they are paid for. A trial does not count; custom domains are unaffected.
 - Operators can mark a blog as trusted (indexed at once) or suspend it, which takes the public blog down, for spam or phishing.
+- Articles sent to WordPress (Topiqu Sync 1.1.0) and Shopify keep their structure: videos play, callouts, pros and cons, aligned images, tables, product cards and calls to action keep their look, and polls and quizzes show their question with a link to answer on the blog. The answer summary, key takeaways, FAQ, sources and the cover image credit travel with the article. On WordPress, links between imported articles open the WordPress posts.
+- API article bodies in the format a site needs: `format=html` works on any website as is (styled blocks, polls and quizzes with a link to answer on the blog, absolute links, current product prices), `format=markdown` gives the same as Markdown, and `format=wordpress` is what Topiqu Sync stores. `GET /api/v1/articles/:id` and both `/api/external/articles` routes accept it.
+- The v1 article detail and both `/api/external/articles` routes include `answer`, `keyTakeaways`, `faq`, `contentUpdatedAt` and a `revision` hash that changes only when the delivered article does; the v1 list adds `contentUpdatedAt`.
 - GNU AGPL v3 license, contributor and security policies, code ownership and contribution templates.
 - Payment or saved-card checks for custom domains; Topiqu subdomain changes stay free on all plans.
 - Per-blog team limits of 1 / 2 / 3 for Basic / Pro / Premium, including the owner, with reserved invitation seats and recoverable access after plan changes. Blog count is unlimited. Managed CUSTOM starts at $199/month for three members; existing individually contracted plans retain their terms.
@@ -28,6 +31,8 @@ the [commit log](https://github.com/Topiqu/app/commits/main).
 ### Fixed
 
 - Profile and article PDF exports work again in production.
+- WordPress sync no longer rewrites every article that has been read since the last run.
+- Exports to WordPress and Shopify hide AI labels when AI disclosure is turned off, show current product prices, drop sold-out products, and keep links to sections within the article working.
 - Settings changes invalidate dependent topic plan, content action, statistics and domain caches.
 - Publication metadata follows saved settings without a full page reload.
 - Branding preview stops at the end of typography settings.

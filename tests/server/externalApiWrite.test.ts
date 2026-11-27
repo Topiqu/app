@@ -46,11 +46,15 @@ describe('GET /api/v1/articles/:id with draft access', () => {
     const load = vi.fn().mockResolvedValue({ id: 'article-1', status: 'draft' })
     vi.stubGlobal('loadOwnedArticleV1', load)
     vi.stubGlobal('getEnhancedPrisma', vi.fn().mockResolvedValue(db))
+    const site = { id: 'site-1', domain: 'blog.test', discloseAiContent: true }
+    vi.stubGlobal('requireApiKey', async () => ({ key: key(['READ', 'WRITE']), site }))
+    vi.stubGlobal('getQuery', () => ({ format: 'html' }))
+    vi.stubGlobal('parseExternalFormat', (await import('../../server/utils/externalApi')).parseExternalFormat)
     const route = (await import('../../server/api/v1/articles/[id].get')).default
     await expect(route({} as never)).resolves.toMatchObject({ data: { status: 'draft' } })
     expect(calls.actAsApiKeyMember).toHaveBeenCalledOnce()
     expect(calls.requireTenantScope).toHaveBeenCalledWith({}, 'ARTICLE_WRITE', 'site-1')
-    expect(load).toHaveBeenCalledWith('site-1', 'article-1', db)
+    expect(load).toHaveBeenCalledWith('site-1', 'article-1', db, { site, format: 'html' })
   })
 })
 
