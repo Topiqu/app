@@ -2,6 +2,8 @@ import type { ShopifyPublicationStatus } from '~~/generated/zenstack/models'
 
 import { randomUUID } from 'node:crypto'
 
+import { reportCrmFirstShopifyArticle } from '../crm'
+
 export const shopifyPublicationSelect = {
   id: true,
   status: true,
@@ -55,6 +57,7 @@ export const publishShopifyArticle = async (id: string): Promise<ShopifyPublicat
       shopifyArticleId: true,
       blogId: true,
       handle: true,
+      isPublished: true,
       payload: true,
       attempts: true,
       createStartedAt: true,
@@ -169,15 +172,18 @@ export const publishShopifyArticle = async (id: string): Promise<ShopifyPublicat
     const remote = operation.article
     const storefront = new URL(publication.connection.storefrontUrl)
     if (storefront.protocol !== 'https:') throw new ShopifyApiError('REJECTED', 'Invalid Shopify storefront URL')
+    const url = `${storefront.origin}/blogs/${encodeURIComponent(remote.blog.handle)}/${encodeURIComponent(remote.handle)}`
     const finished = await finish({
       status: 'SYNCED',
       shopifyArticleId: remote.id,
       handle: remote.handle,
-      url: `${storefront.origin}/blogs/${encodeURIComponent(remote.blog.handle)}/${encodeURIComponent(remote.handle)}`,
+      url,
       isPublished: remote.isPublished,
       lastSyncedAt: new Date(),
       lastError: null,
     })
+    if (finished.count && remote.isPublished && !publication.isPublished)
+      reportCrmFirstShopifyArticle({ id, clientSiteId: publication.clientSiteId, url })
     return finished.count ? 'SYNCED' : 'SKIPPED'
   } catch (error) {
     const failure =
