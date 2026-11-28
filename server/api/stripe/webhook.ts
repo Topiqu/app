@@ -1,8 +1,15 @@
 import type Stripe from 'stripe'
+import type { H3Event } from 'h3'
 import type { ClientPlan } from '~~/generated/zenstack/models'
 import type { AiUsagePackId } from '~~/shared/utils/billingCatalog'
 
 import { reportMetaSubscribe } from '~~/server/utils/metaConversions'
+import {
+  cancellationChange,
+  changesSubscriptionTerms,
+  reportCrmSubscription,
+  reportCrmSubscriptionEnd,
+} from '~~/server/utils/crm'
 
 /** Read provider state inside the same lease as app billing changes. A preliminary read,
  * when needed, supplies identity only; it is never used for entitlement reconciliation. */
@@ -50,7 +57,7 @@ const revokeToBasic = async (
   { clearSubscription }: { clearSubscription: boolean },
   leaseId: string,
 ) => {
-  await serializableTransaction(async (tx) => {
+  const revoked = await serializableTransaction(async (tx) => {
     await assertBillingLease(tx, clientSiteId, leaseId)
     const changed = await tx.clientSite.updateMany({
       where: {
@@ -69,9 +76,23 @@ const revokeToBasic = async (
     })
 
     if (changed.count) await syncPlanFeatures(tx, clientSiteId)
+    return changed.count > 0
   })
   // The add-on helper rechecks BASIC; retries must reach it even after the primary ID was cleared.
   await cancelTranslationLanguageSubscription(clientSiteId)
+  return revoked
+}
+
+/**
+ * `canceled` reaches the `updated` or the `deleted` handler first, and only that one revokes, because it
+ * clears the subscription. `unpaid` and `paused` keep it, so a repeat reaches the CRM as a duplicate.
+ */
+const reportRevoked = (
+  { clientSiteId, subscription, stripeEvent }: Omit<Parameters<typeof reportCrmSubscriptionEnd>[0], 'plan'>,
+  event: H3Event,
+) => {
+  const plan = subscriptionPlan(subscription)
+  if (plan) reportCrmSubscriptionEnd({ clientSiteId, plan, subscription, stripeEvent }, event)
 }
 
 export default defineEventHandler(async (event) => {
@@ -139,7 +160,7 @@ export default defineEventHandler(async (event) => {
           const derivedPlan = subscriptionPlan(subscription, metadataPlan)
           const paid = marksFirstPayment(subscription?.status, derivedPlan)
 
-          const firstPaid = await serializableTransaction(async (tx) => {
+          const { firstPaid, bound } = await serializableTransaction(async (tx) => {
             await assertBillingLease(tx, clientSiteId, leaseId)
             const changed = await tx.clientSite.updateMany({
               where: {
@@ -166,9 +187,16 @@ export default defineEventHandler(async (event) => {
                 ? await recordFirstPayment(tx, clientSiteId, subscriptionId)
                 : false
             if (changed.count && derivedPlan) await syncPlanFeatures(tx, clientSiteId)
-            return first
+            return { firstPaid: first, bound: changed.count > 0 }
           })
           if (firstPaid) void reportMetaSubscribe({ clientSiteId }, paidValue(session.amount_total, session.currency))
+          // Only `active` and `trialing` get here; a trial starts paying at its end, reported by `subscription.updated`.
+          if (bound && derivedPlan)
+            reportCrmSubscription(
+              paid ? 'subscription_started' : 'trial_started',
+              { clientSiteId, plan: derivedPlan, subscription, stripeEvent },
+              event,
+            )
           return { received: true }
         },
       )
@@ -218,18 +246,25 @@ export default defineEventHandler(async (event) => {
 
         // Non-paying states may not produce a `deleted` event, so access is also revoked here.
         if (revokesPlan(subscription.status)) {
-          await revokeToBasic(
+          const revoked = await revokeToBasic(
             clientSiteId,
             subscription.id,
             { clearSubscription: subscription.status === 'canceled' },
             leaseId,
           )
+          if (revoked) reportRevoked({ clientSiteId, subscription, stripeEvent }, event)
           return { received: true }
         }
 
+        const cancellation =
+          stripeEvent.type === 'customer.subscription.updated' &&
+          cancellationChange(previous, eventSubscription, subscription)
+        if (cancellation && derivedPlan)
+          reportCrmSubscription(cancellation, { clientSiteId, plan: derivedPlan, subscription, stripeEvent }, event)
+
         // Fires on both trial-end promotion and portal-driven plan changes (PRO↔PREMIUM).
         if (subscription.status === 'active' && derivedPlan) {
-          const firstPaid = await serializableTransaction(async (tx) => {
+          const { firstPaid, bound } = await serializableTransaction(async (tx) => {
             await assertBillingLease(tx, clientSiteId, leaseId)
             const changed = await tx.clientSite.updateMany({
               where: {
@@ -251,9 +286,13 @@ export default defineEventHandler(async (event) => {
             const first =
               changed.count && trialEnded ? await recordFirstPayment(tx, clientSiteId, subscription.id) : false
             if (changed.count) await syncPlanFeatures(tx, clientSiteId)
-            return first
+            return { firstPaid: first, bound: changed.count > 0 }
           })
           if (firstPaid) void reportMetaSubscribe({ clientSiteId }, subscriptionValue(subscription))
+          const report = { clientSiteId, plan: derivedPlan, subscription, stripeEvent }
+          if (bound && trialEnded) reportCrmSubscription('subscription_started', report, event)
+          else if (bound && changesSubscriptionTerms(previous, eventSubscription))
+            reportCrmSubscription('subscription_changed', report, event)
         }
         return { received: true }
       },
@@ -270,7 +309,8 @@ export default defineEventHandler(async (event) => {
     }
 
     return withBillingLease(clientSiteId, async (leaseId) => {
-      await revokeToBasic(clientSiteId, subscription.id, { clearSubscription: true }, leaseId)
+      if (await revokeToBasic(clientSiteId, subscription.id, { clearSubscription: true }, leaseId))
+        reportRevoked({ clientSiteId, subscription, stripeEvent }, event)
       return { received: true }
     })
   }
@@ -383,7 +423,15 @@ export default defineEventHandler(async (event) => {
           }
           return first
         })
-        if (firstPaid) void reportMetaSubscribe({ clientSiteId }, paidValue(invoice.amount_paid, invoice.currency))
+        if (firstPaid) {
+          void reportMetaSubscribe({ clientSiteId }, paidValue(invoice.amount_paid, invoice.currency))
+          // A trial whose first charge failed pays from `past_due` or `unpaid`, which `updated` does not see as a start.
+          reportCrmSubscription(
+            'subscription_started',
+            { clientSiteId, plan: derivedPlan, subscription, stripeEvent },
+            event,
+          )
+        }
         return { received: true }
       },
     )

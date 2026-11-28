@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { reportCrmFirstArticle } from '../utils/crm'
 import { uiLanguageOf } from '../../shared/utils/language'
 import { articleWriterId } from '../utils/ai/modelRegistry'
 import { isAiAllowanceError } from '../../shared/utils/aiAllowanceError'
@@ -774,6 +775,7 @@ Respond ONLY in valid JSON (schema required).
         })
         await enqueueArticleWebhook('ARTICLE_PUBLISHED', { id: article.id, clientSiteId })
         await announceArticle(article.id, clientSiteId)
+        reportCrmFirstArticle({ id: article.id, clientSiteId })
       } else {
         // A held article must reach a person the same day, or its slot passes in silence.
         // A draft batch has no slot to miss, and its summary reports the held articles together.

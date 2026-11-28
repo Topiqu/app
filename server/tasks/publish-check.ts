@@ -1,3 +1,5 @@
+import { reportCrmFirstArticle } from '../utils/crm'
+
 export default defineMonitoredTask({
   meta: {
     name: 'publish-check',
@@ -117,6 +119,7 @@ export default defineMonitoredTask({
     for (const article of result.published ?? []) {
       await enqueueArticleWebhook('ARTICLE_PUBLISHED', article)
       await announceArticle(article.id, article.clientSiteId)
+      reportCrmFirstArticle(article)
     }
     return { result: result.result }
   },

@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { DbNull } from '@zenstackhq/orm'
 import { ArticleStatus } from '~~/generated/zenstack/models'
 
+import { reportCrmFirstArticle } from './crm'
+
 /** Series are publicly readable, so the foreign key alone would accept another blog's series. */
 const assertTenantSeries = async (
   db: { articleSeries: { count: (args: any) => Promise<number> } },
@@ -171,6 +173,7 @@ export const createArticle = async (event: H3Event, body: Record<string, any>) =
     await invalidateFeed(user.clientSiteId)
     await enqueueArticleWebhook('ARTICLE_PUBLISHED', { id: article.id, clientSiteId: user.clientSiteId! })
     void announceArticle(article.id, user.clientSiteId!)
+    reportCrmFirstArticle({ id: article.id, clientSiteId: user.clientSiteId! }, event)
   }
 
   if (mediaReport) {
@@ -495,6 +498,7 @@ export const updateArticle = async (
       isPublished ? (wasPublished ? 'ARTICLE_UPDATED' : 'ARTICLE_PUBLISHED') : 'ARTICLE_UNPUBLISHED',
       { id: article.id, clientSiteId: article.clientSiteId, slug: article.slug, language: article.language },
     )
+  if (isPublished && !wasPublished) reportCrmFirstArticle(article, event)
 
   // Tag or cover edits change nothing an engine indexes, so they are not announced.
   if ((wasPublished || isPublished) && (wasPublished !== isPublished || textChanged || previousSlug)) {
