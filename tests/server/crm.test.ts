@@ -10,6 +10,7 @@ import {
   cancellationChange,
   changesSubscriptionTerms,
   crmSubscriptionTerms,
+  reportCrmCardlessTrial,
   reportCrmFirstArticle,
   reportCrmFirstShopifyArticle,
   reportCrmSubscription,
@@ -534,5 +535,45 @@ describe('subscription events', () => {
     )
     expect(fetch).not.toHaveBeenCalled()
     expect(db.clientSite.findUnique).not.toHaveBeenCalled()
+  })
+})
+
+describe('card-less trial', () => {
+  const endsAt = new Date('2026-12-14T09:00:00Z')
+
+  it('reports the start with its end and the lapse, keyed by tenant', async () => {
+    db.clientSite.findUnique.mockResolvedValue({ ...site, firstPaidAt: null, stripeSubscriptionId: null })
+    reportCrmCardlessTrial('trial_started', { clientSiteId: 'site-1', endsAt })
+    reportCrmCardlessTrial('trial_ended', { clientSiteId: 'site-1' })
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    expect(sent()).toEqual(
+      expect.arrayContaining([
+        {
+          eventId: 'trial:site-1:started',
+          type: 'trial_started',
+          email: 'owner@example.test',
+          name: 'Jana Owner',
+          company: 'Owner Blog',
+          website: 'https://owner.topiqu.com',
+          data: { plan: 'PREMIUM', endsAt: endsAt.toISOString() },
+        },
+        expect.objectContaining({ eventId: 'trial:site-1:ended', type: 'trial_ended', data: { plan: 'PREMIUM' } }),
+      ]),
+    )
+  })
+
+  it('stays silent once the tenant has paid', async () => {
+    reportCrmCardlessTrial('trial_ended', { clientSiteId: 'site-1' })
+    await vi.waitFor(() => expect(db.clientSite.findUnique).toHaveBeenCalled())
+    await flush()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('is reported where a card-less trial starts and lapses', () => {
+    const root = resolve(__dirname, '../..')
+    const checkout = readFileSync(join(root, 'server/api/onboarding/checkout.post.ts'), 'utf8')
+    const expiry = readFileSync(join(root, 'server/tasks/trial-expiry.ts'), 'utf8')
+    expect(checkout).toMatch(/if \(trial\) reportCrmCardlessTrial\('trial_started'/)
+    expect(expiry).toMatch(/reportCrmCardlessTrial\('trial_ended'/)
   })
 })
