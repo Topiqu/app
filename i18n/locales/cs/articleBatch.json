@@ -1,6 +1,9 @@
 {
   "articleBatch": {
-    "navigation": "Využít volné kredity",
+    "meter": {
+      "credits": "{n} volný kredit | {n} volné kredity | {n} volných kreditů",
+      "articles": "na {n} článek | na {n} články | na {n} článků"
+    },
     "title": "Využijte volné kredity",
     "loadFailed": "Přehled se nepodařilo načíst.",
     "disabledTitle": "K dispozici v tarifech s AI články",

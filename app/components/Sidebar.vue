@@ -52,6 +52,7 @@
 
     <template #footer="{ collapsed }">
       <div class="flex w-full flex-col gap-1">
+        <SidebarCredits v-if="auth?.user?.role !== 'superadmin' && can('AI_USE')" :collapsed="collapsed" />
         <UButton
           :to="siteUrl"
           :disabled="!siteUrl"
@@ -119,6 +120,7 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 const isOpen = defineModel<boolean>('isOpen')
 const { data: auth } = useAuth()
 const localePath = useLocalePath()
+const can = useTenantScope()
 const clientCreateOpen = useState('dashboard-client-create-open', () => false)
 const userListOpen = useState('dashboard-user-list-open', () => false)
 
@@ -145,11 +147,6 @@ const navigation = computed<NavigationMenuItem[][]>(() => {
         label: $t('common.navigation.keywords'),
         icon: 'mdi:lightbulb-on-outline',
         to: localePath({ name: 'admin-keywords' }),
-      },
-      {
-        label: $t('articleBatch.navigation'),
-        icon: 'mdi:star-four-points-outline',
-        to: localePath({ name: 'admin-credits' }),
       },
       {
         label: $t('series.overview'),

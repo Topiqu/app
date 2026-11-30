@@ -1,6 +1,9 @@
 {
   "articleBatch": {
-    "navigation": "Utiliser les crédits libres",
+    "meter": {
+      "credits": "{n} crédit libre | {n} crédits libres",
+      "articles": "de quoi rédiger {n} article | de quoi rédiger {n} articles"
+    },
     "title": "Utilisez vos crédits libres",
     "loadFailed": "Impossible de charger l’aperçu.",
     "disabledTitle": "Disponible avec les offres incluant les articles IA",
