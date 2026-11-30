@@ -1,6 +1,7 @@
 import type Stripe from 'stripe'
 import type { H3Event } from 'h3'
 
+import { TRIAL_PLAN } from '~~/shared/utils/trial'
 import { articlePath } from '~~/shared/utils/routes'
 
 const TIMEOUT_MS = 5000
@@ -318,4 +319,26 @@ export const reportCrmSubscriptionEnd = (report: StripeReport, event?: H3Event) 
     const payload = stripeCrmPayload(type, report)
     if (!payload) return unsupportedTerms(type, subscription)
     await sendStripeCrmEvent(found.lead, payload, report)
+  }, event)
+
+/**
+ * The card-less trial every onboarding tenant starts on. It never touches Stripe, so the webhook
+ * cannot see it: the account creation reports the start and `trial-expiry` the lapse.
+ */
+export const reportCrmCardlessTrial = (
+  type: 'trial_started' | 'trial_ended',
+  trial: { clientSiteId: string; endsAt?: Date | null },
+  event?: H3Event,
+) =>
+  detach(async () => {
+    const found = await crmLead(trial.clientSiteId)
+    // A tenant that paid in the meantime converted; Stripe reports that.
+    if (!found || found.firstPaidAt) return
+    await sendCrmEvent({
+      eventId: `trial:${trial.clientSiteId}:${type === 'trial_started' ? 'started' : 'ended'}`,
+      ...found.lead,
+      ...(type === 'trial_started'
+        ? { type, data: { plan: TRIAL_PLAN, ...(trial.endsAt && { endsAt: trial.endsAt.toISOString() }) } }
+        : { type, data: { plan: TRIAL_PLAN } }),
+    })
   }, event)

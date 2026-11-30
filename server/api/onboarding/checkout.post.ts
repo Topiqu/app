@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { randomBytes } from 'crypto'
 import { BlogAppearanceSchema } from '~~/shared/siteSchemas'
+import { reportCrmCardlessTrial } from '~~/server/utils/crm'
 import { landingMetaSignals, reportMetaSignUp } from '~~/server/utils/metaConversions'
 
 const LOGIN_TOKEN_TTL_MS = 30 * 60 * 1000
@@ -222,6 +223,7 @@ export default defineEventHandler(async (event) => {
 
       Object.assign(attempt, result.requestState)
       if (result.websiteImportId) kickWebsiteImport(result.websiteImportId)
+      if (trial) reportCrmCardlessTrial('trial_started', { clientSiteId: result.id, endsAt: trialEndsAt }, event)
     } catch (error: any) {
       await reportCaughtError('Onboarding account creation failed', error, { requestId: attempt.id })
       if (isUniqueViolation(error)) {
