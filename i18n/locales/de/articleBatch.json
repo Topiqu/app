@@ -1,6 +1,9 @@
 {
   "articleBatch": {
-    "navigation": "Freie Credits nutzen",
+    "meter": {
+      "credits": "{n} freier Credit | {n} freie Credits",
+      "articles": "reicht für {n} Artikel | reicht für {n} Artikel"
+    },
     "title": "Nutzen Sie Ihre freien Credits",
     "loadFailed": "Die Übersicht konnte nicht geladen werden.",
     "disabledTitle": "Verfügbar in Tarifen mit KI-Artikeln",

@@ -4,6 +4,7 @@ import { createError } from 'h3'
 import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 
+import { stubEventLog } from '../helpers/eventLog'
 import { stubNitroImports } from '../helpers/nitroImports'
 import { backfillPolls } from '../../scripts/backfill-polls'
 
@@ -265,7 +266,7 @@ describe.skipIf(!enabled)('production security boundaries on PostgreSQL', () => 
     vi.stubGlobal('notifyArticlePublished', notify)
     vi.stubGlobal('logAction', vi.fn())
     vi.stubGlobal('invalidateFeed', vi.fn())
-    vi.stubGlobal('enqueueArticleWebhook', vi.fn())
+    const events = stubEventLog()
     vi.stubGlobal('announceArticle', vi.fn())
     const { default: task } = await import('../../server/tasks/publish-check')
     const run = () => task.run!({} as never)
@@ -275,6 +276,58 @@ describe.skipIf(!enabled)('production security boundaries on PostgreSQL', () => 
     ).toBe(1)
     expect(notify).toHaveBeenCalledTimes(1)
     expect((await db!.article.findUniqueOrThrow({ where: { id: article.id } })).status).toBe('published')
+    expect(events.recorded.filter((event) => event.subjectId === article.id).map((event) => event.type)).toEqual([
+      'ARTICLE_PUBLISHED',
+    ])
+  })
+
+  it('announces a schedule it pauses because the media rights changed', async () => {
+    setup()
+    vi.stubGlobal('defineMonitoredTask', (task: unknown) => task)
+    const siteId = randomUUID()
+    sites.push(siteId)
+    const userId = randomUUID()
+    users.push(userId)
+    await db!.clientSite.create({ data: { id: siteId, name: `audit-${siteId}`, domain: `${siteId}.test` } })
+    await db!.user.create({ data: { id: userId, username: `audit-${userId}`, email: `${userId}@example.invalid` } })
+    const article = await db!.article.create({
+      data: {
+        userId,
+        clientSiteId: siteId,
+        language: 'en',
+        slug: 'paused',
+        title: 'Synthetic paused article',
+        content: '<p>Body</p>',
+        releaseAt: new Date(Date.now() - 1000),
+      },
+    })
+    await db!.mediaRightsPublicationSnapshot.create({
+      data: {
+        articleId: article.id,
+        clientSiteId: siteId,
+        language: 'en',
+        fingerprint: 'b'.repeat(64),
+        items: [],
+        issueCount: 0,
+      },
+    })
+    vi.stubGlobal('evaluateMediaRights', async () => ({ fingerprint: 'a'.repeat(64), counts: { needsAttention: 0 } }))
+    vi.stubGlobal('getServerTranslator', async () => () => null)
+    vi.stubGlobal('notifyArticlePublished', vi.fn())
+    vi.stubGlobal('invalidateFeed', vi.fn())
+    const events = stubEventLog()
+    vi.stubGlobal('announceArticle', vi.fn())
+    const { default: task } = await import('../../server/tasks/publish-check')
+    await task.run!({} as never)
+    const paused = await db!.article.findUniqueOrThrow({ where: { id: article.id } })
+    expect(paused).toMatchObject({ status: 'draft', releaseAt: null })
+    expect(events.recorded.filter((event) => event.subjectId === article.id)).toEqual([
+      expect.objectContaining({
+        type: 'ARTICLE_HELD',
+        data: { article: expect.objectContaining({ status: 'draft' }) },
+      }),
+    ])
+    expect(events.fanOutEvents).toHaveBeenCalledWith(['evt_1'])
   })
 })
 

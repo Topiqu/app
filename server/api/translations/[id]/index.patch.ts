@@ -141,6 +141,12 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  await emitTranslationChange(translationChangeEvent(translation.status, updated.status), {
+    ...updated,
+    articleId: translation.articleId,
+    clientSiteId: user.clientSiteId!,
+  })
+
   if (updated.status === 'PUBLISHED')
     await announceArticle(translation.articleId, user.clientSiteId!).catch((error: unknown) =>
       reportCaughtError('Translation announcement failed after persistence', error, {

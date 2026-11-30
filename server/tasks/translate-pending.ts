@@ -264,7 +264,17 @@ export default defineMonitoredTask({
               usage,
             },
           })
-          if (finalStatus === 'PUBLISHED') await announceArticle(row.article.id, row.clientSiteId)
+          if (finalStatus === 'PUBLISHED') {
+            // Only PENDING and STALE rows are translated here, and neither is on the site.
+            await emitTranslationChange('TRANSLATION_PUBLISHED', {
+              id,
+              articleId: row.article.id,
+              clientSiteId: row.clientSiteId,
+              language: row.language,
+              slug,
+            })
+            await announceArticle(row.article.id, row.clientSiteId)
+          }
         } catch (error) {
           await reportCaughtError('Translation notification or audit failed after persistence', error, {
             clientSiteId: row.clientSiteId,

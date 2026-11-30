@@ -62,7 +62,11 @@ export default defineEventHandler(async (event) => {
 
   // One article at a time: each resolves its own links and products, and a page is at most 100.
   const data = []
-  for (const article of articles) data.push(await presentExternalArticle(article, clientSite, format))
+  for (const article of articles)
+    data.push({
+      ...(await presentExternalArticle(article, clientSite, format)),
+      url: externalArticleUrl(clientSite.domain, article.language, article.slug),
+    })
 
   return {
     data,

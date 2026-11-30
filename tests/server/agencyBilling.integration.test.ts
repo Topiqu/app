@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { DatabaseTransaction } from '../../server/utils/database'
 
+import { stubEventWrites } from '../helpers/eventLog'
 import { stubNitroImports } from '../helpers/nitroImports'
 import { toDatabaseJson } from '../../server/utils/databaseJson'
 import { AI_ALLOWANCES } from '../../shared/utils/billingCatalog'
@@ -52,6 +53,7 @@ describe.skipIf(!enabled)('agency billing accounts on PostgreSQL', () => {
     vi.stubGlobal('toDatabaseJson', toDatabaseJson)
     vi.stubGlobal('reportCaughtError', vi.fn())
     vi.stubGlobal('ARTICLE_CREDIT_POLICY_VERSION', ARTICLE_CREDIT_POLICY_VERSION)
+    stubEventWrites()
     vi.stubGlobal('serializableTransaction', (work: (tx: DatabaseTransaction) => Promise<unknown>) =>
       db!.$transaction(work),
     )

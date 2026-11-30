@@ -1,6 +1,8 @@
 import { createError } from 'h3'
 import { afterEach, expect, it, vi } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.resetModules()
@@ -47,8 +49,9 @@ const setup = async (
   vi.stubGlobal('logAction', options.auditFails ? vi.fn().mockRejectedValue(new Error('Audit unavailable')) : vi.fn())
   vi.stubGlobal('reportCaughtError', vi.fn())
   vi.stubGlobal('getIp', () => '192.0.2.1')
+  const events = stubEventLog()
   const handler = (await import('../../../server/api/translations/[id]/index.delete')).default
-  return { run: () => handler({} as never), remove, scope }
+  return { run: () => handler({} as never), remove, scope, events }
 }
 
 it('requires an observed version before deleting', async () => {
@@ -70,6 +73,19 @@ it('deletes the exact tenant/version and invalidates public feeds', async () => 
     where: { id: 'tr1', clientSiteId: 's1', status: 'READY', updatedAt: new Date('2026-10-22T12:00:00Z') },
   })
   expect(invalidateFeed).toHaveBeenCalledWith('s1')
+})
+
+it('announces only a translation readers could see', async () => {
+  const draft = await setup()
+  await draft.run()
+  expect(draft.events.recorded).toEqual([])
+
+  const live = await setup({ published: true })
+  await live.run()
+  expect(live.events.emitTranslationChange).toHaveBeenCalledWith(
+    'TRANSLATION_UNPUBLISHED',
+    expect.objectContaining({ id: 'tr1', articleId: 'a1', clientSiteId: 's1' }),
+  )
 })
 
 it('does not turn a committed deletion into a false failure when audit reporting fails', async () => {

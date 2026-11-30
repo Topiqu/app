@@ -1,6 +1,7 @@
 import { createError } from 'h3'
 import { afterEach, expect, it, vi, beforeEach } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import { stubNitroImports } from '../../helpers/nitroImports'
 
 async function stubImports() {
@@ -81,8 +82,9 @@ const setup = async (
   }
   vi.stubGlobal('prisma', db)
   vi.stubGlobal('getEnhancedPrisma', async () => db)
+  stubEventLog()
   const handler = (await import('../../../server/api/comments/index.post')).default
-  return { run: () => handler({} as never), create }
+  return { run: () => handler({ waitUntil: (work: Promise<unknown>) => work } as never), create }
 }
 
 it.each(['draft', 'archived', 'scheduled'])('blocks reader comments on %s articles', async (status) => {

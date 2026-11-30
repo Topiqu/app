@@ -11,6 +11,7 @@ async function stubImports() {
   await stubNitroImports(import('../../server/utils/databaseJson'), 'toDatabaseJson')
   await stubNitroImports(import('../../server/utils/mediaLibrary'), 'storageKeyFromMediaUrl')
   await stubNitroImports(import('../../server/utils/uploadModeration'), 'canReuseUpload', 'recordUploadModeration')
+  await stubNitroImports(import('../../server/utils/imageUpload'), 'readImagePart', 'processImageUpload')
   await stubNitroImports(import('../../server/utils/passwordReset'), 'passwordResetHash', 'passwordResetIdentifier')
   await stubNitroImports(
     import('../../server/utils/stripeWebhook'),

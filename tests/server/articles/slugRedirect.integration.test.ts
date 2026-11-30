@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import {
   callRoute,
   createFixtures,
@@ -77,10 +78,10 @@ describe.skipIf(!databaseEnabled)('slug redirects on PostgreSQL', () => {
       'notifyArticlePublished',
       'invalidateFeed',
       'announceArticle',
-      'enqueueArticleWebhook',
       'reportCaughtError',
     ])
       vi.stubGlobal(name, async () => undefined)
+    stubEventLog()
     vi.stubGlobal('articlePublicPaths', async () => [])
     tenant = await fixtures.tenant()
     otherTenant = await fixtures.tenant()

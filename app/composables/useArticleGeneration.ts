@@ -32,6 +32,7 @@ const PARTIAL_THROTTLE_MS = 60
 
 export const useArticleGeneration = () => {
   const { $i18n } = useNuxtApp()
+  const queryCache = useQueryCache()
   const generating = shallowRef(false)
   let controller: AbortController | null = null
 
@@ -168,6 +169,8 @@ export const useArticleGeneration = () => {
     } finally {
       generating.value = false
       controller = null
+      // A run reserves credits and a failed one returns them, so the sidebar balance is stale either way.
+      void queryCache.invalidateQueries({ key: queryKeys.articleBatch.overview })
     }
   }
 

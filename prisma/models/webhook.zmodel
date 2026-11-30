@@ -8,6 +8,13 @@ enum WebhookEvent {
     ARTICLE_DELETED
     GENERATION_SUCCEEDED
     GENERATION_FAILED
+    TRANSLATION_PUBLISHED
+    TRANSLATION_UPDATED
+    TRANSLATION_UNPUBLISHED
+    ARTICLE_SCHEDULED
+    ARTICLE_HELD
+    COMMENT_CREATED
+    CREDITS_LOW
 }
 
 enum WebhookDeliveryStatus {
@@ -19,18 +26,23 @@ enum WebhookDeliveryStatus {
 
 /// A tenant's outgoing endpoint. `secret` signs every delivery and is shown only on create/rotate.
 model Webhook with Base {
-    clientSiteId   String
-    clientSite     ClientSite        @relation(fields: [clientSiteId], references: [id], onDelete: Cascade)
-    url            String            @length(1, 2048)
-    secret         String            @omit
-    events         WebhookEvent[]
-    active         Boolean           @default(true)
+    clientSiteId            String
+    clientSite              ClientSite        @relation(fields: [clientSiteId], references: [id], onDelete: Cascade)
+    url                     String            @length(1, 2048)
+    secret                  String            @omit
+    /// The secret before the last rotation; deliveries carry a second signature with it until it expires.
+    previousSecret          String?           @omit
+    previousSecretExpiresAt DateTime?
+    events                  WebhookEvent[]
+    /// Whole families (`article`, `translation`, …, or `*`), so events added later reach the endpoint too.
+    eventGroups             String[]          @default([])
+    active                  Boolean           @default(true)
     /// Consecutive failed attempts; reaching the limit switches the endpoint off (`disabledAt`).
-    failureStreak  Int               @default(0)
-    disabledAt     DateTime?
-    lastDeliveryAt DateTime?
-    lastStatusCode Int?
-    deliveries     WebhookDelivery[]
+    failureStreak           Int               @default(0)
+    disabledAt              DateTime?
+    lastDeliveryAt          DateTime?
+    lastStatusCode          Int?
+    deliveries              WebhookDelivery[]
 
     @@index([clientSiteId])
     @@allow('read', auth().role == 'superadmin' || (auth().role == 'admin' && auth().clientSiteId == clientSiteId))
@@ -44,6 +56,8 @@ model WebhookDelivery with Base {
     clientSiteId   String
     clientSite     ClientSite            @relation(fields: [clientSiteId], references: [id], onDelete: Cascade)
     event          WebhookEvent
+    /// The `ApiEvent` this delivery carries; null for deliveries from before the event log.
+    eventId        String?
     payload        Json
     status         WebhookDeliveryStatus @default(PENDING)
     attempts       Int                   @default(0)
@@ -54,5 +68,26 @@ model WebhookDelivery with Base {
 
     @@index([status, nextAttemptAt])
     @@index([webhookId, createdAt])
+    @@index([webhookId, eventId])
     @@allow('read', auth().role == 'superadmin' || (auth().role == 'admin' && auth().clientSiteId == clientSiteId))
+}
+
+/// Append-only change log behind `GET /api/v1/events` and the webhook fan-out (`server/utils/apiEvents.ts`).
+/// Thin: identity, never content. System-only, so no policy allows the ORM path; `clientSiteId` always comes
+/// from the API key or the writing code. The feed's (clientSiteId, xid, seq) index lives in the migration.
+model ApiEvent {
+    seq          BigInt              @id @default(autoincrement())
+    id           String              @unique
+    clientSiteId String
+    clientSite   ClientSite          @relation(fields: [clientSiteId], references: [id], onDelete: Cascade)
+    type         WebhookEvent
+    subjectId    String?
+    data         Json
+    /// The writing transaction; the feed orders by it so a transaction that commits late is never skipped.
+    xid          Unsupported("xid8") @default(dbgenerated("pg_current_xact_id()"))
+    /// Webhook deliveries were created; null rows are picked up by `webhook-deliver`.
+    fannedOutAt  DateTime?
+    createdAt    DateTime            @default(now())
+
+    @@index([createdAt])
 }

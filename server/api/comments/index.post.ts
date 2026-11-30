@@ -103,6 +103,16 @@ export default defineEventHandler(async (event) => {
     },
   })
 
+  // Outside the reader's request time: moderation tools and Slack can wait the few milliseconds.
+  event.waitUntil(
+    emitEvent({
+      type: 'COMMENT_CREATED',
+      clientSiteId: article.clientSiteId,
+      subjectId: comment.id,
+      data: { comment: { id: comment.id, articleId: article.id, parentId: comment.parentId } },
+    }),
+  )
+
   try {
     const audience = await commentAudience(article, user.id)
     const message = t('common.notifications.userCommentedArticle', [user.name])!

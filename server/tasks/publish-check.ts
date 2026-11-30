@@ -13,7 +13,7 @@ export default defineMonitoredTask({
       const [lock] = await ctx.$queryRaw<
         { locked: boolean }[]
       >`SELECT pg_try_advisory_xact_lock(7420190001::bigint) AS locked`
-      if (!lock?.locked) return { result: { count: 0, timestamp: now.toISOString() }, published: [] }
+      if (!lock?.locked) return { result: { count: 0, timestamp: now.toISOString() }, published: [], eventIds: [] }
       // console.log('now', now.toISOString())
       const articles = await ctx.article.findMany({
         where: {
@@ -29,6 +29,8 @@ export default defineMonitoredTask({
           title: true,
           userId: true,
           clientSiteId: true,
+          slug: true,
+          language: true,
           imageUrl: true,
           coverMediaId: true,
           content: true,
@@ -37,7 +39,7 @@ export default defineMonitoredTask({
           user: { select: { language: true } },
         },
       })
-      if (!articles.length) return { result: { count: 0, timestamp: now.toISOString() }, published: [] }
+      if (!articles.length) return { result: { count: 0, timestamp: now.toISOString() }, published: [], eventIds: [] }
       // console.log(articles)
 
       const publishable = []
@@ -96,9 +98,17 @@ export default defineMonitoredTask({
         await notifyArticlePublished(ctx, a, { notifyAuthor: true })
       }
 
+      const eventIds: string[] = []
+      for (const a of publishable)
+        eventIds.push(await recordEvent(ctx, articleEvent('ARTICLE_PUBLISHED', { ...a, status: 'published' })))
+      // A paused schedule is a hold: whoever followed `article.scheduled` learns it will not go out.
+      for (const a of held)
+        eventIds.push(await recordEvent(ctx, articleEvent('ARTICLE_HELD', { ...a, status: 'draft', releaseAt: null })))
+
       return {
         result: { count: update.count, held: held.length, timestamp: now.toISOString() },
         published: publishable,
+        eventIds,
       }
     })
 
@@ -116,8 +126,8 @@ export default defineMonitoredTask({
 
     // After commit — a rolled-back publish must not flush anyone's listings.
     await Promise.all([...touched].map(invalidateFeed))
+    await fanOutEvents(result.eventIds)
     for (const article of result.published ?? []) {
-      await enqueueArticleWebhook('ARTICLE_PUBLISHED', article)
       await announceArticle(article.id, article.clientSiteId)
       reportCrmFirstArticle(article)
     }

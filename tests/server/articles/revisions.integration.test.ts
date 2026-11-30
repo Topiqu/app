@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { SessionUser } from '../../../shared/types/auth'
 import type { ArticleUpdateArgs } from '../../../generated/zenstack/input'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import { stubNitroImports } from '../../helpers/nitroImports'
 import { articleRevisionSnapshot } from '../../../shared/utils/articleRevision'
 
@@ -127,7 +128,7 @@ describe.skipIf(!enabled)('article version history on PostgreSQL', () => {
     vi.stubGlobal('invalidateFeed', vi.fn())
     vi.stubGlobal('logAction', vi.fn())
     vi.stubGlobal('getIp', () => '127.0.0.1')
-    vi.stubGlobal('enqueueArticleWebhook', vi.fn())
+    stubEventLog()
     vi.stubGlobal('announceArticle', vi.fn())
     vi.stubGlobal('isUniqueViolation', () => false)
     vi.stubGlobal('updateArticle', (await import('../../../server/utils/articleWrite')).updateArticle)

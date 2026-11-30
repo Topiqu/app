@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
   const translation = await db.articleTranslation.findFirst({
     where: { id, clientSiteId: user.clientSiteId! },
-    select: { id: true, articleId: true, language: true, status: true },
+    select: { id: true, articleId: true, language: true, slug: true, status: true },
   })
   if (!translation)
     throw createError({ statusCode: 404, message: t('common.errors.notFound') ?? 'Translation not found' })
@@ -40,6 +40,10 @@ export default defineEventHandler(async (event) => {
       data: { code: 'ARTICLE_EDIT_CONFLICT' },
     })
   await invalidateFeed(user.clientSiteId!)
+  await emitTranslationChange(translationChangeEvent(translation.status, null), {
+    ...translation,
+    clientSiteId: user.clientSiteId!,
+  })
 
   try {
     await logAction({

@@ -607,13 +607,16 @@ const snapshotOf = ({
 /** Everything a changed published article owes its readers and integrations. */
 const publishChange = async (articleId: string, clientSiteId: string, status: string) => {
   if (status !== 'published') return
-  const results = await Promise.allSettled([
+  // The queue first: it takes stale translations off the site, and the event lists the ones still published.
+  const queued = await Promise.allSettled([
     syncArticleTranslationQueue(prisma, articleId, clientSiteId, { contentChanged: true }),
+  ])
+  const results = await Promise.allSettled([
     invalidateFeed(clientSiteId),
-    enqueueArticleWebhook('ARTICLE_UPDATED', { id: articleId, clientSiteId }),
+    emitArticleEvent('ARTICLE_UPDATED', { id: articleId, clientSiteId }, { changes: ['content'] }),
     announceArticle(articleId, clientSiteId),
   ])
-  for (const result of results)
+  for (const result of [...queued, ...results])
     if (result.status === 'rejected') console.error('[content-actions] Publication notification failed:', result.reason)
 }
 

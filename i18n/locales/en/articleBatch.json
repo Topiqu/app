@@ -1,6 +1,9 @@
 {
   "articleBatch": {
-    "navigation": "Use free credits",
+    "meter": {
+      "credits": "{n} free credit | {n} free credits",
+      "articles": "enough for {n} article | enough for {n} articles"
+    },
     "title": "Use your free credits",
     "loadFailed": "The overview could not be loaded.",
     "disabledTitle": "Available on plans with AI articles",

@@ -3,20 +3,25 @@
   "info": {
     "title": "Topiqu External API",
     "version": "1.0.0",
-    "description": "API for reading published Topiqu articles and, with write scopes, creating, editing, publishing and generating them. Each key has scopes (READ, WRITE, PUBLISH, GENERATE) and acts for the member who created it, never with more rights than that member has. Requests are limited to 120 per minute per key. Clients must ignore unknown response fields so v1 can evolve compatibly.",
+    "description": "API for reading published Topiqu articles and, with write scopes, creating, editing, publishing, translating and generating them. Each key has scopes (READ, WRITE, PUBLISH, GENERATE, WEBHOOKS) and acts for the member who created it, never with more rights than that member has. Requests are limited to 120 per minute per key. Changes are pushed by webhooks and kept for 90 days in the event feed (GET /events), so a consumer that missed webhooks catches up from its last event id. Clients must ignore unknown response fields and event types so v1 can evolve compatibly.",
     "contact": { "name": "Topiqu support", "url": "https://topiqu.com" }
   },
   "servers": [{ "url": "https://app.topiqu.com/api/v1", "description": "Production" }],
   "tags": [
     { "name": "Articles", "description": "Article content belonging to the authenticated site." },
-    { "name": "Generations", "description": "Articles written by Topiqu on request. Each one uses article credits." }
+    { "name": "Generations", "description": "Articles written by Topiqu on request. Each one uses article credits." },
+    { "name": "Translations", "description": "Article translations, read and requested." },
+    { "name": "Media", "description": "Images in the site media library." },
+    { "name": "Events", "description": "The change feed behind webhooks." },
+    { "name": "Webhooks", "description": "Endpoints that receive events." }
   ],
   "security": [{ "ApiKeyAuth": [] }],
   "x-api-key-scopes": {
     "READ": "Published articles, tags and site details. Every key has it.",
     "WRITE": "Create and edit drafts; read drafts.",
     "PUBLISH": "Publish, unpublish and schedule articles.",
-    "GENERATE": "Request AI-written articles; uses article credits."
+    "GENERATE": "Request AI-written articles and translations; uses article credits and the translation allowance.",
+    "WEBHOOKS": "Create, list and delete webhooks, e.g. as REST hooks of Zapier, Make or n8n."
   },
   "paths": {
     "/articles": {
@@ -107,6 +112,20 @@
         "parameters": [
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
           {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "example": "de" },
+            "description": "Read a translation: its text over the source article. Published translations for any key; a WRITE key also reads unpublished ones and gets `translationStatus`."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "The `ETag` of a previous response; an unchanged article answers 304 without a body."
+          },
+          {
             "name": "format",
             "in": "query",
             "required": false,
@@ -117,9 +136,13 @@
         "responses": {
           "200": {
             "description": "The published article.",
-            "headers": { "X-API-Version": { "schema": { "type": "string" } } },
+            "headers": {
+              "X-API-Version": { "schema": { "type": "string" } },
+              "ETag": { "schema": { "type": "string" }, "description": "Send it back as If-None-Match." }
+            },
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ArticleResponse" } } }
           },
+          "304": { "description": "Unchanged since the ETag sent in If-None-Match." },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
@@ -165,6 +188,238 @@
           "404": { "$ref": "#/components/responses/NotFound" },
           "409": { "$ref": "#/components/responses/Conflict" },
           "422": { "$ref": "#/components/responses/IdempotencyMismatch" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteArticle",
+        "x-required-scopes": ["WRITE"],
+        "x-conditional-scopes": [{ "scope": "PUBLISH", "when": "The article is published." }],
+        "summary": "Delete an article",
+        "description": "Needs the WRITE scope; deleting a published article takes it off the site, so it also needs PUBLISH. Its translations go with it, and `article.deleted` follows for a published one.",
+        "tags": ["Articles"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "204": { "description": "Deleted." },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/articles/{id}/translations": {
+      "get": {
+        "operationId": "listTranslations",
+        "x-required-scopes": ["READ"],
+        "summary": "List translations of an article",
+        "description": "Published translations of a published article for any key. A WRITE key sees every translation of any article, with its `status`, so it can follow a request.",
+        "tags": ["Translations"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "The translations.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TranslationListResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      },
+      "post": {
+        "operationId": "requestTranslation",
+        "x-required-scopes": ["GENERATE"],
+        "x-conditional-scopes": [
+          { "scope": "PUBLISH", "when": "The request sets `publish`, or replaces a published translation." },
+          { "scope": "WRITE", "when": "Someone else wrote the article, including the AI author." }
+        ],
+        "summary": "Request an AI translation",
+        "description": "Needs the GENERATE scope, and WRITE too for an article someone else wrote (including the AI author). Queues the translation and returns at once. It draws on the plan translation allowance, and the language must be one of the plan languages. With `publish` the finished translation of a published article goes live and `translation.published` follows; otherwise it waits, ready for review. An existing translation needs `replace`.",
+        "tags": ["Translations"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A unique value per logical request. Completed responses replay for 24 hours with `Idempotent-Replayed: true`. Running or uncertain operations return 409 and retain their claim; do not retry them with a new key. Known client rejections, including 402, may be retried after correction or funding.",
+            "schema": { "type": "string", "maxLength": 255 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TranslationRequest" } } }
+        },
+        "responses": {
+          "202": {
+            "description": "The queued translation.",
+            "headers": {
+              "Location": { "schema": { "type": "string" }, "description": "Where the translation is read." }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TranslationRequestResponse" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/IdempotencyMismatch" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/media": {
+      "post": {
+        "operationId": "uploadMedia",
+        "x-required-scopes": ["WRITE"],
+        "summary": "Upload an image",
+        "description": "Adds a PNG, JPEG, WebP or GIF image of at most 15 MB to the media library. It is decoded, moderated and normalized to WebP like editor uploads. Use the returned `id` as `coverMediaId`. An identical image already in the library answers 200 with `reused: true`.",
+        "tags": ["Media"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": { "file": { "type": "string", "format": "binary" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same image was already in the library.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaResponse" } } }
+          },
+          "201": {
+            "description": "The stored image.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MediaResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "description": "The file is larger than the upload limit." },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "operationId": "listEvents",
+        "x-required-scopes": ["READ"],
+        "summary": "Read the change feed",
+        "description": "Every change that webhooks announce, oldest first, kept for 90 days. Items are thin (identity, plus `changes` on article.updated); read the current state through the other endpoints. Store the page’s `next` and pass it as `after`, on start-up and periodically (for example hourly) as a safety net next to webhooks. Pass only a `next` the feed gave you, never an event id from a webhook. An event can arrive both by webhook and here, so dedupe on its `id`. Items appear a few seconds after the change, once every earlier write has committed, so a cursor never skips one. Every key reads published content, translations and comments; drafts being scheduled or held need WRITE, generations and `credits.low` need GENERATE.",
+        "tags": ["Events"],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": { "type": "string", "example": "cur_MTIzNDU2Ljc4OQ" },
+            "description": "The `next` of the last page you processed; omit it to start at the oldest kept event."
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "schema": { "type": "string", "example": "article.*,translation.published" },
+            "description": "Comma-separated event types or families. A family narrows to the types the key can read; a named type it cannot read answers 403."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of events.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EventListResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "410": { "$ref": "#/components/responses/CursorExpired" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/webhooks": {
+      "get": {
+        "operationId": "listWebhooks",
+        "x-required-scopes": ["WEBHOOKS"],
+        "summary": "List webhooks",
+        "description": "Needs the WEBHOOKS scope.",
+        "tags": ["Webhooks"],
+        "responses": {
+          "200": {
+            "description": "The site webhooks.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebhookListResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "x-required-scopes": ["WEBHOOKS"],
+        "summary": "Create a webhook",
+        "description": "Needs the WEBHOOKS scope and a paid plan. It is the subscribe call of a REST-hook integration. A site has at most 5 webhooks. The signing `secret` is returned only here, and not when an `Idempotency-Key` replay answers; rotate it in the dashboard if it was lost.",
+        "tags": ["Webhooks"],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A unique value per logical request. Completed responses replay for 24 hours with `Idempotent-Replayed: true`. Running or uncertain operations return 409 and retain their claim; do not retry them with a new key. Known client rejections, including 402, may be retried after correction or funding.",
+            "schema": { "type": "string", "maxLength": 255 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebhookCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "The webhook and its signing secret.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebhookCreatedResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/webhooks/{id}": {
+      "delete": {
+        "operationId": "deleteWebhook",
+        "x-required-scopes": ["WEBHOOKS"],
+        "summary": "Delete a webhook",
+        "description": "The unsubscribe call of a REST-hook integration. Undelivered requests are dropped.",
+        "tags": ["Webhooks"],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "204": { "description": "Deleted." },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
           "429": { "$ref": "#/components/responses/RateLimited" },
           "500": { "$ref": "#/components/responses/ServerError" }
         }
@@ -231,6 +486,125 @@
       }
     }
   },
+  "webhooks": {
+    "article.published": {
+      "post": {
+        "operationId": "webhook.article.published",
+        "summary": "article.published",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "article.updated": {
+      "post": {
+        "operationId": "webhook.article.updated",
+        "summary": "article.updated",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "article.unpublished": {
+      "post": {
+        "operationId": "webhook.article.unpublished",
+        "summary": "article.unpublished",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "article.deleted": {
+      "post": {
+        "operationId": "webhook.article.deleted",
+        "summary": "article.deleted",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "article.scheduled": {
+      "post": {
+        "operationId": "webhook.article.scheduled",
+        "summary": "article.scheduled",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "article.held": {
+      "post": {
+        "operationId": "webhook.article.held",
+        "summary": "article.held",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "translation.published": {
+      "post": {
+        "operationId": "webhook.translation.published",
+        "summary": "translation.published",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "translation.updated": {
+      "post": {
+        "operationId": "webhook.translation.updated",
+        "summary": "translation.updated",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "translation.unpublished": {
+      "post": {
+        "operationId": "webhook.translation.unpublished",
+        "summary": "translation.unpublished",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "comment.created": {
+      "post": {
+        "operationId": "webhook.comment.created",
+        "summary": "comment.created",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "generation.succeeded": {
+      "post": {
+        "operationId": "webhook.generation.succeeded",
+        "summary": "generation.succeeded",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "generation.failed": {
+      "post": {
+        "operationId": "webhook.generation.failed",
+        "summary": "generation.failed",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    },
+    "credits.low": {
+      "post": {
+        "operationId": "webhook.credits.low",
+        "summary": "credits.low",
+        "description": "Sent with the headers Topiqu-Event (the type), Topiqu-Event-Id, Topiqu-Delivery and Topiqu-Signature `t=<unix>,v1=<hex>`, where v1 is the HMAC-SHA256 of `<t>.<raw body>` keyed with the endpoint secret. For a day after a secret rotation a second v1 signs with the previous secret; accept any match and reject old timestamps. Answer 2xx within 10 seconds. Failures are retried after 1, 5, 30, 120 and 720 minutes, and 20 failures in a row switch the endpoint off; re-enabling it sends what it missed.",
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Event" } } } },
+        "responses": { "200": { "description": "Received." } }
+      }
+    }
+  },
   "components": {
     "securitySchemes": {
       "ApiKeyAuth": {
@@ -260,7 +634,8 @@
           "tags",
           "user",
           "articleSeries",
-          "availableTranslations"
+          "availableTranslations",
+          "url"
         ],
         "properties": {
           "id": { "type": "string", "example": "cm123abc" },
@@ -324,6 +699,11 @@
                 "translatedAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] }
               }
             }
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public address of the article (or translation) on the blog."
           }
         }
       },
@@ -405,7 +785,11 @@
             "properties": {
               "status": { "type": "string", "enum": ["draft", "published", "archived"] },
               "editVersion": { "type": "integer", "minimum": 0 },
-              "releaseAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] }
+              "releaseAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+              "translationStatus": {
+                "type": "string",
+                "description": "With `language`: the status of that translation (PUBLISHED, READY, …)."
+              }
             }
           }
         ]
@@ -444,6 +828,10 @@
             "description": "Schedules publication; needs the PUBLISH scope."
           },
           "allowedComments": { "type": "boolean" },
+          "coverMediaId": {
+            "type": ["string", "null"],
+            "description": "A media library image (see POST /media) as the cover; null removes the cover."
+          },
           "mediaRightsReview": {
             "type": "object",
             "required": ["fingerprint", "acknowledged"],
@@ -482,6 +870,10 @@
             "description": "Schedules publication; needs the PUBLISH scope."
           },
           "allowedComments": { "type": "boolean" },
+          "coverMediaId": {
+            "type": ["string", "null"],
+            "description": "A media library image (see POST /media) as the cover; null removes the cover."
+          },
           "mediaRightsReview": {
             "type": "object",
             "required": ["fingerprint", "acknowledged"],
@@ -522,6 +914,190 @@
         "type": "object",
         "required": ["data"],
         "properties": { "data": { "$ref": "#/components/schemas/Generation" } }
+      },
+      "TranslationListResponse": {
+        "type": "object",
+        "required": ["data", "meta"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "language", "slug", "title", "translatedAt", "updatedAt"],
+              "properties": {
+                "id": { "type": "string" },
+                "language": { "type": "string" },
+                "slug": { "type": ["string", "null"] },
+                "title": { "type": ["string", "null"] },
+                "status": {
+                  "type": "string",
+                  "enum": ["pending", "translating", "ready", "published", "failed", "stale", "skipped"],
+                  "description": "WRITE keys only."
+                },
+                "translatedAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+                "updatedAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] }
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "required": ["sourceLanguage"],
+            "properties": { "sourceLanguage": { "type": "string" } }
+          }
+        }
+      },
+      "TranslationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["language"],
+        "properties": {
+          "language": { "type": "string", "example": "de" },
+          "publish": { "type": "boolean", "default": false, "description": "Needs the PUBLISH scope." },
+          "replace": {
+            "type": "boolean",
+            "default": false,
+            "description": "Translate again over an existing translation, discarding manual edits to it."
+          }
+        }
+      },
+      "TranslationRequestResponse": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["id", "articleId", "language", "status"],
+            "properties": {
+              "id": { "type": "string" },
+              "articleId": { "type": "string" },
+              "language": { "type": "string" },
+              "status": { "type": "string" }
+            }
+          }
+        }
+      },
+      "MediaResponse": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["id", "url", "width", "height", "mimeType", "sizeBytes", "filename", "reused", "createdAt"],
+            "properties": {
+              "id": { "type": "string" },
+              "url": { "type": "string", "format": "uri" },
+              "width": { "type": ["integer", "null"] },
+              "height": { "type": ["integer", "null"] },
+              "mimeType": { "type": ["string", "null"] },
+              "sizeBytes": { "type": ["integer", "null"] },
+              "filename": { "type": ["string", "null"] },
+              "reused": { "type": "boolean" },
+              "createdAt": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "required": ["id", "type", "createdAt", "apiVersion", "data"],
+        "description": "The same envelope is the body of every webhook request.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "evt_3k9QwZ1mN0aB7cD2eF4g",
+            "description": "Dedupe on it across webhooks and the feed."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "article.published",
+              "article.updated",
+              "article.unpublished",
+              "article.deleted",
+              "article.scheduled",
+              "article.held",
+              "translation.published",
+              "translation.updated",
+              "translation.unpublished",
+              "comment.created",
+              "generation.succeeded",
+              "generation.failed",
+              "credits.low"
+            ]
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "apiVersion": { "type": "integer", "const": 1 },
+          "data": {
+            "type": "object",
+            "description": "In the feed: identity only, e.g. `{ article: { id, slug, language, status } }`, plus `changes` on article.updated (content, slug, media, tags, series, translations, other). In webhooks: the current published article or translation with `url` and `revision`, the comment with its article, the generation request, or the same identity for removals."
+          }
+        }
+      },
+      "EventListResponse": {
+        "type": "object",
+        "required": ["data", "next", "hasMore"],
+        "properties": {
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Event" } },
+          "next": {
+            "type": ["string", "null"],
+            "description": "An opaque position; pass it as `after` next time. Unchanged when the page is empty."
+          },
+          "hasMore": { "type": "boolean" }
+        }
+      },
+      "Webhook": {
+        "type": "object",
+        "required": ["id", "url", "events", "active", "disabledAt", "lastDeliveryAt", "lastStatusCode", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "url": { "type": "string", "format": "uri" },
+          "events": { "type": "array", "items": { "type": "string" } },
+          "active": { "type": "boolean" },
+          "disabledAt": {
+            "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }],
+            "description": "Switched off after 20 failed attempts."
+          },
+          "lastDeliveryAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+          "lastStatusCode": { "type": ["integer", "null"] },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "WebhookCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "events"],
+        "properties": {
+          "url": { "type": "string", "format": "uri", "description": "A public HTTPS address." },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "example": "article.*" },
+            "description": "Event types (article.published, article.updated, article.unpublished, article.deleted, article.scheduled, article.held, translation.published, translation.updated, translation.unpublished, comment.created, generation.succeeded, generation.failed, credits.low), whole families such as `article.*`, or `*` for everything, including events added later."
+          }
+        }
+      },
+      "WebhookListResponse": {
+        "type": "object",
+        "required": ["data"],
+        "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Webhook" } } }
+      },
+      "WebhookCreatedResponse": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "allOf": [
+              { "$ref": "#/components/schemas/Webhook" },
+              {
+                "type": "object",
+                "required": ["secret"],
+                "properties": {
+                  "secret": { "type": "string", "description": "Signs every delivery; shown only once." }
+                }
+              }
+            ]
+          }
+        }
       },
       "Error": {
         "type": "object",
@@ -583,6 +1159,18 @@
             "example": {
               "statusCode": 409,
               "message": "Edit conflict, media rights review required, or the same Idempotency-Key is running or uncertain"
+            }
+          }
+        }
+      },
+      "CursorExpired": {
+        "description": "The event cursor is unknown or its event is older than 90 days; resynchronize from the article list",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": {
+              "statusCode": 410,
+              "message": "The event cursor is unknown or its event is older than 90 days; resynchronize from the article list"
             }
           }
         }

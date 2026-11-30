@@ -242,7 +242,7 @@ describe('first article', () => {
     })
   })
 
-  // A new publish path that enqueues the publish webhook but forgets the CRM would never tag the tenant.
+  // A new publish path that records the publish event but forgets the CRM would never tag the tenant.
   it('is reported wherever an article is published', () => {
     const root = resolve(process.cwd(), 'server')
     const files = (dir: string): string[] =>
@@ -252,7 +252,7 @@ describe('first article', () => {
       })
     const publishing = files(root).filter((path) => {
       const source = readFileSync(path, 'utf8')
-      return /enqueueArticleWebhook\(/.test(source) && source.includes("'ARTICLE_PUBLISHED'")
+      return !path.endsWith('apiEvents.ts') && /recordEvent\(/.test(source) && source.includes("'ARTICLE_PUBLISHED'")
     })
     expect(publishing.length).toBeGreaterThanOrEqual(3)
     for (const path of publishing) expect(readFileSync(path, 'utf8'), path).toContain('reportCrmFirstArticle(')

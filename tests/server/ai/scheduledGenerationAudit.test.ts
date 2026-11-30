@@ -2,6 +2,7 @@ import type { JsonValue } from '@zenstackhq/orm'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import { stubNitroImports } from '../../helpers/nitroImports'
 import { stubBillingAccountImports } from '../../helpers/billingImports'
 
@@ -168,6 +169,7 @@ const setup = async (
     if (failure === 'publication') throw new Error('Publication failed')
   })
   vi.stubGlobal('invalidateFeed', vi.fn())
+  const events = stubEventLog()
   const reservedTopic = vi.fn(async (id: string) => ({
     id,
     keyword: 'pond care',
@@ -190,6 +192,7 @@ const setup = async (
     linkBatchItem,
     reservedTopic,
     generated,
+    events,
   }
 }
 
@@ -393,11 +396,13 @@ describe('autopilot release hold', () => {
   const tip = { code: 'hedging', note: 'Delete the advice to check elsewhere.', blocking: false }
 
   it('keeps a held article as a draft that names the blocking findings', async () => {
-    const { run, createArticle, writer, notifyHeld } = await setup(undefined, null, 'STANDARD', {
+    const { run, createArticle, writer, notifyHeld, events } = await setup(undefined, null, 'STANDARD', {
       autoRelease: true,
       editorialReview: { approved: false, issues: [blocking, tip] },
     })
     await expect(run()).resolves.toMatchObject({ status: 'draft' })
+    expect(events.recorded.map((event) => event.type)).toEqual(['ARTICLE_HELD'])
+    expect(events.fanOutEvents).toHaveBeenCalledWith(['evt_1'])
     expect(createArticle.mock.calls[0]![0].data).toMatchObject({
       status: 'draft',
       releaseHold: { reasons: ['review'], issues: [{ code: blocking.code, note: blocking.note }] },
@@ -408,12 +413,13 @@ describe('autopilot release hold', () => {
   })
 
   it('publishes an approved article despite non-blocking tips', async () => {
-    const { run, createArticle, notifyHeld } = await setup(undefined, null, 'STANDARD', {
+    const { run, createArticle, notifyHeld, events } = await setup(undefined, null, 'STANDARD', {
       autoRelease: true,
       editorialReview: { approved: true, issues: [tip] },
     })
     await run()
     expect(notifyHeld).not.toHaveBeenCalled()
+    expect(events.recorded.map((event) => event.type)).toEqual(['ARTICLE_PUBLISHED'])
     expect(createArticle.mock.calls[0]![0].data).toMatchObject({ status: 'published', releaseHold: undefined })
   })
 

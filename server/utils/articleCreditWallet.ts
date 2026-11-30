@@ -424,7 +424,8 @@ export async function reserveArticleCredit(
   amount = 1,
 ) {
   validateAmount(amount)
-  return prisma.$transaction(async (tx) => {
+  let creditsLowEvent: string | null = null
+  const reserved = await prisma.$transaction(async (tx) => {
     const site = await lockBlog(tx, clientSiteId)
     const own = await ownWallet(tx, site)
     const account = await lockBillingAccount(tx, spendingAccountId(site))
@@ -495,7 +496,35 @@ export async function reserveArticleCredit(
       },
     })
     await tx.articleCreditWallet.update({ where: { id: accountId }, data: { reserved: { increment: amount } } })
+    // One next operation draws from one account, so the larger of the two is what the blog can still spend.
+    const left = Math.max(
+      fromOwn ? own.available - amount : (own?.available ?? 0),
+      pool.available - (fromOwn ? 0 : amount),
+    )
+    creditsLowEvent = await syncCreditsLow(tx, site, left)
     return operation
+  })
+  if (creditsLowEvent) await fanOutEvent(creditsLowEvent)
+  return reserved
+}
+
+/**
+ * `credits.low` once per drop below the price of one article at the blog's quality. The flag clears on the next
+ * reservation that finds enough again (a grant or top-up in between), so the following drop is reported too.
+ * The blog row is locked, so concurrent reservations cannot both report it.
+ */
+async function syncCreditsLow(tx: Tx, site: ClientSite, left: number) {
+  const articleCost = articleCreditCost(site.articleQuality)
+  if (left >= articleCost) {
+    if (site.creditsLowAt) await tx.clientSite.update({ where: { id: site.id }, data: { creditsLowAt: null } })
+    return null
+  }
+  if (site.creditsLowAt) return null
+  await tx.clientSite.update({ where: { id: site.id }, data: { creditsLowAt: new Date() } })
+  return recordEvent(tx, {
+    type: 'CREDITS_LOW',
+    clientSiteId: site.id,
+    data: { credits: { available: Math.max(0, left), articleCost, quality: site.articleQuality } },
   })
 }
 
