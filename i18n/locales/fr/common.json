@@ -602,7 +602,14 @@
         "ARTICLE_UNPUBLISHED": "Article dépublié",
         "ARTICLE_DELETED": "Article supprimé",
         "GENERATION_SUCCEEDED": "Article demandé rédigé",
-        "GENERATION_FAILED": "Échec de l'article demandé"
+        "GENERATION_FAILED": "Échec de l'article demandé",
+        "ARTICLE_SCHEDULED": "Article programmé",
+        "ARTICLE_HELD": "Article en attente de relecture",
+        "TRANSLATION_PUBLISHED": "Traduction publiée",
+        "TRANSLATION_UPDATED": "Traduction publiée modifiée",
+        "TRANSLATION_UNPUBLISHED": "Traduction dépubliée",
+        "COMMENT_CREATED": "Nouveau commentaire de lecteur",
+        "CREDITS_LOW": "Crédits bientôt épuisés"
       },
       "add": "Ajouter un webhook",
       "empty": "Aucun webhook pour l’instant.",
@@ -612,7 +619,7 @@
       "copy": "Copier la clé",
       "copied": "Copiée",
       "rotate": "Renouveler la clé",
-      "rotateConfirm": "Les requêtes signées avec l’ancienne clé ne passeront plus la vérification. Continuer ?",
+      "rotateConfirm": "L’ancienne clé signe encore 24 heures en plus de la nouvelle, le temps de mettre à jour votre récepteur. Continuer ?",
       "test": "Envoyer un test",
       "testOk": "Requête de test livrée",
       "testFailed": "Échec de la requête de test",
@@ -628,8 +635,38 @@
         "paused": "En pause",
         "disabled": "Désactivé après des échecs répétés"
       },
-      "verifyHint": "Vérifiez l’en-tête Topiqu-Signature : v1 est le HMAC-SHA256 de l’horodatage t, d’un point et du corps brut, avec votre clé.",
-      "actionFailed": "L’action sur le webhook a échoué."
+      "verifyHint": "Vérifiez l’en-tête Topiqu-Signature : v1 est le HMAC-SHA256 de l’horodatage t, d’un point et du corps brut, avec votre clé. Après un changement de clé, l’en-tête porte deux valeurs v1 pendant un jour ; acceptez l’une ou l’autre.",
+      "actionFailed": "L’action sur le webhook a échoué.",
+      "group": {
+        "article": "Tous les événements d’articles",
+        "translation": "Tous les événements de traductions",
+        "comment": "Tous les événements de commentaires",
+        "generation": "Tous les événements de génération",
+        "credits": "Tous les événements de crédits",
+        "all": "Tous les événements"
+      },
+      "previousSecretUntil": "L’ancienne clé signe encore jusqu’au",
+      "deliveries": "Livraisons",
+      "deliveriesTitle": "Livraisons récentes",
+      "deliveriesDescription": "Les 50 dernières requêtes vers ce point de terminaison. Les livraisons sont conservées 30 jours.",
+      "deliveriesEmpty": "Aucune livraison pour le moment.",
+      "deliveriesFailed": "Impossible de charger les livraisons.",
+      "deliveryStatus": {
+        "PENDING": "En attente",
+        "SENDING": "Envoi",
+        "SUCCEEDED": "Livrée",
+        "FAILED": "Échec"
+      },
+      "attempts": "{n} tentative | {n} tentatives",
+      "redeliver": "Renvoyer",
+      "redelivered": "Mise en file d’attente",
+      "replayed": "{n} événement manqué envoyé | {n} événements manqués envoyés",
+      "columns": {
+        "event": "Événement",
+        "status": "Statut",
+        "response": "Réponse",
+        "time": "Créée"
+      }
     },
     "integrationsCatalog": {
       "title": "Intégrations",
@@ -958,7 +995,8 @@
       "NO_AGENCY": "Vous n’êtes membre d’aucune agence.",
       "WEBSITE_NOT_READY": "L’import du site n’est pas encore terminé. Attendez qu’il se termine et réessayez.",
       "setupRequired": "La configuration du domaine doit être relancée.",
-      "TEAM_SEAT_LIMIT": "Ce blog n’a plus de places disponibles. Changez d’offre ou retirez un membre ou une invitation en attente."
+      "TEAM_SEAT_LIMIT": "Ce blog n’a plus de places disponibles. Changez d’offre ou retirez un membre ou une invitation en attente.",
+      "WEBHOOK_INACTIVE": "Activez le webhook avant de renvoyer des livraisons."
     },
     "errors": {
       "gone": "Cela n’est plus disponible.",
@@ -1429,6 +1467,10 @@
           "GENERATE": {
             "label": "Génération",
             "description": "Demander un article à l'IA. Consomme des crédits d'articles."
+          },
+          "WEBHOOKS": {
+            "label": "Webhooks",
+            "description": "Créer et supprimer des webhooks, par exemple pour des déclencheurs Zapier, Make ou n8n."
           }
         },
         "empty": "Aucune clé API pour le moment.",

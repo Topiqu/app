@@ -1,6 +1,7 @@
 import { createError } from 'h3'
 import { afterEach, expect, it, vi, beforeEach } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import { stubAiFunding } from '../../helpers/aiFunding'
 import { stubNitroImports } from '../../helpers/nitroImports'
 
@@ -118,6 +119,12 @@ const setup = async (
   vi.stubGlobal('prisma', {})
   vi.stubGlobal('setResponseStatus', vi.fn())
   vi.stubGlobal('reportCaughtError', vi.fn())
+  vi.stubGlobal('announceArticle', vi.fn())
+  vi.stubGlobal(
+    'requestArticleTranslation',
+    (await import('../../../server/utils/articleTranslate')).requestArticleTranslation,
+  )
+  const events = stubEventLog()
   let pendingWork: Promise<unknown> | undefined
   const manual = () =>
     import('../../../server/api/articles/[id]/translations.post').then(({ default: handler }) => handler({} as never))
@@ -132,6 +139,7 @@ const setup = async (
   return {
     manual,
     ai,
+    events,
     generate,
     create,
     updateMany,
@@ -250,6 +258,16 @@ it('replaces exactly the observed translation when its version is unchanged', as
   })
   expect(f.updateMany).toHaveBeenCalledOnce()
   expect(new Date(f.getRow()?.updatedAt as Date).getTime()).toBeGreaterThan(new Date(observed).getTime())
+  expect(f.events.recorded).toEqual([])
+})
+
+it('announces a live translation that an AI replacement takes off the site', async () => {
+  const f = await setup({ published: true, body: { replace: true, expectedUpdatedAt: observed } })
+  await f.ai()
+  expect(f.events.emitTranslationChange).toHaveBeenCalledWith(
+    'TRANSLATION_UNPUBLISHED',
+    expect.objectContaining({ id: 'tr1', articleId: 'a1', clientSiteId: 's1', language: 'fr' }),
+  )
 })
 
 beforeEach(async () => {

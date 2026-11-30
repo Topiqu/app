@@ -602,7 +602,14 @@
         "ARTICLE_UNPUBLISHED": "Článek stažen z publikace",
         "ARTICLE_DELETED": "Článek smazán",
         "GENERATION_SUCCEEDED": "Zadaný článek je napsaný",
-        "GENERATION_FAILED": "Zadaný článek se nepodařilo napsat"
+        "GENERATION_FAILED": "Zadaný článek se nepodařilo napsat",
+        "ARTICLE_SCHEDULED": "Článek naplánován",
+        "ARTICLE_HELD": "Článek čeká na kontrolu",
+        "TRANSLATION_PUBLISHED": "Překlad publikován",
+        "TRANSLATION_UPDATED": "Publikovaný překlad upraven",
+        "TRANSLATION_UNPUBLISHED": "Překlad stažen z publikace",
+        "COMMENT_CREATED": "Nový komentář čtenáře",
+        "CREDITS_LOW": "Docházejí kredity"
       },
       "add": "Přidat webhook",
       "empty": "Zatím žádné webhooky.",
@@ -612,7 +619,7 @@
       "copy": "Kopírovat klíč",
       "copied": "Zkopírováno",
       "rotate": "Vyměnit klíč",
-      "rotateConfirm": "Požadavky podepsané starým klíčem přestanou projít ověřením. Pokračovat?",
+      "rotateConfirm": "Starý klíč bude ještě 24 hodin podepisovat spolu s novým, abyste stihli upravit příjemce. Pokračovat?",
       "test": "Odeslat test",
       "testOk": "Testovací požadavek doručen",
       "testFailed": "Testovací požadavek selhal",
@@ -628,8 +635,38 @@
         "paused": "Pozastaveno",
         "disabled": "Vypnuto po opakovaných chybách"
       },
-      "verifyHint": "Ověřujte hlavičku Topiqu-Signature: v1 je HMAC-SHA256 z časové značky t, tečky a surového těla požadavku, s vaším klíčem.",
-      "actionFailed": "Akce s webhookem selhala."
+      "verifyHint": "Ověřujte hlavičku Topiqu-Signature: v1 je HMAC-SHA256 z časové značky t, tečky a surového těla požadavku, s vaším klíčem. Po výměně klíče nese hlavička jeden den dvě hodnoty v1; přijměte kteroukoli z nich.",
+      "actionFailed": "Akce s webhookem selhala.",
+      "group": {
+        "article": "Všechny události článků",
+        "translation": "Všechny události překladů",
+        "comment": "Všechny události komentářů",
+        "generation": "Všechny události generování",
+        "credits": "Všechny události kreditů",
+        "all": "Všechny události"
+      },
+      "previousSecretUntil": "Starý klíč podepisuje ještě do",
+      "deliveries": "Doručení",
+      "deliveriesTitle": "Poslední doručení",
+      "deliveriesDescription": "Posledních 50 požadavků na tento endpoint. Doručení uchováváme 30 dní.",
+      "deliveriesEmpty": "Zatím žádná doručení.",
+      "deliveriesFailed": "Doručení se nepodařilo načíst.",
+      "deliveryStatus": {
+        "PENDING": "Čeká",
+        "SENDING": "Odesílá se",
+        "SUCCEEDED": "Doručeno",
+        "FAILED": "Selhalo"
+      },
+      "attempts": "{n} pokus | {n} pokusy | {n} pokusů",
+      "redeliver": "Odeslat znovu",
+      "redelivered": "Zařazeno k doručení",
+      "replayed": "Odeslali jsme {n} zmeškanou událost | Odeslali jsme {n} zmeškané události | Odeslali jsme {n} zmeškaných událostí",
+      "columns": {
+        "event": "Událost",
+        "status": "Stav",
+        "response": "Odpověď",
+        "time": "Vytvořeno"
+      }
     },
     "integrationsCatalog": {
       "title": "Integrace",
@@ -894,7 +931,8 @@
       "NO_AGENCY": "Nejste členem žádné agentury.",
       "WEBSITE_NOT_READY": "Import webu ještě není dokončen. Počkejte na dokončení a zkuste to znovu.",
       "setupRequired": "Nastavení domény je potřeba spustit znovu.",
-      "TEAM_SEAT_LIMIT": "Tento blog nemá volná místa v týmu. Zvyšte jeho tarif nebo odeberte člena či čekající pozvánku."
+      "TEAM_SEAT_LIMIT": "Tento blog nemá volná místa v týmu. Zvyšte jeho tarif nebo odeberte člena či čekající pozvánku.",
+      "WEBHOOK_INACTIVE": "Před opětovným odesláním webhook zapněte."
     },
     "errors": {
       "gone": "Tohle už není dostupné.",
@@ -1429,6 +1467,10 @@
           "GENERATE": {
             "label": "Generování",
             "description": "Zadání článku AI. Čerpá kredity na články."
+          },
+          "WEBHOOKS": {
+            "label": "Webhooky",
+            "description": "Vytváření a mazání webhooků, třeba pro spouštěče v Zapieru, Make nebo n8n."
           }
         },
         "empty": "Zatím nemáte žádný API klíč.",

@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import type { Language } from '~~/generated/zenstack/models'
 
 import { createHash } from 'node:crypto'
 
@@ -119,6 +120,78 @@ export const presentExternalArticle = async <T extends PortableArticle & { updat
   site: PortableSite,
   format: ExternalFormat,
 ) => withRevision({ ...article, content: await externalArticleContent(article, site, format) })
+
+/** The public address readers open; added after `revision`, so moving the domain does not re-import articles. */
+export const externalArticleUrl = (domain: string, language: string, slug: string) =>
+  `https://${domain}${articlePath(language as Language, slug)}`
+
+export const externalTranslationSelect = {
+  id: true,
+  language: true,
+  slug: true,
+  title: true,
+  excerpt: true,
+  content: true,
+  answer: true,
+  keyTakeaways: true,
+  faq: true,
+  status: true,
+  translatedAt: true,
+  updatedAt: true,
+} as const
+
+type ExternalTranslationRow = {
+  id: string
+  language: string
+  slug: string | null
+  title: string | null
+  excerpt: string | null
+  content: string | null
+  answer: string | null
+  keyTakeaways: string[]
+  faq: unknown
+  status: string
+  translatedAt: Date | null
+  updatedAt: Date | null
+}
+
+/**
+ * The source article read in a translation's language, as the blog renders it: the translated text over the
+ * source's shared data (author, cover, tags, series). Empty extraction fields fall back to the source, because
+ * rows translated before those columns existed have them null.
+ */
+export const localizeExternalArticle = <
+  T extends {
+    id: string
+    slug: string
+    language: string
+    title: string
+    excerpt: string | null
+    content: string
+    answer: string | null
+    keyTakeaways: string[]
+    faq: unknown
+    updatedAt: Date | null
+  },
+>(
+  source: T,
+  translation: ExternalTranslationRow,
+) => ({
+  ...source,
+  title: translation.title ?? source.title,
+  excerpt: translation.excerpt,
+  content: translation.content ?? '',
+  slug: translation.slug ?? source.slug,
+  answer: translation.answer ?? source.answer,
+  keyTakeaways: translation.keyTakeaways?.length ? translation.keyTakeaways : source.keyTakeaways,
+  faq: translation.faq ?? source.faq,
+  language: translation.language,
+  updatedAt: translation.updatedAt ?? source.updatedAt,
+  sourceLanguage: source.language,
+  sourceSlug: source.slug,
+  translationId: translation.id,
+  translatedAt: translation.translatedAt?.toISOString() ?? null,
+})
 
 /** Read routes: any live key with the READ scope. */
 export const requireExternalClient = async (event: H3Event) => (await requireApiKey(event, 'READ')).site

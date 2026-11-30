@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import {
   callRoute,
   createFixtures,
@@ -45,9 +46,9 @@ describe.skipIf(!databaseEnabled)('article creation boundaries on PostgreSQL', (
       'notifyArticlePublished',
       'invalidateFeed',
       'announceArticle',
-      'enqueueArticleWebhook',
     ])
       vi.stubGlobal(name, async () => undefined)
+    stubEventLog()
     tenant = await fixtures.tenant({ plan: 'CUSTOM' })
     otherTenant = await fixtures.tenant()
     writer = await fixtures.user()

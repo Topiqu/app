@@ -5,9 +5,9 @@ export const webhookUrlSchema = z
   .trim()
   .refine((url) => !webhookUrlError(url), 'Webhook URL must be a public HTTPS address')
 
+/** Empty is fine when the endpoint subscribes to whole families instead (`eventGroups`). */
 export const webhookEventsSchema = z
   .array(z.enum(WEBHOOK_EVENTS))
-  .min(1)
   .max(WEBHOOK_EVENTS.length)
   .transform((events) => [...new Set(events)])
 

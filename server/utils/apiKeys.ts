@@ -46,6 +46,7 @@ const KEY_TENANT_SCOPES: Record<ApiKeyScope, TenantScope[]> = {
   WRITE: ['ARTICLE_WRITE', 'ARTICLE_WRITE_OTHERS'],
   PUBLISH: ['ARTICLE_PUBLISH'],
   GENERATE: ['AI_USE', 'ARTICLE_WRITE'],
+  WEBHOOKS: ['INTEGRATION_CONTROL'],
 }
 
 /** A key never grants more than its creator holds right now, nor more than its own scopes. */

@@ -105,7 +105,7 @@ export const createArticle = async (event: H3Event, body: Record<string, any>) =
   const parsedLanguage = LanguageSchema.safeParse(body.language ?? site?.language ?? 'en')
   if (!parsedLanguage.success) throw createError({ statusCode: 400, message: t('common.errors.invalidRequest')! })
   const language = parsedLanguage.data
-  const { article, contentWithPolls } = await db
+  const { article, contentWithPolls, eventIds } = await db
     .$transaction(async (tx) => {
       const created = await tx.article.create({
         data: {
@@ -153,7 +153,10 @@ export const createArticle = async (event: H3Event, body: Record<string, any>) =
       )
       if (contentWithPolls !== article.content)
         await tx.article.update({ where: { id: article.id }, data: { content: sanitizeHtml(contentWithPolls) } })
-      return { article, contentWithPolls }
+      // Last statement, so the event commits with the article and the feed's transaction ordering holds.
+      const type = article.status === 'published' ? 'ARTICLE_PUBLISHED' : article.releaseAt ? 'ARTICLE_SCHEDULED' : null
+      const eventIds = type ? [await recordEvent(tx, articleEvent(type, article))] : []
+      return { article, contentWithPolls, eventIds }
     })
     .catch((error) => {
       if (isUniqueViolation(error)) throw createError({ statusCode: 409, message: t('articles.editor.slugConflict')! })
@@ -171,10 +174,10 @@ export const createArticle = async (event: H3Event, body: Record<string, any>) =
   if (article.status === 'published') {
     await syncArticleTranslationQueue(db, article.id, user.clientSiteId)
     await invalidateFeed(user.clientSiteId)
-    await enqueueArticleWebhook('ARTICLE_PUBLISHED', { id: article.id, clientSiteId: user.clientSiteId! })
     void announceArticle(article.id, user.clientSiteId!)
     reportCrmFirstArticle({ id: article.id, clientSiteId: user.clientSiteId! }, event)
   }
+  await fanOutEvents(eventIds)
 
   if (mediaReport) {
     await createMediaRightsSnapshot(prisma, {
@@ -394,7 +397,8 @@ export const updateArticle = async (
   // Compare reader text before replacing JSON null with ZenStack's database-null sentinel.
   if (data.faq === null) data.faq = DbNull
 
-  const article = await db
+  let tagsChanged = false
+  const { article, eventIds } = await db
     .$transaction(async (tx) => {
       const [locked] = await tx.$queryRaw<
         { editVersion: number }[]
@@ -406,8 +410,10 @@ export const updateArticle = async (
         if (validTags !== tagIds.length)
           throw createError({ statusCode: 400, message: t('common.errors.invalidRequest')! })
         const existing = await tx.articleTag.findMany({ where: { articleId: id }, select: { tagId: true } })
-        if (existing.length !== tagIds.length || existing.some((tag) => !tagIds.includes(tag.tagId)))
+        if (existing.length !== tagIds.length || existing.some((tag) => !tagIds.includes(tag.tagId))) {
+          tagsChanged = true
           await tx.$queryRaw`SELECT set_config('topiqu.tags_changed_article_id', ${id}, true)`
+        }
       }
       if (typeof data.content === 'string') {
         data.content = sanitizeHtml(
@@ -431,7 +437,28 @@ export const updateArticle = async (
           create: { slug: previousSlug, articleId: updated.id, clientSiteId: updated.clientSiteId },
           update: { articleId: updated.id },
         })
-      return updated
+      const type = articleUpdateEvent(previousArticle, updated)
+      const eventIds = type
+        ? [
+            await recordEvent(
+              tx,
+              articleEvent(
+                type,
+                updated,
+                type === 'ARTICLE_UPDATED'
+                  ? {
+                      changes: articleChanges(previousArticle, data, {
+                        textChanged,
+                        slugChanged: !!previousSlug,
+                        tagsChanged,
+                      }),
+                    }
+                  : {},
+              ),
+            ),
+          ]
+        : []
+      return { article: updated, eventIds }
     })
     .catch((error) => {
       if (isUniqueViolation(error)) throw createError({ statusCode: 409, message: t('articles.editor.slugConflict')! })
@@ -493,11 +520,8 @@ export const updateArticle = async (
 
   const wasPublished = previousArticle.status === ArticleStatus.published
   const isPublished = article.status === ArticleStatus.published
-  if (wasPublished || isPublished)
-    await enqueueArticleWebhook(
-      isPublished ? (wasPublished ? 'ARTICLE_UPDATED' : 'ARTICLE_PUBLISHED') : 'ARTICLE_UNPUBLISHED',
-      { id: article.id, clientSiteId: article.clientSiteId, slug: article.slug, language: article.language },
-    )
+  // After the translation queue: a payload loaded now lists only the translations still published.
+  await fanOutEvents(eventIds)
   if (isPublished && !wasPublished) reportCrmFirstArticle(article, event)
 
   // Tag or cover edits change nothing an engine indexes, so they are not announced.

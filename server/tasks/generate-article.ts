@@ -539,7 +539,7 @@ Respond ONLY in valid JSON (schema required).
       const status = releasable && !releaseAt ? 'published' : 'draft'
 
       stage = 'persistence'
-      const { article, appliedSeries, planLinked } = await auditArticleStep(
+      const { article, appliedSeries, planLinked, eventIds } = await auditArticleStep(
         audit,
         'persistence',
         () =>
@@ -647,7 +647,14 @@ Respond ONLY in valid JSON (schema required).
               })
             }
 
-            return { article, appliedSeries, planLinked }
+            // Held articles are drafts with a reason; a scheduled one waits for `publish-check`.
+            const identity = { ...article, clientSiteId, language: client.language, status, releaseAt }
+            const eventIds = [
+              ...(status === 'published' ? [await recordEvent(ctx, articleEvent('ARTICLE_PUBLISHED', identity))] : []),
+              ...(releaseAt ? [await recordEvent(ctx, articleEvent('ARTICLE_SCHEDULED', identity))] : []),
+              ...(releaseHold ? [await recordEvent(ctx, articleEvent('ARTICLE_HELD', identity))] : []),
+            ]
+            return { article, appliedSeries, planLinked, eventIds }
           }),
         (result) => {
           audit.setArticleId(result.article.id)
@@ -773,12 +780,13 @@ Respond ONLY in valid JSON (schema required).
         notifyArticlePublished(prisma, article, { notifyAuthor: article.user?.role !== 'ai' }).catch((err) => {
           console.error('[generate-article] Notification error:', err)
         })
-        await enqueueArticleWebhook('ARTICLE_PUBLISHED', { id: article.id, clientSiteId })
+        await fanOutEvents(eventIds)
         await announceArticle(article.id, clientSiteId)
         reportCrmFirstArticle({ id: article.id, clientSiteId })
       } else {
         // A held article must reach a person the same day, or its slot passes in silence.
         // A draft batch has no slot to miss, and its summary reports the held articles together.
+        await fanOutEvents(eventIds)
         if (releaseHold && autoRelease)
           await notifyArticleHeld(clientSiteId, article).catch((error) =>
             reportCaughtError('Held article notification failed', error, { clientSiteId, articleId: article.id }),

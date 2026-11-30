@@ -17,9 +17,14 @@ const finish = async (
         : { status: 'FAILED', error: outcome.error.slice(0, 500), finishedAt: new Date() },
   })
   if (count)
-    await enqueueGenerationWebhook(outcome.status === 'SUCCEEDED' ? 'GENERATION_SUCCEEDED' : 'GENERATION_FAILED', {
-      id,
+    await emitEvent({
+      type: outcome.status === 'SUCCEEDED' ? 'GENERATION_SUCCEEDED' : 'GENERATION_FAILED',
       clientSiteId,
+      subjectId: id,
+      data: {
+        generation: { id, status: outcome.status.toLowerCase() },
+        article: outcome.status === 'SUCCEEDED' ? { id: outcome.articleId } : null,
+      },
     })
   return count > 0
 }

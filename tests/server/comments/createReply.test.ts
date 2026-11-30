@@ -1,6 +1,7 @@
 import { createError } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import { stubNitroImports } from '../../helpers/nitroImports'
 import { CommentCreateSchema } from '../../../shared/databaseSchemas'
 
@@ -81,15 +82,18 @@ describe('POST /api/comments reply', () => {
     }
     vi.stubGlobal('prisma', db)
     vi.stubGlobal('getEnhancedPrisma', async () => db)
+    const events = stubEventLog()
     const handler = (await import('../../../server/api/comments/index.post')).default
-    return { run: () => handler({} as never), create, findFirst, sendEmail, consumeRateLimit }
+    const event = { waitUntil: (work: Promise<unknown>) => work }
+    return { run: () => handler(event as never), create, findFirst, sendEmail, consumeRateLimit, events }
   }
 
   it('blocks replies for the whole tenant even when the article allows comments', async () => {
-    const { run, create, sendEmail } = await setup('Parent', { commentsEnabled: false })
+    const { run, create, sendEmail, events } = await setup('Parent', { commentsEnabled: false })
     await expect(run()).rejects.toMatchObject({ statusCode: 403 })
     expect(create).not.toHaveBeenCalled()
     expect(sendEmail).not.toHaveBeenCalled()
+    expect(events.recorded).toEqual([])
   })
 
   it('keeps per-article restrictions when tenant comments are enabled', async () => {
@@ -127,10 +131,13 @@ describe('POST /api/comments reply', () => {
   })
 
   it('still saves text-only replies when GIFs are disabled', async () => {
-    const { run, create, sendEmail } = await setup('Parent', { commentGifsEnabled: false })
+    const { run, create, sendEmail, events } = await setup('Parent', { commentGifsEnabled: false })
     sendEmail.mockResolvedValueOnce(undefined as never)
     await expect(run()).resolves.toMatchObject({ id: 'reply-1' })
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ gifUrl: null }) }))
+    expect(events.recorded).toEqual([
+      expect.objectContaining({ type: 'COMMENT_CREATED', clientSiteId: 'site-1', subjectId: 'reply-1' }),
+    ])
   })
 
   it('saves a reply when its notification fails and keeps emoji whole in the email excerpt', async () => {

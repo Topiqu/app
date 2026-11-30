@@ -140,7 +140,7 @@ beforeEach(() => {
   vi.stubGlobal('logAction', vi.fn().mockResolvedValue(undefined))
   vi.stubGlobal('syncArticleTranslationQueue', vi.fn().mockResolvedValue(undefined))
   vi.stubGlobal('invalidateFeed', vi.fn().mockResolvedValue(undefined))
-  vi.stubGlobal('enqueueArticleWebhook', vi.fn().mockResolvedValue(undefined))
+  vi.stubGlobal('emitArticleEvent', vi.fn().mockResolvedValue(undefined))
   vi.stubGlobal('announceArticle', vi.fn().mockResolvedValue(undefined))
   providers.dataForSeo.mockResolvedValue({
     cost: 0.002,
@@ -438,7 +438,11 @@ describe('apply and rollback', () => {
       where: { articleId: 'article1', status: 'USED' },
       data: { nextRankCheckAt: new Date(NOW.getTime() + 30 * DAY) },
     })
-    expect(enqueueArticleWebhook).toHaveBeenCalledWith('ARTICLE_UPDATED', { id: 'article1', clientSiteId: 'site1' })
+    expect(emitArticleEvent).toHaveBeenCalledWith(
+      'ARTICLE_UPDATED',
+      { id: 'article1', clientSiteId: 'site1' },
+      { changes: ['content'] },
+    )
   })
   it.each(['title', 'excerpt', 'content'])('protects a manually changed %s', async (field) => {
     mocks.db.contentAction.findFirstOrThrow.mockResolvedValue({
@@ -456,7 +460,7 @@ describe('apply and rollback', () => {
     await expect(
       applyContentAction(mocks.scoped, { ...action, status: 'READY', proposal: prepared }, 'user1'),
     ).rejects.toMatchObject({ statusCode: 409 })
-    expect(enqueueArticleWebhook).not.toHaveBeenCalled()
+    expect(emitArticleEvent).not.toHaveBeenCalled()
   })
   it('rolls back the complete saved article when the proposed version is still current', async () => {
     mocks.db.contentAction.findFirstOrThrow.mockResolvedValue({

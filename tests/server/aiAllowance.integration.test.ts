@@ -3,6 +3,7 @@ import { createError } from 'h3'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { stubEventWrites } from '../helpers/eventLog'
 import { toDatabaseJson } from '../../server/utils/databaseJson'
 import { createDatabaseClient } from '../../server/utils/database'
 import { stubBillingAccountImports } from '../helpers/billingImports'
@@ -30,6 +31,7 @@ describe.skipIf(!enabled)('blog AI allowances on PostgreSQL', () => {
     vi.stubGlobal('toDatabaseJson', toDatabaseJson)
     vi.stubGlobal('reportCaughtError', reported)
     vi.stubGlobal('ARTICLE_CREDIT_POLICY_VERSION', ARTICLE_CREDIT_POLICY_VERSION)
+    stubEventWrites()
     vi.stubGlobal(
       'planFromPriceId',
       (id: string) =>

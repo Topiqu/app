@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { PolicyPlugin } from '@zenstackhq/plugin-policy'
 import { afterAll, beforeAll, describe, expect, it, vi, beforeEach } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import { stubNitroImports } from '../../helpers/nitroImports'
 import { stubBillingAccountImports } from '../../helpers/billingImports'
 
@@ -39,7 +40,7 @@ describe.skipIf(!enabled)('article updates on PostgreSQL', () => {
     vi.stubGlobal('calculateArticleMetrics', calculateArticleMetrics)
     vi.stubGlobal('syncArticleTranslationQueue', vi.fn().mockResolvedValue(undefined))
     vi.stubGlobal('invalidateFeed', vi.fn().mockResolvedValue(undefined))
-    vi.stubGlobal('enqueueArticleWebhook', vi.fn().mockResolvedValue(undefined))
+    stubEventLog()
     vi.stubGlobal('logAction', vi.fn().mockResolvedValue(undefined))
     vi.stubGlobal('announceArticle', vi.fn().mockResolvedValue(undefined))
   })

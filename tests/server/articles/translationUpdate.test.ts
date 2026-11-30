@@ -1,6 +1,7 @@
 import { createError } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import { stubNitroImports } from '../../helpers/nitroImports'
 import { hasArticleBody } from '../../../shared/utils/articleEditor'
 
@@ -80,6 +81,7 @@ beforeEach(() => {
   vi.stubGlobal('getIp', () => '127.0.0.1')
   vi.stubGlobal('announceArticle', vi.fn())
   vi.stubGlobal('invalidateFeed', vi.fn())
+  stubEventLog()
   vi.stubGlobal('reportCaughtError', vi.fn())
 })
 afterEach(() => vi.unstubAllGlobals())

@@ -2,6 +2,7 @@ import { createError } from 'h3'
 import { EventEmitter } from 'node:events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { stubEventLog } from '../helpers/eventLog'
 import { stubNitroImports } from '../helpers/nitroImports'
 
 async function stubImports() {
@@ -510,6 +511,7 @@ describe('translation mutation feed invalidation', () => {
       vi.stubGlobal('getIp', () => '192.0.2.1')
       vi.stubGlobal('announceArticle', vi.fn().mockResolvedValue(undefined))
       vi.stubGlobal('reportCaughtError', vi.fn())
+      stubEventLog()
       try {
         const handler =
           operation === 'delete'

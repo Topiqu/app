@@ -8,29 +8,18 @@ export default defineEventHandler(async (event) => {
     z.object({
       url: webhookUrlSchema.optional(),
       events: webhookEventsSchema.optional(),
+      eventGroups: webhookGroupsSchema.optional(),
       active: z.boolean().optional(),
     }).parse,
   )
 
-  const existing = await db.webhook.findFirst({ where: { id, clientSiteId }, select: { id: true } })
-  if (!existing) throw createError({ statusCode: 404, message: 'Webhook not found', data: { code: 'NOT_FOUND' } })
-  if (body.url) await assertPublicWebhookUrl(body.url)
-
-  const webhook = await db.webhook.update({
-    where: { id },
-    data: {
-      ...body,
-      // Re-enabling gives an auto-disabled endpoint a clean slate.
-      ...(body.active ? { failureStreak: 0, disabledAt: null } : {}),
-    },
-    select: WEBHOOK_VIEW,
-  })
+  const { webhook, replay } = await updateWebhook(db, clientSiteId, id, body)
   await logAction({
     action: 'WEBHOOK_UPDATED',
     userId: user.id,
     clientSiteId,
     ip: getIp(event),
-    metadata: { webhookId: id, updatedFields: Object.keys(body) },
+    metadata: { webhookId: id, updatedFields: Object.keys(body), replayed: replay?.replayed ?? 0 },
   })
-  return { webhook }
+  return { webhook, replay }
 })

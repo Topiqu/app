@@ -20,13 +20,13 @@ const generation = {
 
 describe('api-generations task', () => {
   let updateMany: ReturnType<typeof vi.fn>
-  let enqueueGenerationWebhook: ReturnType<typeof vi.fn>
+  let emitEvent: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
     vi.mocked(processClient).mockClear()
     updateMany = vi.fn().mockResolvedValue({ count: 1 })
-    enqueueGenerationWebhook = vi.fn().mockResolvedValue(undefined)
-    vi.stubGlobal('enqueueGenerationWebhook', enqueueGenerationWebhook)
+    emitEvent = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('emitEvent', emitEvent)
     vi.stubGlobal('requireApiGenerationAccess', vi.fn().mockResolvedValue(undefined))
     vi.stubGlobal('prisma', { apiGeneration: { updateMany } })
     vi.mocked(loadGenerationClient).mockResolvedValue({ id: 'site-1' } as never)
@@ -53,9 +53,11 @@ describe('api-generations task', () => {
       where: { id: 'gen-1', status: 'RUNNING' },
       data: expect.objectContaining({ status: 'SUCCEEDED', articleId: 'article-1' }),
     })
-    expect(enqueueGenerationWebhook).toHaveBeenCalledWith('GENERATION_SUCCEEDED', {
-      id: 'gen-1',
+    expect(emitEvent).toHaveBeenCalledWith({
+      type: 'GENERATION_SUCCEEDED',
       clientSiteId: 'site-1',
+      subjectId: 'gen-1',
+      data: { generation: { id: 'gen-1', status: 'succeeded' }, article: { id: 'article-1' } },
     })
   })
 
@@ -66,7 +68,7 @@ describe('api-generations task', () => {
       where: { id: 'gen-1', status: 'RUNNING' },
       data: expect.objectContaining({ status: 'FAILED', error: 'Insufficient article credits' }),
     })
-    expect(enqueueGenerationWebhook).toHaveBeenCalledWith('GENERATION_FAILED', expect.anything())
+    expect(emitEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'GENERATION_FAILED' }))
   })
 
   it('stops queued work before any provider call when access has been revoked', async () => {
@@ -82,7 +84,7 @@ describe('api-generations task', () => {
     vi.mocked(processClient).mockResolvedValue({ status: 'draft', articleId: 'article-1' } as never)
     updateMany.mockResolvedValue({ count: 0 })
     await task.runApiGeneration(generation)
-    expect(enqueueGenerationWebhook).not.toHaveBeenCalled()
+    expect(emitEvent).not.toHaveBeenCalled()
   })
 
   it('claims a queued request with a guarded update', async () => {
@@ -108,6 +110,8 @@ describe('api-generations task', () => {
         where: { status: 'RUNNING', startedAt: { lt: new Date('2026-11-04T11:15:00Z') } },
       }),
     )
-    expect(enqueueGenerationWebhook).toHaveBeenCalledWith('GENERATION_FAILED', { id: 'gen-9', clientSiteId: 'site-1' })
+    expect(emitEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'GENERATION_FAILED', clientSiteId: 'site-1', subjectId: 'gen-9' }),
+    )
   })
 })

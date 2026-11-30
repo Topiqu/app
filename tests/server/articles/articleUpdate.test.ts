@@ -2,6 +2,7 @@ import { createError } from 'h3'
 import { createQuerySchemaFactory, DbNull } from '@zenstackhq/orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import { schema } from '../../../generated/zenstack/schema'
 import { sanitizeHtml } from '../../../server/utils/sanitize'
 import { parseBody } from '../../../server/utils/errorMessage'
@@ -96,7 +97,7 @@ describe('article updates', () => {
     vi.stubGlobal('invalidateFeed', vi.fn())
     vi.stubGlobal('logAction', vi.fn())
     vi.stubGlobal('getIp', () => '127.0.0.1')
-    vi.stubGlobal('enqueueArticleWebhook', vi.fn())
+    stubEventLog()
     vi.stubGlobal('announceArticle', vi.fn())
     vi.stubGlobal('articlePublicPaths', async () => [])
 

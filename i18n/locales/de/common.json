@@ -602,7 +602,14 @@
         "ARTICLE_UNPUBLISHED": "Veröffentlichung zurückgezogen",
         "ARTICLE_DELETED": "Artikel gelöscht",
         "GENERATION_SUCCEEDED": "Angeforderter Artikel geschrieben",
-        "GENERATION_FAILED": "Angeforderter Artikel fehlgeschlagen"
+        "GENERATION_FAILED": "Angeforderter Artikel fehlgeschlagen",
+        "ARTICLE_SCHEDULED": "Artikel geplant",
+        "ARTICLE_HELD": "Artikel wartet auf Prüfung",
+        "TRANSLATION_PUBLISHED": "Übersetzung veröffentlicht",
+        "TRANSLATION_UPDATED": "Veröffentlichte Übersetzung geändert",
+        "TRANSLATION_UNPUBLISHED": "Übersetzung zurückgezogen",
+        "COMMENT_CREATED": "Neuer Leserkommentar",
+        "CREDITS_LOW": "Credits gehen zur Neige"
       },
       "add": "Webhook hinzufügen",
       "empty": "Noch keine Webhooks.",
@@ -612,7 +619,7 @@
       "copy": "Schlüssel kopieren",
       "copied": "Kopiert",
       "rotate": "Schlüssel erneuern",
-      "rotateConfirm": "Mit dem alten Schlüssel signierte Anfragen bestehen die Prüfung nicht mehr. Fortfahren?",
+      "rotateConfirm": "Der alte Schlüssel signiert noch 24 Stunden zusätzlich zum neuen, damit Sie Ihren Empfänger umstellen können. Fortfahren?",
       "test": "Test senden",
       "testOk": "Testanfrage zugestellt",
       "testFailed": "Testanfrage fehlgeschlagen",
@@ -628,8 +635,38 @@
         "paused": "Pausiert",
         "disabled": "Nach wiederholten Fehlern deaktiviert"
       },
-      "verifyHint": "Prüfen Sie den Header Topiqu-Signature: v1 ist der HMAC-SHA256 aus dem Zeitstempel t, einem Punkt und dem unveränderten Body, mit Ihrem Schlüssel.",
-      "actionFailed": "Die Webhook-Aktion ist fehlgeschlagen."
+      "verifyHint": "Prüfen Sie den Header Topiqu-Signature: v1 ist der HMAC-SHA256 aus dem Zeitstempel t, einem Punkt und dem unveränderten Body, mit Ihrem Schlüssel. Nach einem Schlüsselwechsel enthält der Header einen Tag lang zwei v1-Werte; akzeptieren Sie einen davon.",
+      "actionFailed": "Die Webhook-Aktion ist fehlgeschlagen.",
+      "group": {
+        "article": "Alle Artikel-Ereignisse",
+        "translation": "Alle Übersetzungs-Ereignisse",
+        "comment": "Alle Kommentar-Ereignisse",
+        "generation": "Alle Generierungs-Ereignisse",
+        "credits": "Alle Credit-Ereignisse",
+        "all": "Alle Ereignisse"
+      },
+      "previousSecretUntil": "Alter Schlüssel signiert noch bis",
+      "deliveries": "Zustellungen",
+      "deliveriesTitle": "Letzte Zustellungen",
+      "deliveriesDescription": "Die letzten 50 Anfragen an diesen Endpunkt. Zustellungen werden 30 Tage aufbewahrt.",
+      "deliveriesEmpty": "Noch keine Zustellungen.",
+      "deliveriesFailed": "Die Zustellungen konnten nicht geladen werden.",
+      "deliveryStatus": {
+        "PENDING": "Wartet",
+        "SENDING": "Wird gesendet",
+        "SUCCEEDED": "Zugestellt",
+        "FAILED": "Fehlgeschlagen"
+      },
+      "attempts": "{n} Versuch | {n} Versuche",
+      "redeliver": "Erneut senden",
+      "redelivered": "Zur Zustellung eingereiht",
+      "replayed": "{n} verpasstes Ereignis gesendet | {n} verpasste Ereignisse gesendet",
+      "columns": {
+        "event": "Ereignis",
+        "status": "Status",
+        "response": "Antwort",
+        "time": "Erstellt"
+      }
     },
     "integrationsCatalog": {
       "title": "Integrationen",
@@ -958,7 +995,8 @@
       "NO_AGENCY": "Sie sind kein Mitglied einer Agentur.",
       "WEBSITE_NOT_READY": "Der Website-Import ist noch nicht abgeschlossen. Warten Sie, bis er fertig ist, und versuchen Sie es erneut.",
       "setupRequired": "Die Einrichtung der Domain muss neu gestartet werden.",
-      "TEAM_SEAT_LIMIT": "Dieser Blog hat keine freien Teamplätze. Erhöhen Sie den Tarif oder entfernen Sie ein Mitglied oder eine offene Einladung."
+      "TEAM_SEAT_LIMIT": "Dieser Blog hat keine freien Teamplätze. Erhöhen Sie den Tarif oder entfernen Sie ein Mitglied oder eine offene Einladung.",
+      "WEBHOOK_INACTIVE": "Aktivieren Sie den Webhook, bevor Sie Zustellungen erneut senden."
     },
     "errors": {
       "gone": "Das ist nicht mehr verfügbar.",
@@ -1429,6 +1467,10 @@
           "GENERATE": {
             "label": "Generieren",
             "description": "Einen Artikel von der KI schreiben lassen. Verbraucht Artikel-Credits."
+          },
+          "WEBHOOKS": {
+            "label": "Webhooks",
+            "description": "Webhooks anlegen und löschen, z. B. für Auslöser in Zapier, Make oder n8n."
           }
         },
         "empty": "Noch keine API-Schlüssel.",

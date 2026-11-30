@@ -33,6 +33,9 @@ const stubRoute = (input: unknown, scopes: string[]) => {
     vi.stubGlobal(name, v1[name])
   vi.stubGlobal('requiresPublishScope', v1.requiresPublishScope)
   vi.stubGlobal('requirePublishScope', v1.requirePublishScope)
+  vi.stubGlobal('coverFromMedia', v1.coverFromMedia)
+  vi.stubGlobal('conditionalArticleResponse', v1.conditionalArticleResponse)
+  vi.stubGlobal('getHeader', () => undefined)
   for (const [name, fn] of Object.entries(calls)) vi.stubGlobal(name, fn)
   return calls
 }
@@ -43,7 +46,7 @@ describe('GET /api/v1/articles/:id with draft access', () => {
   it('revalidates the creator and uses their policy-enhanced database', async () => {
     const calls = stubRoute({}, ['READ', 'WRITE'])
     const db = { article: {} }
-    const load = vi.fn().mockResolvedValue({ id: 'article-1', status: 'draft' })
+    const load = vi.fn().mockResolvedValue({ id: 'article-1', revision: 'r1', status: 'draft', editVersion: 2 })
     vi.stubGlobal('loadOwnedArticleV1', load)
     vi.stubGlobal('getEnhancedPrisma', vi.fn().mockResolvedValue(db))
     const site = { id: 'site-1', domain: 'blog.test', discloseAiContent: true }
@@ -54,7 +57,45 @@ describe('GET /api/v1/articles/:id with draft access', () => {
     await expect(route({} as never)).resolves.toMatchObject({ data: { status: 'draft' } })
     expect(calls.actAsApiKeyMember).toHaveBeenCalledOnce()
     expect(calls.requireTenantScope).toHaveBeenCalledWith({}, 'ARTICLE_WRITE', 'site-1')
-    expect(load).toHaveBeenCalledWith('site-1', 'article-1', db, { site, format: 'html' })
+    expect(load).toHaveBeenCalledWith('site-1', 'article-1', { site, format: 'html' }, db)
+    expect(calls.setResponseHeader).toHaveBeenCalledWith({}, 'ETag', expect.stringMatching(/^"r1-[\w-]{16}"$/))
+  })
+
+  it('answers 304 when the client already holds this revision', async () => {
+    const calls = stubRoute({}, ['READ'])
+    vi.stubGlobal('requireApiKey', async () => ({ key: key(['READ']), site: { id: 'site-1' } }))
+    vi.stubGlobal('getQuery', () => ({}))
+    vi.stubGlobal('parseExternalFormat', () => undefined)
+    vi.stubGlobal('loadPublishedArticleV1', async () => ({
+      id: 'article-1',
+      revision: 'r7',
+      url: 'https://blog.test/a',
+    }))
+    const route = (await import('../../server/api/v1/articles/[id].get')).default
+    await expect(route({} as never)).resolves.toMatchObject({ data: { id: 'article-1' } })
+    const etag = calls.setResponseHeader.mock.calls.find(([, name]) => name === 'ETag')![2] as string
+    vi.stubGlobal('getHeader', () => `W/${etag}`)
+    await expect(route({} as never)).resolves.toBeNull()
+  })
+
+  it('changes the ETag when a followed translation fails, although its text did not', () => {
+    const tag = (translationStatus: string) => {
+      const setResponseHeader = vi.fn()
+      vi.stubGlobal('setResponseHeader', setResponseHeader)
+      vi.stubGlobal('getHeader', () => undefined)
+      v1.conditionalArticleResponse({} as never, { revision: 'r1', status: 'draft', editVersion: 1, translationStatus })
+      return setResponseHeader.mock.calls[0]![2]
+    }
+    expect(tag('TRANSLATING')).not.toBe(tag('FAILED'))
+  })
+
+  it('refuses a language the API does not serve', async () => {
+    stubRoute({}, ['READ'])
+    vi.stubGlobal('requireApiKey', async () => ({ key: key(['READ']), site: { id: 'site-1' } }))
+    vi.stubGlobal('getQuery', () => ({ language: 'xx' }))
+    vi.stubGlobal('parseExternalFormat', () => undefined)
+    const route = (await import('../../server/api/v1/articles/[id].get')).default
+    await expect(route({} as never)).rejects.toMatchObject({ statusCode: 400 })
   })
 })
 
@@ -73,6 +114,20 @@ describe('POST /api/v1/articles', () => {
       articleId: 'article-1',
       status: 'draft',
     })
+  })
+
+  it('takes the cover from the site media library', async () => {
+    const calls = stubRoute({ title: 'Hello', coverMediaId: 'media-1' }, ['READ', 'WRITE'])
+    const assertTenantMedia = vi.fn().mockResolvedValue({ deliveryUrl: 'https://cdn.test/m.webp', url: 'raw' })
+    vi.stubGlobal('assertTenantMedia', assertTenantMedia)
+    await (
+      await route()
+    )({})
+    expect(assertTenantMedia).toHaveBeenCalledWith('site-1', 'media-1')
+    expect(calls.createArticle).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ coverMediaId: 'media-1', imageUrl: 'https://cdn.test/m.webp' }),
+    )
   })
 
   it.each([{ status: 'published' }, { releaseAt: '2026-12-01T10:00:00Z' }])(

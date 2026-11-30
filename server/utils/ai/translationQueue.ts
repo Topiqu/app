@@ -56,7 +56,7 @@ export const syncArticleTranslationQueue = async (
 
   const existing = await db.articleTranslation.findMany({
     where: { articleId, clientSiteId },
-    select: { id: true, language: true, status: true, updatedAt: true },
+    select: { id: true, language: true, slug: true, status: true, updatedAt: true },
   })
   const existingLangs = new Set(existing.map((row) => row.language))
   const missing = targets.filter((language) => !existingLangs.has(language))
@@ -77,10 +77,16 @@ export const syncArticleTranslationQueue = async (
   if (opts.contentChanged) {
     for (const row of existing) {
       if (!targets.includes(row.language) || !['READY', 'PUBLISHED', 'TRANSLATING'].includes(row.status)) continue
-      await db.articleTranslation.updateMany({
+      const staled = await db.articleTranslation.updateMany({
         where: { id: row.id, articleId, clientSiteId, status: row.status, updatedAt: row.updatedAt },
         data: { status: 'STALE', translationStartedAt: null, updatedAt: nextTranslationVersion(row.updatedAt) },
       })
+      // A stale translation leaves the site until it is re-translated. Every caller passing `contentChanged`
+      // runs after its commit, so the event never describes a change that could still roll back.
+      if (staled.count && row.status === 'PUBLISHED')
+        await emitEvent(
+          translationEvent('TRANSLATION_UNPUBLISHED', { ...row, articleId, clientSiteId, slug: row.slug ?? null }),
+        )
     }
   }
 }

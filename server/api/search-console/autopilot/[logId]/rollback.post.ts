@@ -96,7 +96,11 @@ export default defineEventHandler(async (event) => {
   if (article.status === 'published') {
     await syncArticleTranslationQueue(db, article.id, user.clientSiteId!, { contentChanged: true })
     await invalidateFeed(user.clientSiteId!)
-    await enqueueArticleWebhook('ARTICLE_UPDATED', { id: article.id, clientSiteId: user.clientSiteId! })
+    await emitArticleEvent(
+      'ARTICLE_UPDATED',
+      { id: article.id, clientSiteId: user.clientSiteId! },
+      { changes: ['content'] },
+    )
     void announceArticle(article.id, user.clientSiteId!)
   }
   await logAction({

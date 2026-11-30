@@ -2,6 +2,7 @@ import { createError } from 'h3'
 import { DbNull } from '@zenstackhq/orm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { stubEventLog } from '../../helpers/eventLog'
 import { hasArticleBody } from '../../../shared/utils/articleEditor'
 
 describe('article creation tags', () => {
@@ -52,6 +53,7 @@ describe('article creation tags', () => {
     vi.stubGlobal('syncArticleMediaUsages', async () => {})
     vi.stubGlobal('logAction', async () => {})
     vi.stubGlobal('getIp', () => '127.0.0.1')
+    stubEventLog()
     vi.stubGlobal('prisma', { clientSite: { findUnique: vi.fn().mockResolvedValue({ language: 'en' }) } })
     vi.stubGlobal('createArticle', (await import('../../../server/utils/articleWrite')).createArticle)
     const handler = (await import('../../../server/api/articles/index.post')).default

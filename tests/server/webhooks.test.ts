@@ -13,7 +13,7 @@ vi.mock('../../server/utils/images/publicFetch', () => ({ postPublicUrl }))
 
 await stubImports()
 
-const { deliverDueWebhooks, enqueueArticleWebhook, signWebhook, webhookRetryAt, WEBHOOK_DISABLE_AFTER } =
+const { activePreviousSecret, deliverDueWebhooks, signWebhook, webhookRetryAt, WEBHOOK_DISABLE_AFTER } =
   await import('../../server/utils/webhooks')
 
 const db = {
@@ -25,19 +25,17 @@ const db = {
     update: vi.fn(),
     createMany: vi.fn(),
   },
-  article: { findFirst: vi.fn() },
 }
 
 beforeEach(() => {
   vi.stubGlobal('prisma', db)
-  vi.stubGlobal('externalArticleSelect', { id: true })
-  vi.stubGlobal('flattenExternalArticle', (article: object, language: string) => ({ ...article, language }))
   db.webhookDelivery.updateMany.mockResolvedValue({ count: 1 })
   db.webhookDelivery.findMany.mockResolvedValue([{ id: 'd1' }])
   db.webhookDelivery.findUniqueOrThrow.mockResolvedValue({
     attempts: 1,
     payload: { type: 'article.published' },
     webhookId: 'w1',
+    eventId: 'evt_1',
   })
   db.webhook.findUnique.mockResolvedValue({ url: 'https://hooks.example.org/a', secret: 'whsec_x', active: true })
   db.webhook.updateMany.mockResolvedValue({ count: 0 })
@@ -55,6 +53,21 @@ describe('webhook wire format', () => {
   it('signs the timestamp together with the body', () => {
     const expected = createHmac('sha256', 'whsec_x').update('1700000000.{"a":1}').digest('hex')
     expect(signWebhook('whsec_x', 1700000000, '{"a":1}')).toBe(`t=1700000000,v1=${expected}`)
+  })
+
+  it('adds a second v1 with the previous secret during a rotation overlap', () => {
+    const header = signWebhook('whsec_new', 1700000000, '{}', 'whsec_old')
+    const old = createHmac('sha256', 'whsec_old').update('1700000000.{}').digest('hex')
+    expect(header.split(',')).toHaveLength(3)
+    expect(header.endsWith(`,v1=${old}`)).toBe(true)
+  })
+
+  it('keeps the previous secret only until its overlap ends', () => {
+    const now = new Date('2026-11-29T12:00:00Z')
+    const webhook = { previousSecret: 'whsec_old', previousSecretExpiresAt: new Date('2026-11-30T12:00:00Z') }
+    expect(activePreviousSecret(webhook, now)).toBe('whsec_old')
+    expect(activePreviousSecret(webhook, new Date('2026-11-30T12:00:01Z'))).toBeNull()
+    expect(activePreviousSecret({ previousSecret: null, previousSecretExpiresAt: null }, now)).toBeNull()
   })
 
   it('names events the way receivers switch on them', () => {
@@ -92,10 +105,27 @@ describe('deliverDueWebhooks', () => {
     const [url, body, headers] = postPublicUrl.mock.calls[0]!
     expect(url).toBe('https://hooks.example.org/a')
     expect(body).toBe('{"type":"article.published"}')
-    expect(headers).toMatchObject({ 'Topiqu-Delivery': 'd1', 'Topiqu-Event': 'article.published' })
+    expect(headers).toMatchObject({
+      'Topiqu-Delivery': 'd1',
+      'Topiqu-Event': 'article.published',
+      'Topiqu-Event-Id': 'evt_1',
+    })
     expect(headers['Topiqu-Signature']).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/)
     expect(deliveryUpdate()).toMatchObject({ status: 'SUCCEEDED', lastStatusCode: 204, lastError: null })
     expect(db.webhook.update.mock.calls[0]![0].data.failureStreak).toBe(0)
+  })
+
+  it('signs with both secrets while a rotation overlaps', async () => {
+    respond(200)
+    db.webhook.findUnique.mockResolvedValue({
+      url: 'https://hooks.example.org/a',
+      secret: 'whsec_new',
+      previousSecret: 'whsec_old',
+      previousSecretExpiresAt: new Date(Date.now() + 60_000),
+      active: true,
+    })
+    await deliverDueWebhooks()
+    expect(postPublicUrl.mock.calls[0]![2]['Topiqu-Signature']).toMatch(/^t=\d+,v1=[0-9a-f]{64},v1=[0-9a-f]{64}$/)
   })
 
   it('schedules a retry for a failed attempt that has retries left', async () => {
@@ -125,53 +155,6 @@ describe('deliverDueWebhooks', () => {
     await deliverDueWebhooks()
     expect(postPublicUrl).not.toHaveBeenCalled()
     expect(deliveryUpdate()).toMatchObject({ status: 'FAILED', lastError: 'Endpoint disabled' })
-  })
-})
-
-describe('enqueueArticleWebhook', () => {
-  it('writes nothing when no active endpoint subscribes to the event', async () => {
-    db.webhook.findMany.mockResolvedValue([])
-    await enqueueArticleWebhook('ARTICLE_PUBLISHED', { id: 'a1', clientSiteId: 's1' })
-    expect(db.webhook.findMany.mock.calls[0]![0].where).toMatchObject({
-      clientSiteId: 's1',
-      active: true,
-      events: { has: 'ARTICLE_PUBLISHED' },
-      clientSite: { plan: { not: 'BASIC' } },
-    })
-    expect(db.webhookDelivery.createMany).not.toHaveBeenCalled()
-  })
-
-  it('sends the public URL of a published article', async () => {
-    db.webhook.findMany.mockResolvedValue([{ id: 'w1' }])
-    db.webhookDelivery.findMany.mockResolvedValue([])
-    db.article.findFirst.mockResolvedValue({
-      id: 'a1',
-      slug: 'prvni',
-      clientSite: { domain: 'blog.example.cz', language: 'cs' },
-    })
-    await enqueueArticleWebhook('ARTICLE_PUBLISHED', { id: 'a1', clientSiteId: 's1' })
-    const row = db.webhookDelivery.createMany.mock.calls[0]![0].data[0]
-    expect(row).toMatchObject({ webhookId: 'w1', clientSiteId: 's1', event: 'ARTICLE_PUBLISHED' })
-    expect(row.payload).toMatchObject({
-      type: 'article.published',
-      data: { article: { id: 'a1', url: 'https://blog.example.cz/cs/clanky/prvni' } },
-    })
-  })
-
-  it('describes a deleted article from the snapshot, since the row is gone', async () => {
-    db.webhook.findMany.mockResolvedValue([{ id: 'w1' }])
-    db.webhookDelivery.findMany.mockResolvedValue([])
-    await enqueueArticleWebhook('ARTICLE_DELETED', { id: 'a1', clientSiteId: 's1', slug: 'prvni', language: 'cs' })
-    expect(db.article.findFirst).not.toHaveBeenCalled()
-    expect(db.webhookDelivery.createMany.mock.calls[0]![0].data[0].payload.data).toEqual({
-      article: { id: 'a1', slug: 'prvni', language: 'cs' },
-    })
-  })
-
-  it('never fails the article write that triggered it', async () => {
-    db.webhook.findMany.mockRejectedValue(new Error('db down'))
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    await expect(enqueueArticleWebhook('ARTICLE_UPDATED', { id: 'a1', clientSiteId: 's1' })).resolves.toBeUndefined()
   })
 })
 

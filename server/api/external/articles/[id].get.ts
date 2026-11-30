@@ -11,6 +11,9 @@ export default defineEventHandler(async (event) => {
 
   if (!article) throw createError({ statusCode: 404, message: 'Article not found', data: { code: 'NOT_FOUND' } })
   return {
-    data: flattenExternalArticle(await presentExternalArticle(article, clientSite, format), article.language),
+    data: {
+      ...flattenExternalArticle(await presentExternalArticle(article, clientSite, format), article.language),
+      url: externalArticleUrl(clientSite.domain, article.language, article.slug),
+    },
   }
 })

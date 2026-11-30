@@ -198,6 +198,9 @@ model ClientSite with Base {
     /// Claim and cooldown of paid discovery.
     backlinksAttemptedAt DateTime?
     webhookDeliveries    WebhookDelivery[]
+    apiEvents            ApiEvent[]
+    /// Set when the balance dropped below one article (`credits.low`); cleared once it covers one again.
+    creditsLowAt         DateTime?
     apiKeys              ApiKey[]
     apiGenerations       ApiGeneration[]
     articleBatches       ArticleBatch[]

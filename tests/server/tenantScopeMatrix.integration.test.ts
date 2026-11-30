@@ -230,6 +230,8 @@ describe.skipIf(!databaseEnabled)('tenant scope matrix on PostgreSQL', () => {
       'server/utils/domainVerification',
       'server/utils/databaseError',
       'server/utils/articleWrite',
+      'server/utils/articleDelete',
+      'server/utils/apiEvents',
       'server/utils/aiUser',
       'server/utils/requireAiPlan',
       'server/utils/articleImagePick',

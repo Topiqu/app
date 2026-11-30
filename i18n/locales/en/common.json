@@ -602,7 +602,14 @@
         "ARTICLE_UNPUBLISHED": "Article unpublished",
         "ARTICLE_DELETED": "Article deleted",
         "GENERATION_SUCCEEDED": "Requested article written",
-        "GENERATION_FAILED": "Requested article failed"
+        "GENERATION_FAILED": "Requested article failed",
+        "ARTICLE_SCHEDULED": "Article scheduled",
+        "ARTICLE_HELD": "Article held for review",
+        "TRANSLATION_PUBLISHED": "Translation published",
+        "TRANSLATION_UPDATED": "Published translation updated",
+        "TRANSLATION_UNPUBLISHED": "Translation unpublished",
+        "COMMENT_CREATED": "New reader comment",
+        "CREDITS_LOW": "Credits running low"
       },
       "add": "Add webhook",
       "empty": "No webhooks yet.",
@@ -612,7 +619,7 @@
       "copy": "Copy secret",
       "copied": "Copied",
       "rotate": "Rotate secret",
-      "rotateConfirm": "Requests signed with the old secret will stop verifying. Continue?",
+      "rotateConfirm": "The old secret keeps signing alongside the new one for 24 hours, so you can update your receiver. Continue?",
       "test": "Send test",
       "testOk": "Test request delivered",
       "testFailed": "Test request failed",
@@ -628,8 +635,38 @@
         "paused": "Paused",
         "disabled": "Off after repeated failures"
       },
-      "verifyHint": "Verify the Topiqu-Signature header: v1 is the HMAC-SHA256 of the timestamp t, a dot and the raw body, keyed with your secret.",
-      "actionFailed": "The webhook action failed."
+      "verifyHint": "Verify the Topiqu-Signature header: v1 is the HMAC-SHA256 of the timestamp t, a dot and the raw body, keyed with your secret. After a rotation the header carries two v1 values for a day; accept either.",
+      "actionFailed": "The webhook action failed.",
+      "group": {
+        "article": "All article events",
+        "translation": "All translation events",
+        "comment": "All comment events",
+        "generation": "All generation events",
+        "credits": "All credit events",
+        "all": "All events"
+      },
+      "previousSecretUntil": "Old secret also signs until",
+      "deliveries": "Deliveries",
+      "deliveriesTitle": "Recent deliveries",
+      "deliveriesDescription": "The last 50 requests to this endpoint. Deliveries are kept for 30 days.",
+      "deliveriesEmpty": "No deliveries yet.",
+      "deliveriesFailed": "Deliveries could not be loaded.",
+      "deliveryStatus": {
+        "PENDING": "Waiting",
+        "SENDING": "Sending",
+        "SUCCEEDED": "Delivered",
+        "FAILED": "Failed"
+      },
+      "attempts": "{n} attempt | {n} attempts",
+      "redeliver": "Send again",
+      "redelivered": "Queued for delivery",
+      "replayed": "Sent {n} missed event | Sent {n} missed events",
+      "columns": {
+        "event": "Event",
+        "status": "Status",
+        "response": "Response",
+        "time": "Created"
+      }
     },
     "integrationsCatalog": {
       "title": "Integrations",
@@ -958,7 +995,8 @@
       "NO_AGENCY": "You are not a member of any agency.",
       "WEBSITE_NOT_READY": "The website import is not finished yet. Wait until it completes and try again.",
       "setupRequired": "The domain setup has to be started again.",
-      "TEAM_SEAT_LIMIT": "This blog has no team seats available. Upgrade its plan or remove a member or pending invitation."
+      "TEAM_SEAT_LIMIT": "This blog has no team seats available. Upgrade its plan or remove a member or pending invitation.",
+      "WEBHOOK_INACTIVE": "Enable the webhook before sending deliveries again."
     },
     "errors": {
       "gone": "This is no longer available.",
@@ -1429,6 +1467,10 @@
           "GENERATE": {
             "label": "Generate",
             "description": "Ask the AI to write an article. Uses article credits."
+          },
+          "WEBHOOKS": {
+            "label": "Webhooks",
+            "description": "Create and delete webhooks, e.g. for Zapier, Make or n8n triggers."
           }
         },
         "empty": "No API keys yet.",

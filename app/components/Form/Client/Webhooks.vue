@@ -29,7 +29,7 @@
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <p class="truncate font-medium text-highlighted">{{ webhook.url }}</p>
-              <p class="text-xs text-muted">{{ eventLabels(webhook.events) }}</p>
+              <p class="text-xs text-muted">{{ eventLabels(webhook) }}</p>
             </div>
             <UBadge :color="statusColor[stateOf(webhook)]" variant="soft" class="shrink-0">
               {{ $t(`common.webhooks.status.${stateOf(webhook)}`) }}
@@ -43,7 +43,14 @@
                 : $t('common.webhooks.unreachable')
             }}
           </p>
+          <p v-if="overlapUntil(webhook)" class="text-xs text-muted">
+            {{ $t('common.webhooks.previousSecretUntil') }}
+            <NuxtTime :datetime="overlapUntil(webhook)!" dateStyle="medium" timeStyle="short" />
+          </p>
           <div class="flex flex-wrap gap-2">
+            <UButton size="xs" color="neutral" variant="soft" icon="mdi:history" @click="deliveriesFor = webhook">
+              {{ $t('common.webhooks.deliveries') }}
+            </UButton>
             <UButton
               size="xs"
               color="neutral"
@@ -110,6 +117,14 @@
       <p class="flex items-start gap-2 text-xs text-muted">
         <UIcon name="mdi:shield-check-outline" class="mt-0.5 size-4 shrink-0" />{{ $t('common.webhooks.verifyHint') }}
       </p>
+
+      <FormClientWebhookDeliveries
+        v-if="deliveriesFor"
+        :open="!!deliveriesFor"
+        :webhookId="deliveriesFor.id"
+        :active="deliveriesFor.active"
+        @update:open="(value) => !value && (deliveriesFor = null)"
+      />
     </template>
   </section>
 </template>
@@ -120,10 +135,12 @@ interface Webhook {
   id: string
   url: string
   events: WebhookEventCode[]
+  eventGroups: string[]
   active: boolean
   disabledAt: string | null
   lastDeliveryAt: string | null
   lastStatusCode: number | null
+  previousSecretExpiresAt: string | null
 }
 const { t } = useI18n()
 const toast = useToast()
@@ -141,13 +158,23 @@ const url = shallowRef('')
 const events = shallowRef<WebhookEventCode[]>(['ARTICLE_PUBLISHED'])
 const secret = shallowRef('')
 const busy = shallowRef<string | null>(null)
+const deliveriesFor = shallowRef<Webhook | null>(null)
 
 const urlError = computed(() => (url.value && webhookUrlError(url.value) ? t('common.webhooks.invalidUrl') : undefined))
 const canAdd = computed(() => !!url.value && !urlError.value && events.value.length > 0)
 const eventItems = computed(() =>
   WEBHOOK_EVENTS.map((value) => ({ value, label: t(`common.webhooks.event.${value}`) })),
 )
-const eventLabels = (codes: WebhookEventCode[]) => codes.map((code) => t(`common.webhooks.event.${code}`)).join(', ')
+// Families subscribed through the API (`article.*`) read as one label each.
+const eventLabels = (webhook: Webhook) =>
+  [
+    ...webhook.eventGroups.map((group) => t(`common.webhooks.group.${group === ALL_EVENTS_GROUP ? 'all' : group}`)),
+    ...webhook.events.map((code) => t(`common.webhooks.event.${code}`)),
+  ].join(', ')
+const overlapUntil = (webhook: Webhook) =>
+  webhook.previousSecretExpiresAt && new Date(webhook.previousSecretExpiresAt) > new Date()
+    ? webhook.previousSecretExpiresAt
+    : null
 
 const stateOf = (webhook: Webhook): WebhookState =>
   webhook.active ? 'active' : webhook.disabledAt ? 'disabled' : 'paused'
@@ -194,10 +221,12 @@ const test = (id: string) =>
 
 const toggle = (webhook: Webhook) =>
   run(`toggle:${webhook.id}`, async () => {
-    await $fetch<unknown, '/api/webhooks/:id'>(`/api/webhooks/${webhook.id}` as '/api/webhooks/:id', {
-      method: 'PATCH',
-      body: { active: !webhook.active },
-    })
+    const { replay } = await $fetch<{ replay: { replayed: number } | null }, '/api/webhooks/:id'>(
+      `/api/webhooks/${webhook.id}` as '/api/webhooks/:id',
+      { method: 'PATCH', body: { active: !webhook.active } },
+    )
+    if (replay?.replayed)
+      toast.add({ color: 'success', title: t('common.webhooks.replayed', { n: replay.replayed }, replay.replayed) })
     await refetch()
   })
 
@@ -217,6 +246,7 @@ const rotate = async (id: string) => {
         { method: 'POST' },
       )
     ).secret
+    await refetch()
   })
 }
 

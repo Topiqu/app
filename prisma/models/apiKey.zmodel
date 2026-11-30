@@ -8,6 +8,7 @@ enum ApiKeyScope {
     WRITE
     PUBLISH
     GENERATE
+    WEBHOOKS
 }
 
 enum ApiGenerationStatus {

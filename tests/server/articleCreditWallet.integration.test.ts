@@ -3,6 +3,7 @@ import { createError } from 'h3'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { stubEventWrites } from '../helpers/eventLog'
 import { createDatabaseClient } from '../../server/utils/database'
 import { stubBillingAccountImports } from '../helpers/billingImports'
 import {
@@ -18,10 +19,12 @@ const enabled = !!url && /test/i.test(new URL(url).pathname) && url !== process.
 const db = enabled ? createDatabaseClient(url) : null
 
 describe.skipIf(!enabled)('article wallet on PostgreSQL', () => {
+  let events: ReturnType<typeof stubEventWrites>
   beforeAll(async () => {
     await stubBillingAccountImports()
     vi.stubGlobal('prisma', db)
     vi.stubGlobal('createError', createError)
+    events = stubEventWrites()
   })
   afterAll(async () => {
     await db?.$disconnect()
@@ -80,6 +83,32 @@ describe.skipIf(!enabled)('article wallet on PostgreSQL', () => {
       }),
     ).rejects.toThrow('provider failed')
     expect(await getArticleCreditWallet(id)).toMatchObject({ available: 1, balance: 1, reserved: 0 })
+  })
+
+  it('reports running low once per drop, from the reservation that crossed the line', async () => {
+    const id = await tenant(2)
+    const lowEvents = () => db!.apiEvent.findMany({ where: { clientSiteId: id, type: 'CREDITS_LOW' } })
+    await reserveArticleCredit(id, 'MANUAL_ARTICLE')
+    expect(await lowEvents()).toHaveLength(0)
+    await reserveArticleCredit(id, 'MANUAL_ARTICLE')
+    const [low] = await lowEvents()
+    expect(low?.data).toEqual({ credits: { available: 0, articleCost: 1, quality: 'STANDARD' } })
+    expect(events.fanOutEvent).toHaveBeenCalledWith(low!.id)
+
+    // A top-up clears the flag on the next reservation, so the following drop is reported again.
+    await creditArticleCredits({
+      clientSiteId: id,
+      amount: 2,
+      source: 'ADMIN',
+      reason: 'top-up',
+      idempotencyKey: randomUUID(),
+    })
+    await reserveArticleCredit(id, 'MANUAL_ARTICLE')
+    expect(await db!.clientSite.findUnique({ where: { id }, select: { creditsLowAt: true } })).toEqual({
+      creditsLowAt: null,
+    })
+    await reserveArticleCredit(id, 'MANUAL_ARTICLE')
+    expect(await lowEvents()).toHaveLength(2)
   })
 
   it('spends expiring plan articles before non-expiring purchases', async () => {
