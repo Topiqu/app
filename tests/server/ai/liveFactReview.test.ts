@@ -433,6 +433,21 @@ describe('checking a revision', () => {
     ])
   })
 
+  it('shortens a long note at a word, never mid-word', async () => {
+    const note = `Obnovte podmínku, za níž má přísný režim váhu. ${'Jinak text tvrdí víc, než podklad dovoluje. '.repeat(8)}`
+    recheck({ findings: [{ id: 1, resolved: true, reason: '' }], introduced: [{ note }], omitted: [{ note }] })
+    const result = await recheckRevision(draft, draft, issues.slice(0, 1), context)
+    const clipped = result.review.issues.filter((issue) =>
+      ['invented_detail', 'missing_specifics'].includes(issue.code),
+    )
+    expect(clipped).toHaveLength(2)
+    for (const issue of clipped) {
+      expect(issue.note.length).toBeLessThanOrEqual(300)
+      expect(issue.note).toMatch(/(dovoluje\.|…)$/)
+      expect(issue.note).not.toMatch(/dovoluj$/)
+    }
+  })
+
   it('accepts a narrowed or removed claim even when its note asked for more research', async () => {
     recheck({ findings: [{ id: 1, resolved: true, reason: '' }], introduced: [] })
     await recheckRevision(draft, draft, issues.slice(0, 1), context)
