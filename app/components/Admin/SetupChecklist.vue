@@ -346,6 +346,14 @@ const meta: Record<SetupChecklistStepId, { to: () => RouteLocationRaw; allowed: 
     to: () => localePath({ name: 'settings', query: { tab: 'ai' } }),
     allowed: () => can('AI_USE'),
   },
+  design: {
+    to: () => localePath({ name: 'settings', query: { tab: 'branding' } }),
+    allowed: () => true,
+  },
+  plan: {
+    to: () => localePath({ name: 'settings', query: { tab: 'billing' } }),
+    allowed: () => can('BILLING_CHANGE'),
+  },
   measurement: {
     to: () => localePath({ name: 'settings', query: { tab: 'integrations', integration: 'analytics' } }),
     allowed: () => can('INTEGRATION_CONTROL'),
@@ -381,6 +389,7 @@ const description = (step: SetupChecklistStep, draft: boolean) => {
       return t('common.setup.checklist.steps.website.startDescription')
   }
   if (step.id === 'draft' && topics.value.length) return t('common.setup.checklist.steps.draft.topicsDescription')
+  if (step.id === 'plan') return t('common.setup.checklist.steps.plan.description', site.value?.trial.daysLeft ?? 0)
   return t(`common.setup.checklist.steps.${step.id}.description`, {
     domain: site.value?.pendingDomain || site.value?.domain,
   })

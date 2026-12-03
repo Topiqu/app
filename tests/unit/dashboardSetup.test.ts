@@ -25,7 +25,8 @@ type SetupSite = Pick<
   | 'aiUser'
   | 'aiToneOfVoice'
   | 'setup'
->
+> &
+  Partial<Pick<ClientSiteStatus, 'accentColor'>>
 const mocks = vi.hoisted(() => ({
   auth: undefined as unknown as ShallowRef<{
     user: { id: string; role: string; clientSiteId: string; scopes: string[] }
@@ -102,6 +103,7 @@ const completedSite = (): SetupSite => ({
   ...site(),
   description: 'Our blog',
   logoUrl: '/logo.webp',
+  accentColor: '#1D4ED8',
   focus: 'Web design',
   audience: 'Small businesses',
   aiUser: { username: 'Editorial team', bio: 'Our writers', avatarUrl: '/portrait.webp' },
@@ -261,10 +263,10 @@ describe('floating blog setup checklist', () => {
     const wrapper = await mount()
     expect(stepIds(wrapper)).toEqual(['branding', 'article'])
     await openLater(wrapper)
-    expect(stepIds(wrapper)).toEqual(['branding', 'article', 'team'])
+    expect(stepIds(wrapper)).toEqual(['branding', 'article', 'design', 'team'])
     mocks.site.value = site()
     await nextTick()
-    expect(stepIds(wrapper)).toHaveLength(11)
+    expect(stepIds(wrapper)).toHaveLength(12)
   })
 
   it('tracks processing, failed and indexed knowledge sources without manual checkboxes', async () => {
@@ -273,7 +275,7 @@ describe('floating blog setup checklist', () => {
     await openLater(wrapper)
     expect(wrapper.get('[data-setup-step="knowledge"]').text()).toContain('common.setup.checklist.processing')
     expect(wrapper.get('[data-setup-toggle]').text()).toContain('0/3')
-    expect(wrapper.get('[data-setup-later]').text()).toContain('0/8')
+    expect(wrapper.get('[data-setup-later]').text()).toContain('0/9')
     mocks.site.value = { ...site(), setup: { ...site().setup, knowledge: { indexed: 0, processing: 0, failed: 1 } } }
     await nextTick()
     expect(wrapper.get('[data-setup-step="knowledge"]').text()).toContain('common.setup.checklist.attention')
@@ -281,7 +283,7 @@ describe('floating blog setup checklist', () => {
     await nextTick()
     expect(wrapper.get('[data-setup-step="knowledge"]').text()).toContain('common.setup.done')
     expect(wrapper.get('[data-setup-toggle]').text()).toContain('0/3')
-    expect(wrapper.get('[data-setup-later]').text()).toContain('1/8')
+    expect(wrapper.get('[data-setup-later]').text()).toContain('1/9')
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
   })
 
@@ -348,12 +350,12 @@ describe('floating blog setup checklist', () => {
     await skip.trigger('click')
     expect(wrapper.get('[data-setup-step="measurement"]').text()).toContain('common.setup.checklist.skipped')
     expect(wrapper.get('[data-setup-step="measurement"]').text()).not.toContain('common.setup.done')
-    expect(wrapper.get('[data-setup-later]').text()).toContain('1/8')
+    expect(wrapper.get('[data-setup-later]').text()).toContain('1/9')
     await flushPromises()
     const restore = wrapper.findAll('button').find((button) => button.text() === 'common.setup.checklist.restore')!
     await restore.trigger('click')
     expect(wrapper.get('[data-setup-step="measurement"]').text()).toContain('common.setup.checklist.optional')
-    expect(wrapper.get('[data-setup-later]').text()).toContain('0/8')
+    expect(wrapper.get('[data-setup-later]').text()).toContain('0/9')
     expect(wrapper.find('[data-setup-step="topics"]').exists()).toBe(false)
     expect(wrapper.find('[data-setup-step="visibility"]').exists()).toBe(false)
   })
@@ -387,7 +389,7 @@ describe('floating blog setup checklist', () => {
     const wrapper = await mount()
     expect(wrapper.get('[data-setup-later]').attributes('aria-expanded')).toBe('true')
     expect(wrapper.text()).toContain('common.setup.checklist.laterDescription')
-    expect(wrapper.get('[data-setup-toggle]').text()).toContain('1/8')
+    expect(wrapper.get('[data-setup-toggle]').text()).toContain('1/9')
   })
 
   it('follows the website import in place and hides the floating notice while it does', async () => {

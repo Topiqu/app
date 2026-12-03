@@ -28,7 +28,7 @@ export interface SiteSetupStatus {
   channels?: { shopify: boolean; linkedin: boolean }
 }
 
-export const OPTIONAL_SETUP_STEPS = ['measurement', 'team', 'channels'] as const
+export const OPTIONAL_SETUP_STEPS = ['design', 'plan', 'measurement', 'team', 'channels'] as const
 export type OptionalSetupStepId = (typeof OPTIONAL_SETUP_STEPS)[number]
 export interface SetupChecklistChoices {
   publishingReviewed: boolean
@@ -41,7 +41,26 @@ export interface SiteSetupChecklistInfo extends SiteSetupInfo {
   aiUser?: { username?: string | null; bio?: string | null; avatarUrl?: string | null } | null
   setup?: SiteSetupStatus
   websiteImport?: Pick<WebsiteImportView, 'status'> | null
+  accentColor?: string | null
+  brandGradient?: unknown
+  typographyPreset?: string | null
+  trial?: { state: string; daysLeft: number } | null
+  hasActiveSubscription?: boolean
+  agencyBilled?: boolean
 }
+
+/** Mirrors the onboarding's own test: any of the choices its design step offers. */
+export const hasCustomDesign = (site: SiteSetupChecklistInfo) =>
+  Boolean(
+    site.accentColor?.trim() ||
+    site.brandGradient ||
+    (site.typographyPreset && site.typographyPreset !== 'MODERN') ||
+    site.tagline?.trim(),
+  )
+
+/** A card-less trial ends on Free unless someone picks a plan; a paid or agency blog has nothing to pick. */
+const choosesPlan = (site: SiteSetupChecklistInfo) =>
+  site.trial?.state === 'ACTIVE' && !site.hasActiveSubscription && !site.agencyBilled
 
 export type SetupChecklistStepId =
   SetupStepId | 'website' | 'draft' | 'author' | 'knowledge' | 'publishing' | OptionalSetupStepId
@@ -65,6 +84,8 @@ export type SetupRequirementId =
   | 'measurement'
   | 'teammate'
   | 'channel'
+  | 'design'
+  | 'plan'
 
 /** `start` leads to the first published article; `later` is the fine-tuning nothing waits on. */
 export type SetupPhase = 'start' | 'later'
@@ -121,6 +142,9 @@ export const buildSetupChecklist = (
     { id: 'logo', done: filled(site.logoUrl) },
     { id: 'description', done: filled(site.description) },
   ])
+  // Onboarding no longer asks for either; a blog published on the owner's own site barely shows its design.
+  const design = optional('design', { id: 'design', done: hasCustomDesign(site) })
+  const plan = choosesPlan(site) ? [optional('plan', { id: 'plan', done: false })] : []
   const steps: SetupChecklistStep[] = []
 
   if (ai) {
@@ -153,7 +177,9 @@ export const buildSetupChecklist = (
     }
     const publishing = site.setup?.publishing
     steps.push(
+      ...plan,
       branding,
+      design,
       step('author', 'later', [
         { id: 'authorName', done: filled(site.aiUser?.username) },
         { id: 'avatar', done: filled(site.aiUser?.avatarUrl) },
@@ -170,7 +196,7 @@ export const buildSetupChecklist = (
         ...(publishing?.scheduled ? [{ id: 'schedule' as const, done: publishing.scheduleValid }] : []),
       ]),
     )
-  }
+  } else steps.push(design)
 
   const domain = site.pendingDomain || site.domain
   if (domain && !isManagedDomain(domain, baseDomain)) {

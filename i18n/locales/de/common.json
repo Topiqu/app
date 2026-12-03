@@ -193,7 +193,9 @@
           "schedule": "Gültiger Erstellungszeitplan",
           "measurement": "Analytics aktiviert oder Search Console verbunden",
           "teammate": "Weiteres Teammitglied oder gültige Einladung",
-          "channel": "Shopify-Blog oder LinkedIn-Profil verbunden und aktiviert"
+          "channel": "Shopify-Blog oder LinkedIn-Profil verbunden und aktiviert",
+          "design": "Eigene Farbe, Schrift oder Untertitel",
+          "plan": "Gewählter Tarif"
         },
         "steps": {
           "website": {
@@ -259,6 +261,16 @@
             "title": "Veröffentlichungskanal verbinden",
             "description": "Verbinden Sie Shopify und wählen Sie einen Zielblog oder verknüpfen Sie ein LinkedIn-Profil. Die Veröffentlichung muss für den verbundenen Kanal aktiviert sein.",
             "action": "Kanal verbinden"
+          },
+          "design": {
+            "title": "Blog-Design anpassen",
+            "description": "Wählen Sie Farbe, Schrift und Untertitel für Ihren Blog auf Topiqu.",
+            "action": "Design bearbeiten"
+          },
+          "plan": {
+            "title": "Tarif wählen",
+            "description": "Ihre Testphase endet heute; danach wechselt der Blog zu Free ohne KI. | Ihre Testphase endet in {count} Tag; danach wechselt der Blog zu Free ohne KI. | Ihre Testphase endet in {count} Tagen; danach wechselt der Blog zu Free ohne KI.",
+            "action": "Tarif wählen"
           }
         },
         "website": {

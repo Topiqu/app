@@ -53,6 +53,7 @@ export default defineEventHandler(async (event) => {
         take: 1,
       },
       websiteUrl: true,
+      tagline: true,
       theme: true,
       typographyPreset: true,
       accentColor: true,

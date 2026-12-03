@@ -193,7 +193,9 @@
           "schedule": "Platný harmonogram tvorby",
           "measurement": "Zapnuté Analytics nebo připojená služba Search Console",
           "teammate": "Další člen týmu nebo platná pozvánka",
-          "channel": "Připojený a zapnutý Shopify blog nebo LinkedIn profil"
+          "channel": "Připojený a zapnutý Shopify blog nebo LinkedIn profil",
+          "design": "Vlastní barva, písmo nebo podtitul",
+          "plan": "Zvolený tarif"
         },
         "steps": {
           "website": {
@@ -259,6 +261,16 @@
             "title": "Propojte publikační kanál",
             "description": "Připojte Shopify a vyberte cílový blog, nebo propojte LinkedIn profil. Propojený kanál musí mít zapnuté publikování.",
             "action": "Propojit kanál"
+          },
+          "design": {
+            "title": "Upravte vzhled blogu",
+            "description": "Vyberte barvu, písmo a podtitul blogu na Topiqu.",
+            "action": "Upravit vzhled"
+          },
+          "plan": {
+            "title": "Vyberte tarif",
+            "description": "Zkušební verze končí dnes, pak blog přejde na Free bez AI. | Zkušební verze končí za {count} den, pak blog přejde na Free bez AI. | Zkušební verze končí za {count} dny, pak blog přejde na Free bez AI. | Zkušební verze končí za {count} dní, pak blog přejde na Free bez AI.",
+            "action": "Vybrat tarif"
           }
         },
         "website": {
