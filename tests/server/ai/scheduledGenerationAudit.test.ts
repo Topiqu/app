@@ -407,7 +407,11 @@ describe('autopilot release hold', () => {
       status: 'draft',
       releaseHold: { reasons: ['review'], issues: [{ code: blocking.code, note: blocking.note }] },
     })
-    expect(notifyHeld).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ id: 'article-1' }))
+    // The email lists the same findings the editor banner shows.
+    expect(notifyHeld).toHaveBeenCalledWith('tenant-1', expect.objectContaining({ id: 'article-1' }), {
+      reasons: ['review'],
+      issues: [expect.objectContaining({ code: blocking.code, note: blocking.note })],
+    })
     // Review notes are written in the site's interface language.
     expect(writer).toHaveBeenCalledWith('tenant-1', expect.any(String), expect.objectContaining({ noteLanguage: 'cs' }))
   })

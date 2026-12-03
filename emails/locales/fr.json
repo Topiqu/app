@@ -90,8 +90,8 @@
     "preview": "Le pilote automatique a retenu un article. La vérification ne prend qu’un instant.",
     "greeting": "Un article attend votre relecture",
     "intro": "Le pilote automatique a terminé « <i>{articleTitle}</i> » pour <b>{tenantName}</b> sans le publier.",
-    "reason": "La relecture a trouvé un point qu’elle ne pouvait pas corriger seule sans risque. L’éditeur indique précisément lequel, et vous pouvez publier l’article tel quel en un clic.",
-    "button": "Relire l’article",
+    "reason": "Voici ce qui a bloqué la publication. Corrigez le texte dans l’éditeur ou publiez l’article tel quel en un clic :",
+    "button": "Relire et publier",
     "footer": "Vos autres articles programmés continuent comme prévu."
   },
   "accountDeletionConfirm": {

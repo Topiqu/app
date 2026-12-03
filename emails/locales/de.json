@@ -90,8 +90,8 @@
     "preview": "Der Autopilot hat einen Artikel zurückgehalten. Die Prüfung dauert nur kurz.",
     "greeting": "Ein Artikel wartet auf Ihre Prüfung",
     "intro": "Der Autopilot hat „<i>{articleTitle}</i>“ für <b>{tenantName}</b> fertiggestellt, aber nicht veröffentlicht.",
-    "reason": "Die redaktionelle Prüfung hat etwas gefunden, das sie nicht sicher selbst beheben konnte. Der Editor zeigt genau was, und Sie können den Artikel mit einem Klick trotzdem veröffentlichen.",
-    "button": "Artikel prüfen",
+    "reason": "Das hat die Veröffentlichung gestoppt. Korrigieren Sie den Text im Editor oder veröffentlichen Sie den Artikel mit einem Klick trotzdem:",
+    "button": "Prüfen und veröffentlichen",
     "footer": "Ihre anderen geplanten Artikel laufen wie geplant weiter."
   },
   "accountDeletionConfirm": {

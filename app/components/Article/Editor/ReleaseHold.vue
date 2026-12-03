@@ -1,5 +1,13 @@
 <template>
-  <UAlert color="warning" variant="soft" icon="mdi:robot-outline" :title="$t('articles.editor.releaseHold.title')">
+  <UAlert
+    :id="RELEASE_HOLD_ANCHOR"
+    ref="banner"
+    tabindex="-1"
+    color="warning"
+    variant="soft"
+    icon="mdi:robot-outline"
+    :title="$t('articles.editor.releaseHold.title')"
+  >
     <template #description>
       <p>{{ $t('articles.editor.releaseHold.description') }}</p>
       <ul class="mt-2 list-disc space-y-1 ps-5">
@@ -22,10 +30,19 @@
 </template>
 
 <script setup lang="ts">
-import type { ReleaseHold } from '~~/shared/utils/articleGeneration'
+import { RELEASE_HOLD_ANCHOR, type ReleaseHold } from '~~/shared/utils/articleGeneration'
 
 const { hold, pending = false } = defineProps<{ hold: ReleaseHold; pending?: boolean }>()
 const emit = defineEmits<{ publish: [] }>()
 
 const { issueLabel, issueNote } = useReviewIssueText()
+
+// The held-article email links here; the banner renders only after the article loads, too late for the router.
+const route = useRoute()
+const banner = useTemplateRef<{ $el: HTMLElement }>('banner')
+onMounted(() => {
+  if (route.hash !== `#${RELEASE_HOLD_ANCHOR}`) return
+  banner.value?.$el.scrollIntoView({ block: 'center' })
+  banner.value?.$el.focus({ preventScroll: true })
+})
 </script>
