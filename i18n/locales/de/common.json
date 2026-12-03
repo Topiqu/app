@@ -229,7 +229,7 @@
           },
           "knowledge": {
             "title": "Quellen für die KI hinzufügen",
-            "description": "Fügen Sie Ihre Firmenwebsite oder ein Dokument hinzu. Der Schritt ist abgeschlossen, sobald eine Quelle verarbeitet und für die KI aktiviert ist.",
+            "description": "Fügen Sie Ihre Websites, Ihren Onlineshop oder Dokumente hinzu. Der Schritt ist abgeschlossen, sobald eine Quelle verarbeitet und für die KI aktiviert ist.",
             "action": "Quellen hinzufügen"
           },
           "domain": {
@@ -325,7 +325,7 @@
         },
         "knowledge": {
           "title": "Quellen für die KI hinzufügen",
-          "description": "Fügen Sie Ihre Website oder Dokumente hinzu, damit die KI Informationen über Ihr Unternehmen hat.",
+          "description": "Fügen Sie Ihre Websites, Ihren Onlineshop oder Dokumente hinzu, damit die KI Informationen über Ihr Unternehmen hat.",
           "processing": "Ihre Quellen werden verarbeitet. Danach stehen sie der KI zur Verfügung.",
           "failed": "Einige Quellen konnten nicht verarbeitet werden. Öffnen Sie die Wissensdatenbank und versuchen Sie es erneut."
         }

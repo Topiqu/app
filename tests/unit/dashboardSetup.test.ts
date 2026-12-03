@@ -66,14 +66,16 @@ mockNuxtImport('useIntervalFn', () => (callback: () => Promise<unknown>) => {
 mockNuxtImport('useI18n', () => () => ({ t: (key: string) => key, locale: shallowRef('en') }))
 mockNuxtImport(
   'useLocalePath',
-  () => () => (route: string | { name: string; query?: { tab: string }; params?: { id: string } }) =>
+  () => () => (route: string | { name: string; query?: Record<string, string>; params?: { id: string } }) =>
     typeof route === 'string'
       ? route
       : route.name === 'admin-editor-id'
         ? `/editor/${route.params?.id}`
-        : route.query
-          ? `/settings?tab=${route.query.tab}`
-          : `/${route.name}`,
+        : route.name === 'admin-knowledge'
+          ? `/admin/knowledge${route.query ? `?${new URLSearchParams(route.query)}` : ''}`
+          : route.query
+            ? `/settings?tab=${route.query.tab}`
+            : `/${route.name}`,
 )
 
 const site = (id = 'site-a'): SetupSite => ({
@@ -279,6 +281,9 @@ describe('floating blog setup checklist', () => {
     mocks.site.value = { ...site(), setup: { ...site().setup, knowledge: { indexed: 0, processing: 0, failed: 1 } } }
     await nextTick()
     expect(wrapper.get('[data-setup-step="knowledge"]').text()).toContain('common.setup.checklist.attention')
+    await wrapper.get('[data-setup-step="knowledge"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('a[href="/admin/knowledge?add=site"]').exists()).toBe(true)
     mocks.site.value = { ...site(), setup: { ...site().setup, knowledge: { indexed: 1, processing: 0, failed: 0 } } }
     await nextTick()
     expect(wrapper.get('[data-setup-step="knowledge"]').text()).toContain('common.setup.done')

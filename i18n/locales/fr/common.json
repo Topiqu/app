@@ -229,7 +229,7 @@
           },
           "knowledge": {
             "title": "Ajoutez des sources pour l’IA",
-            "description": "Ajoutez le site de votre entreprise ou un document. L’étape est terminée dès qu’une source est traitée et activée pour l’IA.",
+            "description": "Ajoutez vos sites, votre boutique en ligne ou des documents. L’étape est terminée dès qu’une source est traitée et activée pour l’IA.",
             "action": "Ajouter des sources"
           },
           "domain": {
@@ -325,7 +325,7 @@
         },
         "knowledge": {
           "title": "Ajoutez des sources pour l’IA",
-          "description": "Ajoutez votre site ou des documents pour que l’IA dispose d’informations sur votre entreprise.",
+          "description": "Ajoutez vos sites, votre boutique en ligne ou des documents pour que l’IA dispose d’informations sur votre entreprise.",
           "processing": "Vos sources sont en cours de traitement. Elles seront ensuite disponibles pour l’IA.",
           "failed": "Certaines sources n’ont pas pu être traitées. Ouvrez la base de connaissances et réessayez."
         }

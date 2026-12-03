@@ -335,7 +335,7 @@ const meta: Record<SetupChecklistStepId, { to: () => RouteLocationRaw; allowed: 
     allowed: () => true,
   },
   knowledge: {
-    to: () => localePath({ name: 'admin-knowledge' }),
+    to: () => localePath({ name: 'admin-knowledge', query: { add: 'site' } }),
     allowed: () => can('AI_USE'),
   },
   domain: {
