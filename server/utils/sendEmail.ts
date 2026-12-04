@@ -114,7 +114,10 @@ export const sendEmail = async ({ event, to, template, data, lang: forcedLang, a
   }
 
   let parsedMjml = mjmlTemplate
-  const htmlData = Object.fromEntries(Object.entries(enrichedData).map(([key, value]) => [key, escapeHtml(value)]))
+  // Line breaks become <br> only after escaping, so a value can break lines but never add markup.
+  const htmlData = Object.fromEntries(
+    Object.entries(enrichedData).map(([key, value]) => [key, escapeHtml(value).replaceAll('\n', '<br>')]),
+  )
 
   for (const [k, v] of Object.entries(htmlData)) {
     parsedMjml = parsedMjml.replace(new RegExp(`{\\s*${k}\\s*}`, 'g'), () => v)
@@ -169,6 +172,7 @@ export const sendEmail = async ({ event, to, template, data, lang: forcedLang, a
   if (template === 'verificationCode') textParts.splice(2, 0, data.verificationCode || '')
   if (data.commentUrl) textParts.push(data.commentUrl)
   if (data.topUpUrl) textParts.push(`${translate(`${template}.button`, enrichedData)}: ${data.topUpUrl}`)
+  if (data.holdDetails) textParts.push(data.holdDetails)
   if (data.reviewUrl) textParts.push(`${translate(`${template}.button`, enrichedData)}: ${data.reviewUrl}`)
   if (data.actionUrl) textParts.push(`${translate(`${template}.button`, enrichedData)}: ${data.actionUrl}`)
   if (data.unsubscribeUrl)

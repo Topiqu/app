@@ -193,7 +193,9 @@
           "schedule": "Platný harmonogram tvorby",
           "measurement": "Zapnuté Analytics nebo připojená služba Search Console",
           "teammate": "Další člen týmu nebo platná pozvánka",
-          "channel": "Připojený a zapnutý Shopify blog nebo LinkedIn profil"
+          "channel": "Připojený a zapnutý Shopify blog nebo LinkedIn profil",
+          "design": "Vlastní barva, písmo nebo podtitul",
+          "plan": "Zvolený tarif"
         },
         "steps": {
           "website": {
@@ -227,7 +229,7 @@
           },
           "knowledge": {
             "title": "Přidejte podklady pro AI",
-            "description": "Přidejte firemní web nebo dokument. Krok je hotový, až je alespoň jeden zdroj zpracovaný a zapnutý pro AI.",
+            "description": "Přidejte své weby, e-shop nebo dokumenty. Krok je hotový, až je alespoň jeden zdroj zpracovaný a zapnutý pro AI.",
             "action": "Přidat podklady"
           },
           "domain": {
@@ -259,6 +261,16 @@
             "title": "Propojte publikační kanál",
             "description": "Připojte Shopify a vyberte cílový blog, nebo propojte LinkedIn profil. Propojený kanál musí mít zapnuté publikování.",
             "action": "Propojit kanál"
+          },
+          "design": {
+            "title": "Upravte vzhled blogu",
+            "description": "Vyberte barvu, písmo a podtitul blogu na Topiqu.",
+            "action": "Upravit vzhled"
+          },
+          "plan": {
+            "title": "Vyberte tarif",
+            "description": "Zkušební verze končí dnes, pak blog přejde na Free bez AI. | Zkušební verze končí za {count} den, pak blog přejde na Free bez AI. | Zkušební verze končí za {count} dny, pak blog přejde na Free bez AI. | Zkušební verze končí za {count} dní, pak blog přejde na Free bez AI.",
+            "action": "Vybrat tarif"
           }
         },
         "website": {
@@ -313,7 +325,7 @@
         },
         "knowledge": {
           "title": "Přidejte podklady pro AI",
-          "description": "Přidejte svůj web nebo dokumenty, aby AI měla informace o vaší firmě.",
+          "description": "Přidejte své weby, e-shop nebo dokumenty, aby AI měla informace o vaší firmě.",
           "processing": "Podklady se zpracovávají. Pro AI budou připravené po dokončení.",
           "failed": "Některé podklady se nepodařilo zpracovat. Otevřete znalostní bázi a zkuste to znovu."
         }

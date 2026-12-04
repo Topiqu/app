@@ -1,8 +1,31 @@
+import { RELEASE_HOLD_ANCHOR, type ReleaseHold } from '~~/shared/utils/articleGeneration'
+
+type Translate = Awaited<ReturnType<typeof getServerTranslator>>
+
+/** The banner's reasons and findings as plain lines, so the email says what stopped the article. */
+export const holdDetails = (hold: ReleaseHold, translate: Translate) =>
+  hold.reasons
+    .flatMap((reason) => [
+      `• ${translate(`articles.editor.releaseHold.reason.${reason}`) ?? reason}`,
+      ...(reason === 'review'
+        ? hold.issues.map(({ code, key, params, note }) => {
+            const label = translate(`articles.editor.ai.run.issue.${code}`, undefined, true) ?? code
+            const text = (key && translate(`articles.editor.ai.run.note.${key}`, params ?? {}, true)) || note
+            return `   ${label}: ${text}`
+          })
+        : []),
+    ])
+    .join('\n')
+
 /**
- * Tells the people who can publish that the autopilot held a finished article back, with a link to the
- * editor banner. Once per article; sent before the audit row, so a failed send retries on a later run.
+ * Tells the people who can publish that the autopilot held a finished article back, with what stopped it and
+ * a link to the editor banner. Once per article; sent before the audit row, so a failed send retries on a later run.
  */
-export const notifyArticleHeld = async (clientSiteId: string, article: { id: string; slug: string; title: string }) => {
+export const notifyArticleHeld = async (
+  clientSiteId: string,
+  article: { id: string; slug: string; title: string },
+  hold: ReleaseHold,
+) => {
   const idempotencyKey = `article-held:${article.id}`
   if (await prisma.log.findUnique({ where: { idempotencyKey }, select: { id: true } })) return { sent: 0 }
   const site = await prisma.clientSite.findUnique({
@@ -47,7 +70,8 @@ export const notifyArticleHeld = async (clientSiteId: string, article: { id: str
         tenantName: site.name,
         tenantLogoUrl: site.logoUrl ?? '',
         articleTitle: article.title,
-        reviewUrl: `${origin}${editorPath}`,
+        holdDetails: holdDetails(hold, translate),
+        reviewUrl: `${origin}${editorPath}#${RELEASE_HOLD_ANCHOR}`,
       },
     })
   }

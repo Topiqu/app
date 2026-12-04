@@ -788,7 +788,7 @@ Respond ONLY in valid JSON (schema required).
         // A draft batch has no slot to miss, and its summary reports the held articles together.
         await fanOutEvents(eventIds)
         if (releaseHold && autoRelease)
-          await notifyArticleHeld(clientSiteId, article).catch((error) =>
+          await notifyArticleHeld(clientSiteId, article, releaseHold).catch((error) =>
             reportCaughtError('Held article notification failed', error, { clientSiteId, articleId: article.id }),
           )
         await logAction({

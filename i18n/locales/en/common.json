@@ -193,7 +193,9 @@
           "schedule": "Valid creation schedule",
           "measurement": "Analytics enabled or Search Console connected",
           "teammate": "Another team member or a valid invitation",
-          "channel": "Shopify blog or LinkedIn profile connected and enabled"
+          "channel": "Shopify blog or LinkedIn profile connected and enabled",
+          "design": "Your own color, font or tagline",
+          "plan": "A chosen plan"
         },
         "steps": {
           "website": {
@@ -227,7 +229,7 @@
           },
           "knowledge": {
             "title": "Add sources for AI",
-            "description": "Add your company website or a document. This step is complete once a source has been processed and enabled for AI.",
+            "description": "Add your websites, online shop or documents. This step is complete once a source has been processed and enabled for AI.",
             "action": "Add sources"
           },
           "domain": {
@@ -259,6 +261,16 @@
             "title": "Connect a publishing channel",
             "description": "Connect Shopify and select a destination blog, or link a LinkedIn profile. Publishing must be enabled for the connected channel.",
             "action": "Connect a channel"
+          },
+          "design": {
+            "title": "Customize your blog design",
+            "description": "Choose a color, font and tagline for your blog on Topiqu.",
+            "action": "Edit design"
+          },
+          "plan": {
+            "title": "Choose a plan",
+            "description": "Your trial ends today; then the blog moves to Free without AI. | Your trial ends in {count} day; then the blog moves to Free without AI. | Your trial ends in {count} days; then the blog moves to Free without AI.",
+            "action": "Choose a plan"
           }
         },
         "website": {
@@ -313,7 +325,7 @@
         },
         "knowledge": {
           "title": "Add sources for AI",
-          "description": "Add your website or documents so AI has information about your business.",
+          "description": "Add your websites, online shop or documents so AI has information about your business.",
           "processing": "Your sources are being processed. They will be ready for AI when processing is complete.",
           "failed": "Some sources could not be processed. Open the knowledge base and try again."
         }

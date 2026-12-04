@@ -247,7 +247,8 @@ watch(
   open,
   (value) => {
     if (value) {
-      if (props.initialUrl) {
+      // An empty string opens the whole-website import for an address the user types.
+      if (props.initialUrl != null) {
         kind.value = 'URL'
         webScope.value = 'SITE'
         form.url = props.initialUrl.replace(/^http:/i, 'https:')

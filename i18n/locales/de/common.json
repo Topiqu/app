@@ -193,7 +193,9 @@
           "schedule": "Gültiger Erstellungszeitplan",
           "measurement": "Analytics aktiviert oder Search Console verbunden",
           "teammate": "Weiteres Teammitglied oder gültige Einladung",
-          "channel": "Shopify-Blog oder LinkedIn-Profil verbunden und aktiviert"
+          "channel": "Shopify-Blog oder LinkedIn-Profil verbunden und aktiviert",
+          "design": "Eigene Farbe, Schrift oder Untertitel",
+          "plan": "Gewählter Tarif"
         },
         "steps": {
           "website": {
@@ -227,7 +229,7 @@
           },
           "knowledge": {
             "title": "Quellen für die KI hinzufügen",
-            "description": "Fügen Sie Ihre Firmenwebsite oder ein Dokument hinzu. Der Schritt ist abgeschlossen, sobald eine Quelle verarbeitet und für die KI aktiviert ist.",
+            "description": "Fügen Sie Ihre Websites, Ihren Onlineshop oder Dokumente hinzu. Der Schritt ist abgeschlossen, sobald eine Quelle verarbeitet und für die KI aktiviert ist.",
             "action": "Quellen hinzufügen"
           },
           "domain": {
@@ -259,6 +261,16 @@
             "title": "Veröffentlichungskanal verbinden",
             "description": "Verbinden Sie Shopify und wählen Sie einen Zielblog oder verknüpfen Sie ein LinkedIn-Profil. Die Veröffentlichung muss für den verbundenen Kanal aktiviert sein.",
             "action": "Kanal verbinden"
+          },
+          "design": {
+            "title": "Blog-Design anpassen",
+            "description": "Wählen Sie Farbe, Schrift und Untertitel für Ihren Blog auf Topiqu.",
+            "action": "Design bearbeiten"
+          },
+          "plan": {
+            "title": "Tarif wählen",
+            "description": "Ihre Testphase endet heute; danach wechselt der Blog zu Free ohne KI. | Ihre Testphase endet in {count} Tag; danach wechselt der Blog zu Free ohne KI. | Ihre Testphase endet in {count} Tagen; danach wechselt der Blog zu Free ohne KI.",
+            "action": "Tarif wählen"
           }
         },
         "website": {
@@ -313,7 +325,7 @@
         },
         "knowledge": {
           "title": "Quellen für die KI hinzufügen",
-          "description": "Fügen Sie Ihre Website oder Dokumente hinzu, damit die KI Informationen über Ihr Unternehmen hat.",
+          "description": "Fügen Sie Ihre Websites, Ihren Onlineshop oder Dokumente hinzu, damit die KI Informationen über Ihr Unternehmen hat.",
           "processing": "Ihre Quellen werden verarbeitet. Danach stehen sie der KI zur Verfügung.",
           "failed": "Einige Quellen konnten nicht verarbeitet werden. Öffnen Sie die Wissensdatenbank und versuchen Sie es erneut."
         }

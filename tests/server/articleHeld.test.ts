@@ -25,13 +25,22 @@ const setup = async (alreadySent = false) => {
   vi.stubGlobal('uiLanguageOf', uiLanguageOf)
   vi.stubGlobal(
     'getServerTranslator',
-    async (lang: string) =>
-      (key: string, [title]: string[]) =>
-        `${lang}:${key}:${title}`,
+    async (lang: string) => (key: string, params?: unknown) =>
+      `${lang}:${key}${Array.isArray(params) ? `:${params[0]}` : ''}`,
   )
   const { notifyArticleHeld } = await import('../../server/utils/articleHeld')
   const run = () =>
-    notifyArticleHeld('site-1', { id: 'article-1', slug: 'pokuty-za-stavbu', title: 'Pokuty za stavbu' })
+    notifyArticleHeld(
+      'site-1',
+      { id: 'article-1', slug: 'pokuty-za-stavbu', title: 'Pokuty za stavbu' },
+      {
+        reasons: ['review', 'cover'],
+        issues: [
+          { code: 'invented_detail', note: 'Vraťte obecné „Někdo namítne“.' },
+          { code: 'unsupported_claim', note: 'Remove the fine.', key: 'correctClaim', params: { claim: '5 milionů' } },
+        ],
+      },
+    )
   return { run, sendEmail, createNotification, logAction, findSite }
 }
 
@@ -63,7 +72,16 @@ describe('notifyArticleHeld', () => {
         to: 'owner@radce.example',
         lang: 'cs',
         template: 'articleHeld',
-        data: expect.objectContaining({ reviewUrl: 'https://radce.example/cs/admin/editor/pokuty-za-stavbu' }),
+        data: expect.objectContaining({
+          reviewUrl: 'https://radce.example/cs/admin/editor/pokuty-za-stavbu#release-hold',
+          // What stopped the article, as the editor banner lists it; a system finding uses its translated key.
+          holdDetails: [
+            '• cs:articles.editor.releaseHold.reason.review',
+            '   cs:articles.editor.ai.run.issue.invented_detail: Vraťte obecné „Někdo namítne“.',
+            '   cs:articles.editor.ai.run.issue.unsupported_claim: cs:articles.editor.ai.run.note.correctClaim',
+            '• cs:articles.editor.releaseHold.reason.cover',
+          ].join('\n'),
+        }),
       }),
     )
     expect(logAction).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: 'article-held:article-1' }))

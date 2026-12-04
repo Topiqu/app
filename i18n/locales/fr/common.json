@@ -193,7 +193,9 @@
           "schedule": "Calendrier de création valide",
           "measurement": "Analytics activé ou Search Console connectée",
           "teammate": "Autre membre de l’équipe ou invitation valide",
-          "channel": "Blog Shopify ou profil LinkedIn connecté et activé"
+          "channel": "Blog Shopify ou profil LinkedIn connecté et activé",
+          "design": "Couleur, police ou sous-titre personnalisés",
+          "plan": "Offre choisie"
         },
         "steps": {
           "website": {
@@ -227,7 +229,7 @@
           },
           "knowledge": {
             "title": "Ajoutez des sources pour l’IA",
-            "description": "Ajoutez le site de votre entreprise ou un document. L’étape est terminée dès qu’une source est traitée et activée pour l’IA.",
+            "description": "Ajoutez vos sites, votre boutique en ligne ou des documents. L’étape est terminée dès qu’une source est traitée et activée pour l’IA.",
             "action": "Ajouter des sources"
           },
           "domain": {
@@ -259,6 +261,16 @@
             "title": "Connectez un canal de publication",
             "description": "Connectez Shopify et choisissez un blog de destination ou liez un profil LinkedIn. La publication doit être activée pour le canal connecté.",
             "action": "Connecter un canal"
+          },
+          "design": {
+            "title": "Personnalisez l’apparence du blog",
+            "description": "Choisissez une couleur, une police et un sous-titre pour votre blog sur Topiqu.",
+            "action": "Modifier l’apparence"
+          },
+          "plan": {
+            "title": "Choisissez une offre",
+            "description": "Votre essai se termine aujourd’hui ; ensuite, le blog passe en Free sans IA. | Votre essai se termine dans {count} jour ; ensuite, le blog passe en Free sans IA. | Votre essai se termine dans {count} jours ; ensuite, le blog passe en Free sans IA.",
+            "action": "Choisir une offre"
           }
         },
         "website": {
@@ -313,7 +325,7 @@
         },
         "knowledge": {
           "title": "Ajoutez des sources pour l’IA",
-          "description": "Ajoutez votre site ou des documents pour que l’IA dispose d’informations sur votre entreprise.",
+          "description": "Ajoutez vos sites, votre boutique en ligne ou des documents pour que l’IA dispose d’informations sur votre entreprise.",
           "processing": "Vos sources sont en cours de traitement. Elles seront ensuite disponibles pour l’IA.",
           "failed": "Certaines sources n’ont pas pu être traitées. Ouvrez la base de connaissances et réessayez."
         }

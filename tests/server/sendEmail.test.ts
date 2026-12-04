@@ -99,6 +99,25 @@ const data = {
 }
 
 describe('transactional email rendering', () => {
+  it('lists what held an article line by line, escaped, in both bodies', async () => {
+    await sendEmail({
+      to: 'owner@example.invalid',
+      lang: 'cs',
+      template: 'articleHeld',
+      data: {
+        ...data,
+        holdDetails: '• Redakční kontrola\n   Vymyšlený detail: <b>úřady</b>',
+        reviewUrl: 'https://example.com/cs/admin/editor/clanek#release-hold',
+      },
+    })
+    const email = sentCommands.at(-1)!
+    const html = email.Message?.Body?.Html?.Data ?? ''
+    expect(html).toContain('• Redakční kontrola<br>   Vymyšlený detail: &lt;b&gt;úřady&lt;/b&gt;')
+    expect(html).toContain('href="https://example.com/cs/admin/editor/clanek#release-hold"')
+    expect(html).toContain('Zkontrolovat a publikovat')
+    expect(email.Message?.Body?.Text?.Data).toContain('Vymyšlený detail: úřady')
+  })
+
   it('escapes user data before MJML interpretation and preserves reset expiry in both bodies', async () => {
     await sendEmail({
       to: 'reader@example.invalid',

@@ -3,6 +3,7 @@ import {
   buildSetupChecklist,
   buildSetupSteps,
   setupProgress,
+  type OptionalSetupStepId,
   type SiteSetupChecklistInfo,
 } from '~~/shared/utils/siteSetup'
 
@@ -66,6 +67,7 @@ describe('full blog setup checklist', () => {
     name: 'Our blog',
     logoUrl: '/logo.webp',
     description: 'Advice for our readers',
+    accentColor: '#1D4ED8',
     plan: 'PRO',
     domain: 'our-blog.topiqu.com',
     domainVerified: true,
@@ -91,6 +93,7 @@ describe('full blog setup checklist', () => {
       'draft',
       'article',
       'branding',
+      'design',
       'author',
       'voice',
       'knowledge',
@@ -104,7 +107,7 @@ describe('full blog setup checklist', () => {
       'draft',
       'article',
     ])
-    expect(setupProgress(steps)).toEqual({ done: 11, total: 11, percent: 100 })
+    expect(setupProgress(steps)).toEqual({ done: 12, total: 12, percent: 100 })
   })
 
   it('requires a logo and description for full branding without blocking first publication', () => {
@@ -147,6 +150,7 @@ describe('full blog setup checklist', () => {
     expect(steps.map((step) => [step.id, step.phase])).toEqual([
       ['branding', 'start'],
       ['article', 'start'],
+      ['design', 'later'],
       ['domain', 'later'],
       ['team', 'later'],
     ])
@@ -201,7 +205,7 @@ describe('full blog setup checklist', () => {
   it('keeps a verified custom domain in the checklist as a completed step', () => {
     const steps = buildSetupChecklist({ ...configured(), domain: 'blog.example.com' })
     expect(steps.find((step) => step.id === 'domain')).toMatchObject({ done: true })
-    expect(setupProgress(steps)).toEqual({ done: 12, total: 12, percent: 100 })
+    expect(setupProgress(steps)).toEqual({ done: 13, total: 13, percent: 100 })
   })
 
   it('does not confuse a verified active domain with a pending replacement', () => {
@@ -265,7 +269,7 @@ describe('full blog setup checklist', () => {
       publishingReviewed: false,
       skipped: ['measurement', 'team', 'channels'],
     })
-    expect(setupProgress(steps)).toEqual({ done: 11, total: 11, percent: 100 })
+    expect(setupProgress(steps)).toEqual({ done: 12, total: 12, percent: 100 })
     expect(steps.find((step) => step.id === 'team')).toMatchObject({
       optional: true,
       skipped: true,
@@ -277,6 +281,34 @@ describe('full blog setup checklist', () => {
         (step) => step.id === 'team',
       ),
     ).toMatchObject({ done: true, skipped: false })
+  })
+
+  it('counts any design choice the onboarding used to ask for, and lets the step be skipped', () => {
+    const design = (site: SiteSetupChecklistInfo, skipped: OptionalSetupStepId[] = []) =>
+      buildSetupChecklist(site, undefined, { publishingReviewed: false, skipped }).find((step) => step.id === 'design')
+    const plain = { ...configured(), accentColor: null, brandGradient: null, typographyPreset: 'MODERN', tagline: ' ' }
+    expect(design(plain)).toMatchObject({ phase: 'later', optional: true, done: false })
+    expect(design({ ...plain, typographyPreset: 'CLASSIC' })?.done).toBe(true)
+    expect(design({ ...plain, tagline: 'Rady pro stavebníky' })?.done).toBe(true)
+    expect(design({ ...plain, brandGradient: { from: '#000000', to: '#ffffff' } })?.done).toBe(true)
+    expect(design(plain, ['design'])).toMatchObject({ done: false, skipped: true })
+  })
+
+  it('asks for a plan only during a card-less trial, with the days left to the caller', () => {
+    const trial = (extra: Partial<SiteSetupChecklistInfo> = {}) =>
+      buildSetupChecklist({ ...configured(), plan: 'PREMIUM', trial: { state: 'ACTIVE', daysLeft: 9 }, ...extra })
+    expect(trial().find((step) => step.id === 'plan')).toMatchObject({
+      phase: 'later',
+      optional: true,
+      done: false,
+      requirements: [{ id: 'plan', done: false }],
+    })
+    // Leading the later phase, so the deadline is the first thing left to do once an article is out.
+    expect(trial().filter((step) => step.phase === 'later')[0]!.id).toBe('plan')
+    expect(trial({ hasActiveSubscription: true }).some((step) => step.id === 'plan')).toBe(false)
+    expect(trial({ agencyBilled: true }).some((step) => step.id === 'plan')).toBe(false)
+    expect(trial({ trial: { state: 'EXPIRED', daysLeft: 0 } }).some((step) => step.id === 'plan')).toBe(false)
+    expect(buildSetupChecklist(configured()).some((step) => step.id === 'plan')).toBe(false)
   })
 
   it('counts a valid invitation before acceptance but not the owner alone', () => {

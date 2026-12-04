@@ -93,6 +93,9 @@ export interface GenerationReview {
 
 /** Why the autopilot left a finished article as a draft instead of publishing it. */
 export type ReleaseHoldReason = 'review' | 'research' | 'media' | 'cover'
+/** The editor banner's anchor; the held-article email links to it. */
+export const RELEASE_HOLD_ANCHOR = 'release-hold'
+
 export interface ReleaseHold {
   reasons: ReleaseHoldReason[]
   /** The blocking review findings, when the review is a reason. */

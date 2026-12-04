@@ -24,6 +24,7 @@ export interface ClientSiteStatus {
   knowledgeSources: number
   setup: SiteSetupStatus
   websiteUrl: string | null
+  tagline: string | null
   createdAt: string
   firstPaidAt: string | null
   /** An agency pays for this blog; its own Stripe offers do not apply. */

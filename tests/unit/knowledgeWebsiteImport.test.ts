@@ -134,6 +134,13 @@ describe('company website knowledge import', () => {
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
   })
 
+  it('opens an empty whole-site import for another website', async () => {
+    const { wrapper } = await mountDialog('')
+    expect((wrapper.get('input[inputmode="url"]').element as HTMLInputElement).value).toBe('')
+    expect(wrapper.getComponent({ name: 'UTabs' }).props('modelValue')).toBe('URL')
+    expect(wrapper.getComponent({ name: 'URadioGroup' }).props('modelValue')).toBe('SITE')
+  })
+
   it('requires confirmation, discovers pages and imports through the regular source endpoint', async () => {
     const { wrapper, dialog } = await mountDialog('https://firma.cz/')
     await wrapper.get('form').trigger('submit')
