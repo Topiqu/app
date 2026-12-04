@@ -118,10 +118,15 @@ const researchYoutube = async (
 const NO_RESEARCH_NOTE =
   'No live research was available. The draft must avoid time-sensitive or externally attributed claims.'
 
-/** A video alone is not research, so it keeps the no-research rule for the writer and the reviewer. */
-const groundingBrief = (evidence: string | null, video?: YoutubeOutcome) =>
+/**
+ * A video alone is not research, so it keeps the no-research rule for the writer and the reviewer. Its title
+ * is the only thing the writer knows about it: with the bare URL, captions came out as "Video about the topic".
+ */
+export const briefWithVideo = (evidence: string | null, video?: YoutubeOutcome) =>
   video?.status === 'found'
-    ? `${evidence ?? NO_RESEARCH_NOTE}\nVerified YouTube video (checked against YouTube oEmbed): ${video.url}`
+    ? `${evidence ?? NO_RESEARCH_NOTE}\nVerified YouTube video (checked against YouTube oEmbed): ${video.url}${
+        video.title ? `\nIts title on YouTube: ${JSON.stringify(video.title)}` : ''
+      }`
     : evidence
 
 export const researchTopic = async (
@@ -206,7 +211,7 @@ export const researchTopic = async (
     const youtube = await youtubeResearch
 
     if (!evidence.brief && !fallbackWithoutResearch) throw new Error('Research returned no supported source material')
-    const brief = groundingBrief(evidence.brief, youtube?.outcome)
+    const brief = briefWithVideo(evidence.brief, youtube?.outcome)
     const officialMediaPages = (evidence.brief ?? '')
       .split('\n')
       .filter((line) => /^\s*OFFICIAL MEDIA:/i.test(line))
@@ -242,7 +247,7 @@ export const researchTopic = async (
       return null
     })
     return {
-      brief: groundingBrief(null, youtube?.outcome),
+      brief: briefWithVideo(null, youtube?.outcome),
       tokens: spent + (youtube?.tokens ?? 0),
       sourceCount: 0,
       sources: [],

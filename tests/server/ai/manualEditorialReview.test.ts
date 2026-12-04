@@ -471,6 +471,45 @@ describe('manual editorial review', () => {
     expect(generation.editorialReview?.issues.every((issue) => !issue.blocking)).toBe(true)
   })
 
+  it('never approves a held text on a second look when the deletion pass changed nothing', async () => {
+    const revision = { ...draft, content: '<p>The fine is up to 7 million.</p>' }
+    vi.mocked(generateStructuredText)
+      .mockResolvedValueOnce(response(rejected, 10) as never)
+      .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
+      .mockResolvedValueOnce(
+        response(
+          { findings: [{ id: 1, resolved: true }], introduced: [{ note: 'Remove "7 million"; no source.' }] },
+          5,
+        ) as never,
+      )
+      .mockResolvedValueOnce(response(asEdits({}), 2) as never)
+    const generation = await streamArticle('site', 'Write a report', { research: false })
+
+    expect((await generation.review(draft)).content).toBe(revision.content)
+    expect(generation.editorialReview).toMatchObject({
+      approved: false,
+      issues: [{ code: 'invented_detail', blocking: true }],
+    })
+    // No third check: it would read the same text that the second one held.
+    expect(generateStructuredText).toHaveBeenCalledTimes(4)
+  })
+
+  it('keeps every finding open when the revision edit list changed nothing', async () => {
+    vi.mocked(generateStructuredText)
+      .mockResolvedValueOnce(response(rejected, 10) as never)
+      .mockResolvedValueOnce(response(asEdits({}), 20) as never)
+      .mockResolvedValueOnce(response(asEdits({}), 2) as never)
+    const generation = await streamArticle('site', 'Write a report', { research: false })
+
+    expect(await generation.review(draft)).toEqual(draft)
+    expect(generation.editorialReview).toMatchObject({
+      approved: false,
+      issues: [{ code: 'unsupported_claim', blocking: true }],
+    })
+    // The review, the edit list and the deletion pass; no recheck of unchanged text.
+    expect(generateStructuredText).toHaveBeenCalledTimes(3)
+  })
+
   it('keeps the reviewed original publishable when only edits were pending and the revision fails', async () => {
     const edits = {
       issues: [{ code: 'missing_specifics', note: 'Add the subsidy cap from the brief.', blocking: false }],

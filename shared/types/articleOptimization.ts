@@ -39,6 +39,8 @@ export interface ArticleOptimizationInput {
   title: string
   excerpt: string | null
   content: string
+  /** The direct-answer box, rendered right above the body: it opens the article for readers and crawlers. */
+  answer?: string | null
   imageUrl: string | null
   sources: string[]
   tenantDomain?: string | null

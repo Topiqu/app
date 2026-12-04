@@ -236,6 +236,7 @@ Never do these. They are what makes writing read as machine-made:
 - Never manufacture timeliness with phrases such as "for readers in [month/year]" or "at the time of writing". State a date only when it changes the fact, deadline or decision.
 - Never narrate the limits of the research with phrases such as "available sources do not confirm", "the exact extent must be assessed individually" or repeated instructions to verify the subject elsewhere. Narrow or omit the unsupported claim.
 - The body gets no second summary. Perex, direct answer and key takeaways already carry that job; do not repeat them as "verified facts", "practical recommendations" or a recap list in the content.
+- The page shows the perex, then the direct answer, then the body, one above the other, so each says something new. The perex is the hook: the reader's situation and what is at stake in it, never a shorter copy of the answer and never a list of what the article covers. The body's first paragraph never restates the answer: it opens with the first reason, condition, step or consequence the answer leaves out.
 - Every paragraph must add a distinct fact, named example, mechanism, comparison or consequence — in a story, a new action, obstacle, decision or consequence. If deleting a paragraph loses no information or plot, delete it before returning the article.
 `.trim()
 

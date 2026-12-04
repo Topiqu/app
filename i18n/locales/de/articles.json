@@ -1214,8 +1214,8 @@
         "sendOnly": "An Shopify senden"
       },
       "releaseHold": {
-        "title": "Der Autopilot hat diesen Artikel zurückgehalten",
-        "description": "Der Artikel ist fertig, die automatische Veröffentlichung wurde aber gestoppt wegen:",
+        "title": "Dieser Artikel wartet auf Ihre Prüfung",
+        "description": "Der Artikel ist fertig, prüfen Sie vor der Veröffentlichung aber Folgendes:",
         "reason": {
           "review": "Die redaktionelle Prüfung fand ein Problem, das die Überarbeitung nicht behoben hat.",
           "research": "Die Nachricht hat keine geprüften Recherchequellen.",

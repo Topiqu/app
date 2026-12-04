@@ -1209,8 +1209,8 @@
         "sendOnly": "Odeslat do Shopify"
       },
       "releaseHold": {
-        "title": "Autopilot tento článek nevydal",
-        "description": "Článek je hotový, ale automatické vydání zastavilo:",
+        "title": "Článek čeká na vaši kontrolu",
+        "description": "Článek je hotový, ale před vydáním zkontrolujte:",
         "reason": {
           "review": "Redakční kontrola našla problém, který revize neopravila.",
           "research": "Zpráva nemá ověřené zdroje z rešerše.",

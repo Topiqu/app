@@ -370,13 +370,22 @@ const loadGeneration = async (clientSiteId: string, id: string) => {
   const row = await prisma.apiGeneration.findFirst({ where: { id, clientSiteId }, select: API_GENERATION_VIEW })
   if (!row) return null
   // A finished article is a draft, so only its identity is sent; the full draft is read with a WRITE key.
-  const article = row.articleId
+  const found = row.articleId
     ? await prisma.article.findFirst({
         where: { id: row.articleId, clientSiteId },
-        select: { id: true, title: true, slug: true, status: true, language: true, editVersion: true },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          status: true,
+          language: true,
+          editVersion: true,
+          releaseHold: true,
+        },
       })
     : null
-  return { generation: serializeApiGeneration(row), article }
+  const { releaseHold, ...article } = found ?? {}
+  return { generation: serializeApiGeneration(row, apiGenerationHold(releaseHold)), article: found ? article : null }
 }
 
 /**
@@ -396,11 +405,16 @@ export const loadEventPayload = async (event: Pick<StoredEvent, 'clientSiteId' |
     }
     case 'ARTICLE_SCHEDULED':
     case 'ARTICLE_HELD': {
-      const article = await prisma.article.findFirst({
+      const found = await prisma.article.findFirst({
         where: { id: subjectId, clientSiteId, deletedAt: null, status: 'draft' },
-        select: { ...draftIdentity, editVersion: true },
+        select: { ...draftIdentity, editVersion: true, releaseHold: true },
       })
-      return article ? { article: { ...article, releaseAt: article.releaseAt?.toISOString() ?? null } } : null
+      if (!found) return null
+      const { releaseHold, ...article } = found
+      return {
+        article: { ...article, releaseAt: article.releaseAt?.toISOString() ?? null },
+        ...(event.type === 'ARTICLE_HELD' ? { hold: apiGenerationHold(releaseHold) } : {}),
+      }
     }
     case 'TRANSLATION_PUBLISHED':
     case 'TRANSLATION_UPDATED':

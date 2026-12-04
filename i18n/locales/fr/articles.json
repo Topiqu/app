@@ -1209,8 +1209,8 @@
         "sendOnly": "Envoyer à Shopify"
       },
       "releaseHold": {
-        "title": "Le pilote automatique n'a pas publié cet article",
-        "description": "L'article est prêt, mais la publication automatique a été bloquée par :",
+        "title": "Cet article attend votre vérification",
+        "description": "L'article est prêt, mais vérifiez ceci avant de le publier :",
         "reason": {
           "review": "La relecture a trouvé un problème que la révision n'a pas corrigé.",
           "research": "L'actualité n'a pas de sources de recherche vérifiées.",

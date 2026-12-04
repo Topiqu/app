@@ -14,5 +14,11 @@ export default defineEventHandler(async (event) => {
       })
     : null
   if (!generation) throw createError({ statusCode: 404, message: 'Generation not found' })
-  return { data: serializeApiGeneration(generation) }
+  const article = generation.articleId
+    ? await db.article.findFirst({
+        where: { id: generation.articleId, clientSiteId: key.clientSiteId },
+        select: { releaseHold: true },
+      })
+    : null
+  return { data: serializeApiGeneration(generation, apiGenerationHold(article?.releaseHold)) }
 })

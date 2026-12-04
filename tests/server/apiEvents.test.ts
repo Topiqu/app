@@ -1,6 +1,7 @@
 import { createError } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { apiGenerationHold } from '../../server/utils/apiGenerations'
 import {
   expandEventSelectors,
   parseEventSelectors,
@@ -37,6 +38,7 @@ const stub = () => {
   )
   vi.stubGlobal('API_GENERATION_VIEW', { id: true })
   vi.stubGlobal('serializeApiGeneration', (row: object) => row)
+  vi.stubGlobal('apiGenerationHold', apiGenerationHold)
   for (const [name, value] of Object.entries({
     webhookEventType,
     webhookEventGroup,
@@ -217,6 +219,27 @@ describe('fanOutEvent', () => {
     db.apiEvent.updateMany.mockResolvedValue({ count: 0 })
     await events.fanOutEvent('evt_1')
     expect(db.webhookDelivery.createMany).not.toHaveBeenCalled()
+  })
+
+  it('tells a receiver why a draft was held, without internal keys', async () => {
+    db.$queryRaw.mockResolvedValueOnce([stored({ type: 'ARTICLE_HELD' })])
+    db.article.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+      releaseAt: null,
+      releaseHold: {
+        reasons: ['review', 'media'],
+        issues: [{ code: 'invented_detail', note: 'Remove "7 million"; no source.', key: 'k1' }],
+      },
+    })
+    await events.fanOutEvent('evt_1')
+    expect(db.webhookDelivery.createMany.mock.calls[0]![0].data[0].payload.data).toEqual({
+      article: { id: 'a1', status: 'draft', releaseAt: null },
+      hold: {
+        reasons: ['review', 'media'],
+        issues: [{ code: 'invented_detail', note: 'Remove "7 million"; no source.' }],
+      },
+    })
   })
 
   it('skips a published event whose article was unpublished before the fan-out', async () => {

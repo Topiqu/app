@@ -680,13 +680,36 @@ const document = {
       },
       Generation: {
         type: 'object',
-        required: ['id', 'topic', 'status', 'articleId', 'error', 'createdAt', 'startedAt', 'finishedAt'],
+        required: ['id', 'topic', 'status', 'articleId', 'error', 'hold', 'createdAt', 'startedAt', 'finishedAt'],
         properties: {
           id: { type: 'string' },
           topic: { type: 'string' },
           status: { type: 'string', enum: ['queued', 'running', 'succeeded', 'failed'] },
           articleId: { ...nullableString, description: 'The draft article once the request succeeded.' },
           error: nullableString,
+          hold: {
+            oneOf: [
+              {
+                type: 'object',
+                required: ['reasons', 'issues'],
+                description:
+                  'Why the editorial or media check held the draft. A succeeded request with a hold has a draft that needs a person before publishing.',
+                properties: {
+                  reasons: { type: 'array', items: { type: 'string', enum: ['review', 'research', 'media', 'cover'] } },
+                  issues: {
+                    type: 'array',
+                    description: 'The blocking findings of the editorial check.',
+                    items: {
+                      type: 'object',
+                      required: ['code', 'note'],
+                      properties: { code: { type: 'string' }, note: { type: 'string' } },
+                    },
+                  },
+                },
+              },
+              { type: 'null' },
+            ],
+          },
           createdAt: dateTime,
           startedAt: { oneOf: [dateTime, { type: 'null' }] },
           finishedAt: { oneOf: [dateTime, { type: 'null' }] },

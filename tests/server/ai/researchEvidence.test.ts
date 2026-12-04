@@ -117,6 +117,8 @@ describe('research topic', () => {
     expect(result.brief?.split('\n')).toEqual([
       expect.stringMatching(/^No live research was available\./),
       `Verified YouTube video (checked against YouTube oEmbed): ${video}`,
+      // The writer captions the video from its title; with the bare URL it wrote "Video about the topic".
+      'Its title on YouTube: "Zátop v kotli"',
     ])
   })
 
@@ -138,7 +140,7 @@ describe('research topic', () => {
 
     expect(result.status).toBe('completed')
     expect(result.brief).toBe(
-      `The DC 25 S is rated at 27 kW in emission class 5. ${page}\nVerified YouTube video (checked against YouTube oEmbed): ${video}`,
+      `The DC 25 S is rated at 27 kW in emission class 5. ${page}\nVerified YouTube video (checked against YouTube oEmbed): ${video}\nIts title on YouTube: "Zátop v kotli"`,
     )
     expect(result.tokens).toBe(9600)
   })
