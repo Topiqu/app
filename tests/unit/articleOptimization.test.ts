@@ -145,6 +145,15 @@ describe('article optimization', () => {
     expect(find(result, 'source-diversity').status).toBe('warning')
   })
 
+  it('counts the answer box, shown above the body, toward the topic introduction', () => {
+    const content = `<p>${Array.from({ length: 130 }, () => 'unrelated').join(' ')}</p>`
+    const answer = 'A practical guide to article optimization starts with useful structure.'
+
+    expect(find(analyzeArticleOptimization(input({ content })), 'topic-introduction').status).toBe('warning')
+    expect(find(analyzeArticleOptimization(input({ content, answer })), 'topic-introduction').status).toBe('passed')
+    expect(articleGenerationOptimizationInstructions()).toContain('continues from it instead of restating it')
+  })
+
   it('validates sources and excludes image checks without inline images', () => {
     const result = analyzeArticleOptimization(input({ sources: ['https://valid.test/source', 'notaurl', ''] }))
     expect(find(result, 'sources-valid').status).toBe('error')

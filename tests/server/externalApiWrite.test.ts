@@ -154,10 +154,41 @@ describe('GET /api/v1/generations/:id', () => {
     vi.stubGlobal('getRouterParam', () => 'gen-1')
     vi.stubGlobal('API_GENERATION_VIEW', generations.API_GENERATION_VIEW)
     vi.stubGlobal('serializeApiGeneration', (value: unknown) => value)
+    vi.stubGlobal('apiGenerationHold', generations.apiGenerationHold)
     const route = (await import('../../server/api/v1/generations/[id].get')).default
     await expect(route({} as never)).resolves.toEqual({ data: { id: 'gen-1' } })
     expect(calls.requireTenantScope).toHaveBeenCalledWith({}, 'AI_USE', 'site-1')
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'gen-1', clientSiteId: 'site-1' } }))
+  })
+
+  it('says why the check held the draft of a succeeded request', async () => {
+    stubRoute({}, ['READ', 'GENERATE'])
+    const findFirst = vi.fn().mockResolvedValue({ id: 'gen-1', articleId: 'article-1' })
+    const article = vi.fn().mockResolvedValue({
+      releaseHold: {
+        reasons: ['review'],
+        issues: [{ code: 'invented_detail', note: 'Remove "7 million".', key: 'k' }],
+      },
+    })
+    vi.stubGlobal('getEnhancedPrisma', async () => ({ apiGeneration: { findFirst }, article: { findFirst: article } }))
+    vi.stubGlobal('getRouterParam', () => 'gen-1')
+    vi.stubGlobal('API_GENERATION_VIEW', generations.API_GENERATION_VIEW)
+    vi.stubGlobal('serializeApiGeneration', (value: object, hold: unknown) => ({ ...value, hold }))
+    vi.stubGlobal('apiGenerationHold', generations.apiGenerationHold)
+    const route = (await import('../../server/api/v1/generations/[id].get')).default
+
+    await expect(route({} as never)).resolves.toEqual({
+      data: {
+        id: 'gen-1',
+        articleId: 'article-1',
+        hold: { reasons: ['review'], issues: [{ code: 'invented_detail', note: 'Remove "7 million".' }] },
+      },
+    })
+    // The article is read inside the key's own tenant, never by the ID alone.
+    expect(article).toHaveBeenCalledWith({
+      where: { id: 'article-1', clientSiteId: 'site-1' },
+      select: { releaseHold: true },
+    })
   })
 })
 

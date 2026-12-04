@@ -142,6 +142,10 @@ type EditorialPassInput = {
   abortSignal?: AbortSignal
 }
 
+/** The notes, not only the codes: a code alone never told which sentence the copy desk meant. */
+const auditIssues = (issues: readonly ReviewIssue[]) =>
+  issues.map(({ code, blocking, note }) => ({ code, blocking, note: note.slice(0, 300) }))
+
 const withTimeout = (signal: AbortSignal | undefined, ms: number) =>
   signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms)
 
@@ -268,6 +272,7 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
       approved: result.review.approved,
       issueCodes: result.review.issues.map((issue) => issue.code),
       blockingCodes: result.review.issues.filter((issue) => issue.blocking).map((issue) => issue.code),
+      issues: auditIssues(result.review.issues),
       tokens: result.usage.totalTokens ?? 0,
     }),
     { pass: 1 },
@@ -300,6 +305,7 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
         approved: result.review.approved,
         issueCodes: result.review.issues.map((issue) => issue.code),
         blockingCodes: result.review.issues.filter((issue) => issue.blocking).map((issue) => issue.code),
+        issues: auditIssues(result.review.issues),
         resolved: result.resolvedIssues.length,
         unresolved: result.unresolved,
         tokens: result.usage.totalTokens ?? 0,
@@ -356,7 +362,14 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
         tokens += removal.usage.totalTokens ?? 0
         // Code, not the model, guarantees the pass only deleted, so it cannot add a new error.
         const applied = applyRevisionEdits(base, removal.output, { removalOnly: true })
-        if (applied.ok) {
+        // Nothing deleted, nothing fixed: a second check of the same text only flipped a held verdict to approved.
+        if (applied.ok && !applied.changes.length)
+          await audit?.record('ARTICLE_GENERATION_FALLBACK', {
+            stage: 'revision',
+            reason: 'removal_no_edits',
+            outcome: 'held',
+          })
+        else if (applied.ok) {
           const second = await recheck(applied.draft, base, blocking, applied.changes, 3)
           tokens += second.usage.totalTokens ?? 0
           // A deletion that cleared some findings and added nothing is kept even while another finding

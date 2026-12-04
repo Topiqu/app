@@ -3,8 +3,12 @@
 // PROSE_CASES=eudr,service-news; PROSE_REPEATS=3; PROSE_MAX_USD=5.
 // PROSE_TIERS=STANDARD,HIGH,ULTRA compares writer-only drafts with current prompts.
 // PROSE_CANDIDATE=gemini-4-hydrogen adds a writer from candidateWriter.ts to that comparison.
+// PROSE_LINEUPS=gpt-6.1-terra+claude-haiku-5-5,gemini-4-neon+gpt-6.1-terra runs writer+copy desk pairs through
+// draft, review, revision and recheck; PROSE_THINKING=medium sets a Google writer's thinking level.
 // Frozen research, no live legal verification, media, database writes or publication.
 // Both arms use current factual recheck semantics; the control restores old prose prompts/filtering.
+import type { LanguageModelV4Usage } from '@ai-sdk/provider'
+
 import { z } from 'zod'
 import { join } from 'node:path'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -17,8 +21,8 @@ import type { ArticleQuality } from '../../shared/utils/articleQuality'
 import { proseCases } from './proseCases'
 import { prosePhrases } from './prosePhrases'
 import { stubArticlePipeline } from './articlePipeline'
-import { candidateWriter, evalTextPrice, isCandidateWriter } from './candidateWriter'
 import { PROSE, PROSE_REVIEW, PROSE_REVISION, REVISION_GROUNDING } from '../../server/utils/ai/prose'
+import { candidateProvider, candidateWriter, evalTextPrice, isCandidateWriter } from './candidateWriter'
 
 vi.mock('../../server/utils/ai/openai', async () => {
   const { createOpenAI } = await import('@ai-sdk/openai')
@@ -35,9 +39,19 @@ await stubArticlePipeline()
 const { streamArticle } = await import('../../server/utils/ai/article')
 const { buildArticleConfig } = await import('../../server/utils/ai/articleConfig')
 const { aiModel } = await import('../../server/utils/ai/models')
+const { default: openAi } = await import('../../server/utils/ai/openai')
+const { aiTextPrice } = await import('../../server/utils/ai/spend')
 const { reviewArticle, recheckRevision } = await import('../../server/utils/ai/articleQuality')
 const { articleLanguageUsage, withArticleUsage } = await import('../../server/utils/ai/articleUsage')
 const { aiModelId, articleWriterId } = await import('../../server/utils/ai/modelRegistry')
+// The same harness runs against an older checkout as the control: features it lacks stay off there.
+const research = (await import('../../server/utils/ai/researchEvidence')) as Record<string, unknown>
+const retrieval = (await import('../../server/utils/knowledge/retrieve')) as Record<string, unknown>
+const videoBrief = (brief: string, video: { url: string; title: string }) =>
+  typeof research.briefWithVideo === 'function'
+    ? (research.briefWithVideo as (brief: string, video: object) => string)(brief, { status: 'found', ...video })
+    : `${brief}\nVerified YouTube video (checked against YouTube oEmbed): ${video.url}`
+const knowsProfile = typeof retrieval.pickProfileSource === 'function'
 const tiers = process.env.PROSE_TIERS?.split(',') as ArticleQuality[] | undefined
 if (
   tiers &&
@@ -54,6 +68,17 @@ const writers = [
   ...(tiers ?? []).map((tier) => ({ id: articleWriterId(tier), tier, candidate: false })),
   ...(candidate ? [{ id: candidate, tier: 'HIGH' as const, candidate: true }] : []),
 ]
+// A pair is the HIGH writer or a candidate, and the production copy desk or an OpenAI model in its place.
+const lineups = process.env.PROSE_LINEUPS?.split(',').map((pair) => {
+  const [writer = '', desk = ''] = pair.split('+')
+  if (writer !== articleWriterId('HIGH') && !isCandidateWriter(writer))
+    throw new Error(`PROSE_LINEUPS writer ${writer} is neither the HIGH writer nor a priced candidate`)
+  if (desk !== aiModelId('articleEditor')) aiTextPrice(desk, 0)
+  return { id: pair, writer, desk }
+})
+if (lineups && tiers) throw new Error('Use PROSE_LINEUPS or PROSE_TIERS, not both')
+const thinkingLevel = process.env.PROSE_THINKING ?? 'high'
+if (!['low', 'medium', 'high'].includes(thinkingLevel)) throw new Error('PROSE_THINKING is low, medium or high')
 
 const oldRepetition =
   '- If several body sections merely restate the same claim or absence of confirmation, or the piece offers no substantive answer or argument, report missing_specifics with the repeated passages and a concrete replacement angle grounded in the brief. This is a failure to develop the topic, not minor stylistic repetition. A short recap or overlap with extraction fields alone is not this defect.'
@@ -72,10 +97,12 @@ const cases = proseCases.filter(
   (item) => !process.env.PROSE_CASES || process.env.PROSE_CASES.split(',').includes(item.id),
 )
 let improved = false
-let candidateDraft = false
+let candidateModel: string | null = null
+let deskModel: string | null = null
 let current = proseCases[0]!
 let stage = ''
 let reservedUsd = 0
+let spentUsd = 0
 let calls = 0
 const requests: Array<Record<string, unknown>> = []
 const results: Array<Record<string, unknown>> = []
@@ -93,6 +120,7 @@ const save = () => {
         repeats,
         maxUsd,
         reservedUsd,
+        spentUsd,
         calls,
         cases,
         ...(tiers
@@ -102,6 +130,7 @@ const save = () => {
               mode: 'writer-only; current prompts; high reasoning; no revision',
             }
           : {}),
+        ...(lineups ? { lineups, thinkingLevel, mode: 'writer and copy desk pairs; whole editorial pass' } : {}),
         requests,
         results,
         errors,
@@ -112,7 +141,45 @@ const save = () => {
   )
 }
 
+// A finished call is charged what it used; a call without usage keeps its whole reservation.
+const bounds = new WeakMap<object, { bound: number; request: Record<string, unknown> }>()
+const settle = (model: string, params: object, usage: LanguageModelV4Usage) => {
+  const reservation = bounds.get(params)
+  const input = usage.inputTokens.total
+  const output = Math.max(
+    usage.outputTokens.total ?? 0,
+    (usage.outputTokens.text ?? 0) + (usage.outputTokens.reasoning ?? 0),
+  )
+  if (!reservation || input == null || !output) return
+  bounds.delete(params)
+  const price = evalTextPrice(model, input)
+  const cost = (input * price.input + output * price.output) / 1e6
+  reservedUsd -= reservation.bound
+  spentUsd += cost
+  Object.assign(reservation.request, { costUsd: cost, inputTokens: input, outputTokens: output })
+  save()
+}
+
 const middleware = (model: string): LanguageModelMiddleware => ({
+  wrapGenerate: async ({ doGenerate, params }) => {
+    const result = await doGenerate()
+    settle(model, params, result.usage)
+    return result
+  },
+  wrapStream: async ({ doStream, params }) => {
+    const result = await doStream()
+    return {
+      ...result,
+      stream: result.stream.pipeThrough(
+        new TransformStream({
+          transform(part, controller) {
+            if (part.type === 'finish') settle(model, params, part.usage)
+            controller.enqueue(part)
+          },
+        }),
+      ),
+    }
+  },
   transformParams: async ({ params }) => {
     const prompt = params.prompt.map((message) =>
       message.role === 'system'
@@ -133,19 +200,22 @@ const middleware = (model: string): LanguageModelMiddleware => ({
     const outputBound = params.maxOutputTokens == null ? 32_768 : params.maxOutputTokens + 16_000
     const price = evalTextPrice(model, inputBound)
     const bound = (inputBound * price.input + outputBound * price.output) / 1e6
-    if (++calls > 200 || reservedUsd + bound > maxUsd)
+    if (++calls > 200 || spentUsd + reservedUsd + bound > maxUsd)
       throw new Error('PROSE_EVAL_LIMIT: request refused before spending')
     reservedUsd += bound
-    requests.push({
+    const transformed = { ...params, prompt }
+    const request = {
       stage,
       model,
       improved,
       startedAt: new Date().toISOString(),
       boundUsd: bound,
-      params: { ...params, prompt },
-    })
+      params: transformed,
+    }
+    requests.push(request)
+    bounds.set(transformed, { bound, request })
     save()
-    return { ...params, prompt }
+    return transformed
   },
 })
 
@@ -156,12 +226,32 @@ const candidateConfig = (model: string) => ({
     model: candidateWriter(model),
     middleware: [
       middleware(model),
-      { transformParams: async ({ params }) => ({ ...params, maxOutputTokens: params.maxOutputTokens! + 16_000 }) },
-      articleLanguageUsage('articleWriter', 'google', model),
+      {
+        // Set here, not on the call: the revision passes its own provider options and would drop the level.
+        transformParams: async ({ params }) => ({
+          ...params,
+          maxOutputTokens: params.maxOutputTokens! + 16_000,
+          providerOptions: {
+            ...params.providerOptions,
+            google: { ...params.providerOptions?.google, thinkingConfig: { thinkingLevel } },
+          },
+        }),
+      },
+      articleLanguageUsage('articleWriter', candidateProvider(model), model),
     ],
   }),
-  providerOptions: { google: { thinkingConfig: { thinkingLevel: 'high' } } },
 })
+
+/** An OpenAI model in the copy desk's place; production `aiModel` keeps a task on one provider. */
+const deskOverride = (model: string) =>
+  wrapLanguageModel({
+    model: openAi.responses(model),
+    middleware: [
+      middleware(model),
+      { transformParams: async ({ params }) => ({ ...params, maxOutputTokens: params.maxOutputTokens! + 16_000 }) },
+      articleLanguageUsage('articleEditor', 'openai', model),
+    ],
+  })
 
 const judgement = z.object({
   preferred: z.enum(['A', 'B', 'tie']),
@@ -204,16 +294,18 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
   beforeAll(() => {
     if (!process.env.NUXT_OPEN_AI_API_KEY || !process.env.ANTHROPIC_API_KEY)
       throw new Error('Required eval credentials are unavailable')
-    if (candidate && !process.env.GOOGLE_GENERATIVE_AI_API_KEY)
+    if (candidate && candidateProvider(candidate) === 'google' && !process.env.GOOGLE_GENERATIVE_AI_API_KEY)
       throw new Error('PROSE_CANDIDATE needs GOOGLE_GENERATIVE_AI_API_KEY')
     vi.stubGlobal('aiModel', (task: AiTask, model = aiModelId(task)) =>
-      wrapLanguageModel({ model: aiModel(task, model), middleware: middleware(model) }),
+      task === 'articleEditor' && deskModel
+        ? deskOverride(deskModel)
+        : wrapLanguageModel({ model: aiModel(task, model), middleware: middleware(model) }),
     )
     vi.stubGlobal('buildArticleConfig', async (...args: Parameters<typeof buildArticleConfig>) => {
       const result = await buildArticleConfig(...args)
       return {
         ...result,
-        config: { ...result.config, maxRetries: 0, ...(candidateDraft ? candidateConfig(candidate!) : {}) },
+        config: { ...result.config, maxRetries: 0, ...(candidateModel ? candidateConfig(candidateModel) : {}) },
       }
     })
     vi.stubGlobal(
@@ -226,11 +318,26 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
             (issue) => !['generic_language', 'filler', 'repetition'].includes(issue.code),
           )
         result.review.approved = !result.review.issues.some((issue) => issue.blocking)
+        if (lineups) results.push({ stage, firstReview: structuredClone(result.review) })
         return result
       },
     )
+    vi.stubGlobal('recheckRevision', async (...args: Parameters<typeof recheckRevision>) => {
+      const result = await recheckRevision(...args)
+      if (lineups)
+        results.push({
+          stage,
+          recheck: structuredClone({
+            review: result.review,
+            resolved: result.resolvedIssues,
+            unresolved: result.unresolved,
+            introduced: result.introduced,
+          }),
+        })
+      return result
+    })
     vi.stubGlobal('researchTopic', async () => ({
-      brief: current.brief || null,
+      brief: current.video ? videoBrief(current.brief, current.video) : current.brief || null,
       tokens: 0,
       sourceCount: current.brief ? 1 : 0,
       sources: [],
@@ -238,7 +345,7 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
       status: 'completed',
     }))
     vi.stubGlobal('retrieveKnowledge', async () => ({
-      brief: current.knowledge ?? null,
+      brief: [current.knowledge, knowsProfile ? current.profile : undefined].filter(Boolean).join('\n\n') || null,
       publicUrls: [],
       linkTargets: [],
       pages: [],
@@ -258,20 +365,21 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
       clientSite: {
         findFirstOrThrow: async () => ({
           name:
-            current.id === 'eudr'
+            current.name ??
+            (current.id === 'eudr'
               ? 'Dubina nábytek'
               : current.id === 'service-news'
                 ? 'Servis Most'
-                : 'Testovací firma',
+                : 'Testovací firma'),
           domain: 'eval.example.org',
           plan: 'PREMIUM',
           features: [],
           language: 'cs',
-          focus: 'B2B',
+          focus: current.focus ?? 'B2B',
           keywords: [],
-          audience: null,
+          audience: current.audience ?? null,
           tags: [],
-          aiToneOfVoice: 'Přímý, přirozený český jazyk. Věcně, bez reklamních superlativů.',
+          aiToneOfVoice: current.tone ?? 'Přímý, přirozený český jazyk. Věcně, bez reklamních superlativů.',
           aiControversyLevel: 'LOW',
           communityInsight: null,
         }),
@@ -392,13 +500,60 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
         articleQuality: 'STANDARD' as const,
         mode: 'manual' as const,
       }
+      if (lineups) {
+        improved = true
+        for (let repeat = 0; repeat < repeats; repeat++)
+          for (const lineup of lineups) {
+            candidateModel = isCandidateWriter(lineup.writer) ? lineup.writer : null
+            deskModel = lineup.desk === aiModelId('articleEditor') ? null : lineup.desk
+            const usage = { ...context, articleQuality: 'HIGH' as const }
+            stage = `${item.id}/${lineup.id}/${repeat}/draft`
+            console.info(stage)
+            let started = Date.now()
+            const generation = await withArticleUsage(usage, () =>
+              streamArticle('eval', item.prompt, {
+                format: item.format,
+                language: 'cs',
+                noteLanguage: 'cs',
+                modules: item.modules ?? [],
+                useKnowledge: true,
+                allowGeneratedImages: false,
+                articleQuality: 'HIGH',
+                writerSignal: AbortSignal.timeout(300_000),
+              }),
+            )
+            for await (const _ of generation.result.stream);
+            const draft = await generation.result.output
+            results.push({ stage, lineup: lineup.id, repeat, draft, seconds: (Date.now() - started) / 1000 })
+            save()
+            stage = `${item.id}/${lineup.id}/${repeat}/review`
+            console.info(stage)
+            started = Date.now()
+            const final = await withArticleUsage(usage, () => generation.review(structuredClone(draft)))
+            results.push({
+              stage,
+              case: item.id,
+              lineup: lineup.id,
+              repeat,
+              final,
+              review: structuredClone(generation.editorialReview),
+              seconds: (Date.now() - started) / 1000,
+            })
+            save()
+            expect(final.content.length).toBeGreaterThan(0)
+          }
+        candidateModel = null
+        deskModel = null
+        expect(errors).toEqual([])
+        return
+      }
       if (tiers) {
         improved = true
         for (let repeat = 0; repeat < repeats; repeat++) {
           const drafts: Draft[] = []
           for (const writer of writers) {
             stage = `${item.id}/${repeat}/${writer.id}`
-            candidateDraft = writer.candidate
+            candidateModel = writer.candidate ? candidate! : null
             const started = Date.now()
             const generation = await withArticleUsage({ ...context, articleQuality: writer.tier }, () =>
               streamArticle('eval', item.prompt, {
@@ -414,7 +569,7 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
             )
             for await (const _ of generation.result.stream);
             const draft = await generation.result.output
-            candidateDraft = false
+            candidateModel = null
             drafts.push(structuredClone(draft))
             results.push({
               stage,

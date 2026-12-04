@@ -1,3 +1,4 @@
+import type { ReleaseHold } from '~~/shared/utils/articleGeneration'
 import type { ApiGenerationStatus } from '~~/generated/zenstack/models'
 
 /** Queued plus running per site: the queue is a request line, not a bulk import. */
@@ -37,21 +38,32 @@ export const API_GENERATION_VIEW = {
   finishedAt: true,
 } as const
 
-export const serializeApiGeneration = (generation: {
-  id: string
-  topic: string
-  status: ApiGenerationStatus
-  articleId: string | null
-  error: string | null
-  createdAt: Date
-  startedAt: Date | null
-  finishedAt: Date | null
-}) => ({
+/** Why the editorial or media check held the written draft: the article's `releaseHold`, without internal keys. */
+export const apiGenerationHold = (releaseHold: unknown) => {
+  const hold = releaseHold as ReleaseHold | null | undefined
+  return hold ? { reasons: hold.reasons, issues: hold.issues.map(({ code, note }) => ({ code, note })) } : null
+}
+
+export const serializeApiGeneration = (
+  generation: {
+    id: string
+    topic: string
+    status: ApiGenerationStatus
+    articleId: string | null
+    error: string | null
+    createdAt: Date
+    startedAt: Date | null
+    finishedAt: Date | null
+  },
+  /** A `succeeded` request can still have a held draft: the write worked, the check did not pass it. */
+  hold: ReturnType<typeof apiGenerationHold> = null,
+) => ({
   id: generation.id,
   topic: generation.topic,
   status: generation.status.toLowerCase() as Lowercase<ApiGenerationStatus>,
   articleId: generation.articleId,
   error: generation.error,
+  hold,
   createdAt: generation.createdAt.toISOString(),
   startedAt: generation.startedAt?.toISOString() ?? null,
   finishedAt: generation.finishedAt?.toISOString() ?? null,

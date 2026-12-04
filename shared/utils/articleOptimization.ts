@@ -111,7 +111,7 @@ Article optimization requirements (apply them while drafting; never mention this
 - Write a title of ${criteria.titleCharacters.minimum}-${criteria.titleCharacters.maximum} characters and a perex/meta description of ${criteria.excerptCharacters.minimum}-${criteria.excerptCharacters.maximum} characters.
 - The body must contain meaningful prose and start with h2. Never put an h1 in the body. Use h2 and h3 in order without skipping heading levels.
 - Use at least ${criteria.minimumHeadingsForLongArticle} descriptive section headings for articles longer than ${criteria.structuredArticleMinimumWords} words. Do not use a one-word generic heading such as Introduction, Summary, Conclusion, Úvod, Shrnutí or Závěr.
-- Naturally repeat at least half of the meaningful words from the title within the first ${criteria.topicIntroductionWords} body words.
+- Naturally repeat at least half of the meaningful words from the title within the direct answer, when the article has one, and the first ${criteria.topicIntroductionWords} body words together. The answer is shown right above the body, so the body's opening continues from it instead of restating it.
 - Keep every paragraph at or below ${criteria.maximumParagraphWords} words, every uninterrupted section at or below ${criteria.maximumSectionWords} words, and at least 90% of sentences at or below ${criteria.maximumSentenceWords} words.
 - Never link to this publication yourself. Links to related articles are added after writing, from articles that exist.
 - When live research supplied sources, link at least one supported statement to the most relevant source URL exactly as supplied. Never invent a URL merely to satisfy this requirement.
@@ -277,7 +277,7 @@ export const analyzeArticleOptimization = (input: ArticleOptimizationInput): Art
     return !value || (words(value).length === 1 && genericHeadings.has(value))
   })
   const significantTitleWords = words(title.toLowerCase()).filter((word) => word.length >= 4)
-  const intro = words(text).slice(0, 120).join(' ').toLowerCase()
+  const intro = [...words(input.answer ?? ''), ...words(text).slice(0, 120)].join(' ').toLowerCase()
   const topicHits = significantTitleWords.filter((word) => intro.includes(word)).length
   const sourceEntries = input.sources
     .map((source, index) => ({ source: source.trim(), index }))

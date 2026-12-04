@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest'
+
+import { briefWithVideo } from '../../server/utils/ai/researchEvidence'
+import { apiGenerationHold, serializeApiGeneration } from '../../server/utils/apiGenerations'
+import { formatKnowledgeBrief, pickProfileSource } from '../../server/utils/knowledge/retrieve'
+
+const source = (title: string, url: string | null, createdAt = '2026-01-01') => ({
+  title,
+  sourceUrl: url,
+  publicUrl: url,
+  createdAt: new Date(createdAt),
+})
+
+describe('publisher profile', () => {
+  it('finds the about page by its address first, then by its title', () => {
+    const blog = source('Jak správně pečovat o motor', 'https://www.zahrada-dvorak.example/blog/2025/01/8-motor')
+    const about = source('O nás', 'https://www.zahrada-dvorak.example/page/o-nas/83')
+    const note = source('O nás', null)
+
+    expect(pickProfileSource([blog, note, about])).toBe(about)
+    expect(pickProfileSource([blog, note])).toBe(note)
+    expect(pickProfileSource([source('Über uns | Firma', 'https://firma.de/ueber-uns')])?.title).toBe(
+      'Über uns | Firma',
+    )
+    expect(pickProfileSource([source('À propos', 'https://site.fr/a-propos/')])?.title).toBe('À propos')
+  })
+
+  it('ignores pages that only mention the words', () => {
+    expect(
+      pickProfileSource([
+        source('Napsali o nás', 'https://firma.cz/napsali-o-nas'),
+        source('About our new mower range', 'https://shop.com/blog/about-our-mowers'),
+        source('Robotické sekačky', 'https://firma.cz/blog/roboticke-sekacky'),
+      ]),
+    ).toBeNull()
+  })
+
+  it('prefers the shallowest, then the oldest about page', () => {
+    const deep = source('About', 'https://shop.com/en/company/about', '2025-01-01')
+    const shallow = source('About', 'https://shop.com/about', '2026-01-01')
+    const older = source('About', 'https://shop.com/about-us', '2024-01-01')
+
+    expect(pickProfileSource([deep, shallow])).toBe(shallow)
+    expect(pickProfileSource([shallow, older])).toBe(older)
+  })
+
+  it('labels the profile in the brief so the writer uses it only where it helps', () => {
+    const chunk = {
+      id: 'c1',
+      sourceId: 's1',
+      version: 1,
+      title: 'O nás',
+      publicUrl: 'https://www.zahrada-dvorak.example/page/o-nas/83',
+      sourceUrl: null,
+      indexedAt: new Date('2026-12-04'),
+      validAsOf: null,
+      fetchedAt: new Date('2026-12-04'),
+      content: 'Jen 100 m od naší výdejny sídlí náš partnerský servis Kolář.',
+      similarity: 0,
+      lexicalRank: null,
+      score: 0,
+      productId: null,
+      price: null,
+      currency: null,
+      availability: null,
+    }
+    const brief = formatKnowledgeBrief([chunk], new Date('2026-12-05'), 'cs', [], [chunk])
+
+    expect(brief).toContain('"O nás" · PUBLISHER PROFILE · ')
+    expect(brief).toContain('partnerský servis Kolář')
+  })
+})
+
+describe('held API generation', () => {
+  const row = {
+    id: 'g1',
+    topic: 'Benzín v sekačce přes zimu',
+    status: 'SUCCEEDED' as const,
+    articleId: 'a1',
+    error: null,
+    createdAt: new Date('2026-12-04T15:09:00Z'),
+    startedAt: new Date('2026-12-04T15:09:01Z'),
+    finishedAt: new Date('2026-12-04T15:14:30Z'),
+  }
+
+  it('reports a succeeded request whose draft the check held, with the findings but no internal keys', () => {
+    const hold = apiGenerationHold({
+      reasons: ['review'],
+      issues: [{ code: 'missing_specifics', note: 'Add the battery storage the assignment asks for.', key: 'k' }],
+    })
+
+    expect(serializeApiGeneration(row, hold)).toMatchObject({
+      status: 'succeeded',
+      hold: {
+        reasons: ['review'],
+        issues: [{ code: 'missing_specifics', note: 'Add the battery storage the assignment asks for.' }],
+      },
+    })
+    expect(serializeApiGeneration(row).hold).toBeNull()
+    expect(apiGenerationHold(null)).toBeNull()
+  })
+})
+
+describe('verified YouTube video', () => {
+  it('hands the writer its title, so the caption can say what the video shows', () => {
+    const brief = briefWithVideo('Research.', {
+      status: 'found',
+      url: 'https://www.youtube.com/watch?v=h6SHg15E7ws',
+      title: 'Winterize with a fuel stabilizer | Ask The Mower Guy',
+    })
+
+    expect(brief).toContain('https://www.youtube.com/watch?v=h6SHg15E7ws')
+    expect(brief).toContain('Its title on YouTube: "Winterize with a fuel stabilizer | Ask The Mower Guy"')
+    expect(briefWithVideo('Research.', { status: 'found', url: 'https://youtu.be/x', title: null })).not.toContain(
+      'Its title',
+    )
+  })
+})

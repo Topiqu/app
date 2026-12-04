@@ -533,7 +533,7 @@ Respond ONLY in valid JSON (schema required).
       const releaseAt = releasable && slot > new Date() ? slot : null
       // Shown in the editor, so a held draft says why it was not published.
       const releaseHold =
-        (autoRelease || batchItem) && !approved
+        (autoRelease || request) && !approved
           ? releaseHoldOf({ review: generated.editorialReview, researchApproved, mediaApproved, coverApproved })
           : null
       const status = releasable && !releaseAt ? 'published' : 'draft'

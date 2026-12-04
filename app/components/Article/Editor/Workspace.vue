@@ -934,6 +934,7 @@ const optimizationInput = computed(() => ({
   title: titleModel.value ?? '',
   excerpt: excerptModel.value ?? null,
   content: bodyModel.value ?? '',
+  answer: answerModel.value ?? null,
   imageUrl: editedArticle.value.imageUrl ?? null,
   sources: sourcesModel.value,
   tenantDomain: clientStatus.value?.domain ?? null,

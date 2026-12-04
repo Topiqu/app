@@ -898,13 +898,38 @@
       },
       "Generation": {
         "type": "object",
-        "required": ["id", "topic", "status", "articleId", "error", "createdAt", "startedAt", "finishedAt"],
+        "required": ["id", "topic", "status", "articleId", "error", "hold", "createdAt", "startedAt", "finishedAt"],
         "properties": {
           "id": { "type": "string" },
           "topic": { "type": "string" },
           "status": { "type": "string", "enum": ["queued", "running", "succeeded", "failed"] },
           "articleId": { "type": ["string", "null"], "description": "The draft article once the request succeeded." },
           "error": { "type": ["string", "null"] },
+          "hold": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["reasons", "issues"],
+                "description": "Why the editorial or media check held the draft. A succeeded request with a hold has a draft that needs a person before publishing.",
+                "properties": {
+                  "reasons": {
+                    "type": "array",
+                    "items": { "type": "string", "enum": ["review", "research", "media", "cover"] }
+                  },
+                  "issues": {
+                    "type": "array",
+                    "description": "The blocking findings of the editorial check.",
+                    "items": {
+                      "type": "object",
+                      "required": ["code", "note"],
+                      "properties": { "code": { "type": "string" }, "note": { "type": "string" } }
+                    }
+                  }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
           "createdAt": { "type": "string", "format": "date-time" },
           "startedAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
           "finishedAt": { "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] }

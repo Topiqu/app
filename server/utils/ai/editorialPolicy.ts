@@ -25,6 +25,9 @@ const DOCUMENTED_STORY =
 const attributed = 'Where it helps readers weigh a contested or estimated point, attribute it to its source once.'
 // An explicit stance or an opinion format is never overshoot of a restrained level.
 const unasked = 'that neither the assignment, the format nor the requested tone asks for'
+// A cheap checker called every warm-toned draft a catalogue, and the reviser then rewrote articles whole.
+const FLAT =
+  'A flat or catalogue register against a requested warm, personal or playful tone is reported at most once, quoting in excerpt the one passage, no longer than a paragraph, that most breaks the voice; never ask to rewrite the article, its introduction or all its sections. Steps of a guide, a table, a list of products with prices and a safety warning are plain by nature and never a tone finding.'
 const TEXTBOOK =
   'a textbook register at this level (commentary about the article itself, third-person should/must instructions, an even-handed ending that takes no side)'
 
@@ -53,7 +56,7 @@ const LEVELS: Record<
     voice:
       'Explain disagreements fairly without manufacturing a controversy. Explain how things work and what each option depends on, and leave the choice to the reader: a guide gives the steps and the criteria but never says which option to pick, and an analysis ends on what the evidence shows, not on advice. An explicit stance in the assignment, or an opinion format, overrides this restraint.',
     uncertainty: attributed,
-    mismatch: `During review, a verdict, a pick between options, polemic or irony ${unasked} is tone_mismatch; the steps and criteria of a guide are not a verdict.`,
+    mismatch: `During review, a verdict, a pick between options, polemic or irony ${unasked} is tone_mismatch; the steps and criteria of a guide are not a verdict. ${FLAT}`,
     topicFormats:
       'This blog explains rather than argues: do not choose opinion; prefer a format that explains a mechanism, a process or the options.',
   },
@@ -62,7 +65,7 @@ const LEVELS: Record<
     voice:
       'Be concrete: say which option suits whom, what to avoid and why, and where the facts clearly favour one option, say so plainly and recommend it. Explain real tradeoffs without provocation and take a side only where the facts settle it; no polemic, and irony only when the requested tone asks for it. An explicit stance in the assignment, or an opinion format, overrides this restraint.',
     uncertainty: attributed,
-    mismatch: `During review, polemic, ridicule or irony ${unasked} is tone_mismatch, and so are commentary about the article itself, third-person should/must instructions and a comparison of options that never says which suits whom; a recommendation the facts support is not.`,
+    mismatch: `During review, polemic, ridicule or irony ${unasked} is tone_mismatch, and so are commentary about the article itself, third-person should/must instructions and a comparison of options that never says which suits whom; a recommendation the facts support is not. ${FLAT}`,
   },
   MEDIUM: {
     voice:

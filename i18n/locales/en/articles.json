@@ -1214,8 +1214,8 @@
         "sendOnly": "Send to Shopify"
       },
       "releaseHold": {
-        "title": "The autopilot held this article back",
-        "description": "The article is finished, but automatic publishing stopped because of:",
+        "title": "This article is waiting for your check",
+        "description": "The article is finished, but check this before publishing:",
         "reason": {
           "review": "The editorial check found a problem the revision did not fix.",
           "research": "The news piece has no verified research sources.",

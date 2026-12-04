@@ -381,12 +381,103 @@ const namedInCatalogue = async (clientSiteId: string, topic: string, language: s
   return [...unique.values()].slice(0, NAMED_LIMIT)
 }
 
+// The about page: services, partners, guarantees, where customers find the publisher. The relevance gate never
+// picks it for a topical article, so its opening rides along in every brief.
+const PROFILE_CHARACTERS = 4000
+const PROFILE_SLUG =
+  /\/(?:o-nas|o-firme|o-spolecnosti|about|about-us|ueber-uns|uber-uns|a-propos|qui-sommes-nous|chi-siamo|sobre-nosotros|quienes-somos|over-ons|sobre-nos)(?=[/.?#]|$)/i
+const PROFILE_TITLE =
+  /^\s*(?:o nás|o firmě|o společnosti|about(?: us)?|über uns|à propos|qui sommes-nous|chi siamo|sobre nosotros|quiénes somos|o nas|over ons|sobre nós)\s*(?:[|–—:-].*)?$/i
+
+type ProfileSource = { title: string; sourceUrl: string | null; publicUrl: string | null; createdAt: Date }
+
+/** The publisher's about page by its address, else by its title; the shallowest and oldest wins a tie. */
+export const pickProfileSource = <T extends ProfileSource>(sources: readonly T[]): T | null => {
+  const pathOf = (source: T) => {
+    const url = source.sourceUrl ?? source.publicUrl
+    try {
+      return url ? new URL(url).pathname : ''
+    } catch {
+      return ''
+    }
+  }
+  const ranked = sources.flatMap((source) => {
+    const path = pathOf(source)
+    const bySlug = PROFILE_SLUG.test(path)
+    if (!bySlug && !PROFILE_TITLE.test(source.title)) return []
+    return [{ source, rank: bySlug ? 0 : 1, depth: path.split('/').filter(Boolean).length }]
+  })
+  ranked.sort(
+    (a, b) => a.rank - b.rank || a.depth - b.depth || a.source.createdAt.getTime() - b.source.createdAt.getTime(),
+  )
+  return ranked[0]?.source ?? null
+}
+
+/** The profile page's opening excerpts, in reading order. Same tenant rule as `searchKnowledge`. */
+const profileKnowledge = async (clientSiteId: string): Promise<KnowledgeCandidate[]> => {
+  const sources = await prisma.knowledgeSource.findMany({
+    where: {
+      clientSiteId,
+      useInArticles: true,
+      deletedAt: null,
+      status: 'INDEXED',
+      kind: { in: ['URL', 'NOTE', 'FILE'] },
+      embeddingModel: aiEmbeddingModelId('knowledge'),
+    },
+    select: {
+      id: true,
+      version: true,
+      title: true,
+      publicUrl: true,
+      sourceUrl: true,
+      indexedAt: true,
+      validAsOf: true,
+      fetchedAt: true,
+      createdAt: true,
+    },
+  })
+  const source = pickProfileSource(sources)
+  if (!source) return []
+  const chunks = await prisma.knowledgeChunk.findMany({
+    where: { clientSiteId, sourceId: source.id, version: source.version },
+    orderBy: { ordinal: 'asc' },
+    select: { id: true, content: true },
+  })
+  let budget = PROFILE_CHARACTERS
+  return chunks.flatMap((chunk) => {
+    if (budget <= 0) return []
+    budget -= chunk.content.length
+    return [
+      {
+        id: chunk.id,
+        sourceId: source.id,
+        version: source.version,
+        title: source.title,
+        publicUrl: source.publicUrl,
+        sourceUrl: source.sourceUrl,
+        indexedAt: source.indexedAt,
+        validAsOf: source.validAsOf,
+        fetchedAt: source.fetchedAt,
+        content: chunk.content,
+        similarity: 0,
+        lexicalRank: null,
+        score: 0,
+        productId: null,
+        price: null,
+        currency: null,
+        availability: null,
+      },
+    ]
+  })
+}
+
 /** Private entries carry no URL at all, so nothing downstream can turn them into a citation. */
 export const formatKnowledgeBrief = (
   selected: readonly KnowledgeCandidate[],
   now = new Date(),
   language = 'en',
   named: readonly KnowledgeCandidate[] = [],
+  profile: readonly KnowledgeCandidate[] = [],
 ) =>
   selected
     .map((chunk, index) => {
@@ -395,7 +486,11 @@ export const formatKnowledgeBrief = (
       // Computed here rather than left to the models: date arithmetic in a prompt is unreliable.
       const stale = isKnowledgeStale(asOf, now) ? ` · STALE (older than ${KNOWLEDGE_STALE_MONTHS} months)` : ''
       const citation = chunk.publicUrl ? `citable: ${chunk.publicUrl}` : 'internal — never cite or link'
-      const pinned = named.includes(chunk) ? 'NAMED IN THE BRIEF · ' : ''
+      const pinned = named.includes(chunk)
+        ? 'NAMED IN THE BRIEF · '
+        : profile.includes(chunk)
+          ? 'PUBLISHER PROFILE · '
+          : ''
       return `[K${index + 1}] "${chunk.title}" · ${pinned}as of ${date}${stale} · ${productOffer(chunk, language)}${citation}\n${chunk.content}`
     })
     .join('\n\n')
@@ -505,16 +600,20 @@ export const retrieveKnowledge = async (
         ? AbortSignal.any([abortSignal, AbortSignal.timeout(10_000)])
         : AbortSignal.timeout(10_000),
     })
-    const [found, catalogue] = await Promise.all([
+    const [found, catalogue, about] = await Promise.all([
       searchKnowledge(clientSiteId, embedding, knowledgeSearchTerms(topic), language),
       // Pinning is an extra: its failure must not cost the article the rest of its grounding.
       namedInCatalogue(clientSiteId, topic, language).catch(async (error: unknown) => {
         await reportCaughtError('Named product lookup failed, continuing without it', error, { clientSiteId })
         return []
       }),
+      profileKnowledge(clientSiteId).catch(async (error: unknown) => {
+        await reportCaughtError('Publisher profile lookup failed, continuing without it', error, { clientSiteId })
+        return []
+      }),
     ])
     const shortlist = shortlistKnowledge(found)
-    if (!shortlist.length && !catalogue.length) return { ...EMPTY, tokens: usage.tokens }
+    if (!shortlist.length && !catalogue.length && !about.length) return { ...EMPTY, tokens: usage.tokens }
 
     // A failed gate falls back to the closest matches: the shortlist already passed similarity and term filters.
     const { selected: chosen, tokens } = shortlist.length
@@ -537,7 +636,9 @@ export const retrieveKnowledge = async (
         ),
       ]),
     ]
-    const selected = [...named.filter((chunk) => !chosen.includes(chunk)), ...chosen]
+    const topical = [...named.filter((chunk) => !chosen.includes(chunk)), ...chosen]
+    const profile = about.filter((chunk) => !topical.some((entry) => entry.id === chunk.id))
+    const selected = [...topical, ...profile]
     const used = knowledgeUsage(selected)
     // A statistics write must never cost the article its grounding.
     if (track && used.length)
@@ -548,9 +649,10 @@ export const retrieveKnowledge = async (
         })
         .catch((error) => reportCaughtError('Knowledge usage tracking failed', error, { clientSiteId }))
     return {
-      brief: selected.length ? formatKnowledgeBrief(selected, new Date(), language ?? 'en', named) : null,
+      brief: selected.length ? formatKnowledgeBrief(selected, new Date(), language ?? 'en', named, profile) : null,
       publicUrls: [...new Set(selected.flatMap((chunk) => (chunk.publicUrl ? [chunk.publicUrl] : [])))],
-      linkTargets: knowledgeLinkTargets(selected).map((target) => {
+      // The about page grounds a sentence; it is no link target for a topical article.
+      linkTargets: knowledgeLinkTargets(topical).map((target) => {
         const word = namedWord.get(target.productId)
         return word ? { ...target, named: word } : target
       }),
