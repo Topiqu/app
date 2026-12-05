@@ -116,3 +116,36 @@ describe('verified YouTube video', () => {
     )
   })
 })
+
+describe('product overview', () => {
+  it("reads a feed entry's attributes from the lines between its name and its description", async () => {
+    const { productAttributes } = await import('../../server/utils/knowledge/retrieve')
+    const text =
+      'Smoked Peppers 185 ml\nBrand: Example\nCategory: Sauces › Hot\nHeat: 5/5\nVolume: 185 ml\nA smoky sauce. Note: very hot.'
+    expect(productAttributes(text)).toBe('Heat: 5/5; Volume: 185 ml')
+    expect(productAttributes('Name only')).toBe('')
+  })
+
+  it('lists each product on one line with its offer, attributes and page', async () => {
+    const { formatProductOverview } = await import('../../server/utils/knowledge/retrieve')
+    const overview = formatProductOverview(
+      [
+        {
+          id: 'p1',
+          name: 'Smoked Peppers',
+          url: 'https://shop.example/smoked-peppers',
+          price: '199.00',
+          currency: 'CZK',
+          availability: 'IN_STOCK',
+          text: 'Smoked Peppers\nHeat: 5/5\nA smoky sauce.',
+        },
+      ],
+      'cs',
+    )
+    expect(overview.split('\n')[0]).toMatch(/^PRODUCT OVERVIEW · /)
+    expect(overview.split('\n')[1]).toBe(
+      `- "Smoked Peppers" · from ${new Intl.NumberFormat('cs', { style: 'currency', currency: 'CZK' }).format(199)} · in stock · Heat: 5/5 · citable: https://shop.example/smoked-peppers`,
+    )
+    expect(formatProductOverview([])).toBe('')
+  })
+})
