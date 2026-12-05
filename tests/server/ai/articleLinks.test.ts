@@ -97,11 +97,40 @@ describe('insertArticleLinks', () => {
       'cs',
       sites,
     )
-    expect(result).toMatchObject({ siteLinks: 2, articleLinks: 1, productIds: ['p1'] })
+    expect(result).toMatchObject({ siteLinks: 3, articleLinks: 1, productIds: ['p1', 'p2'] })
     expect(result.html).toContain('<a href="https://shop.test/kompostery">Kompost</a>')
     expect(result.html).toContain('<p><a href="https://shop.test/hnojivo?a=1&amp;b=2">Hnojivo</a> doplní dusík.</p>')
-    expect(result.html).not.toContain('https://shop.test/ryc')
+    expect(result.html).toContain('<a href="https://shop.test/ryc">Rýč</a>')
     expect(result.html).toContain('<a href="/cs/clanky/puda">Půda</a>')
+  })
+
+  it('links up to four named products, cards two of them and keeps other pages to two', () => {
+    const range = [
+      ...['Kompostér', 'Hnojivo', 'Rýč', 'Hrábě', 'Konev'].map((title, index) => ({
+        url: `https://shop.test/p${index}`,
+        title,
+        productId: `p${index}`,
+      })),
+      ...['Doprava', 'Poradna', 'Kontakt'].map((title, index) => ({
+        url: `https://shop.test/s${index}`,
+        title,
+        productId: null,
+      })),
+    ]
+    const words = [...range.map(({ title }) => title)]
+    const body = words.map((word) => `<p>${word} stojí za pozornost.</p>`).join('')
+    const result = insertArticleLinks(
+      body,
+      words.map((word, index) => link(index, word, `W${index + 1}`)),
+      [],
+      'cs',
+      range,
+    )
+    // Five products and three pages were proposed, every one with a card.
+    expect(result).toMatchObject({ siteLinks: 6, productIds: ['p0', 'p1'] })
+    expect(result.html).toContain('https://shop.test/p3')
+    expect(result.html).not.toContain('https://shop.test/p4')
+    expect(result.html).not.toContain('https://shop.test/s2')
   })
 
   it('puts a card for a linked product after its top-level block, once per product', () => {
@@ -132,19 +161,20 @@ describe('insertArticleLinks', () => {
     expect(result.html).not.toContain('data-product-id="p2"')
   })
 
-  it('links the subject before the website pages that would use up the cap', () => {
+  it('links the subject first and counts its card among the two', () => {
+    const more = [...sites, { url: 'https://shop.test/hrabe', title: 'Hrábě', productId: 'p3' }]
     const result = insertArticleLinks(
-      garden,
-      [link(0, 'Kompost', 'W1'), link(2, 'Rýč', 'W3'), link(1, 'Hnojivo', 'W2')],
+      `${garden}<p>Hrábě srovnají záhon.</p>`,
+      [link(2, 'Rýč', 'W3'), link(4, 'Hrábě', 'W4'), link(1, 'Hnojivo', 'W2', false)],
       [],
       'cs',
-      sites,
+      more,
       'W2',
     )
-    expect(result).toMatchObject({ siteLinks: 2, productIds: ['p1'] })
-    expect(result.html).toContain('<a href="https://shop.test/hnojivo?a=1&amp;b=2">Hnojivo</a>')
-    expect(result.html).toContain('<a href="https://shop.test/kompostery">Kompost</a>')
-    expect(result.html).not.toContain('https://shop.test/ryc')
+    // The subject is carded although the linker did not ask for it, which leaves one card for the rest.
+    expect(result).toMatchObject({ siteLinks: 3, productIds: ['p2', 'p1'] })
+    expect(result.html).toContain('<a href="https://shop.test/hrabe">Hrábě</a>')
+    expect(result.html).not.toContain('data-product-id="p3"')
   })
 
   it('keeps the card of a subject product whose anchor did not hold', () => {
