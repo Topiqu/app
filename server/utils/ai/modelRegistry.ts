@@ -4,6 +4,7 @@ import type { AiVisibilityProvider } from '~~/generated/zenstack/models'
 export type AiProvider = 'openai' | 'anthropic'
 
 const HAIKU = { provider: 'anthropic', id: 'claude-haiku-5-5' } as const
+const SONNET = { provider: 'anthropic', id: 'claude-sonnet-5-5' } as const
 const LUNA = { provider: 'openai', id: 'gpt-6-luna' } as const
 const TERRA = { provider: 'openai', id: 'gpt-6.1-terra' } as const
 const SOL = { provider: 'openai', id: 'gpt-6.2-sol' } as const
@@ -65,6 +66,18 @@ export const ARTICLE_WRITERS = {
 } as const satisfies Record<ArticleQuality, { provider: 'openai'; id: string }>
 
 export const articleWriterId = (quality: ArticleQuality): string => ARTICLE_WRITERS[quality].id
+
+/**
+ * The copy desk per saved quality, in its writer's class: the reviser applies every finding, so a desk
+ * a class below the writer overrules sentences it cannot judge. Sonnet 5.5 rejects a forced `toolChoice`.
+ */
+export const ARTICLE_EDITORS = {
+  STANDARD: HAIKU,
+  HIGH: SONNET,
+  ULTRA: SONNET,
+} as const satisfies Record<ArticleQuality, { provider: 'anthropic'; id: string }>
+
+export const articleEditorId = (quality: ArticleQuality = 'STANDARD'): string => ARTICLE_EDITORS[quality].id
 
 export type AiTask = keyof typeof AI_MODELS
 export type AiImageTask = keyof typeof AI_IMAGE_MODELS

@@ -252,12 +252,14 @@ Story craft:
 - Headings name what happens in the next scene, briefly. No headings about the article itself or its sources.
 `.trim()
 
-const moduleRules = (selected: readonly ArticleModule[]) => {
+const moduleRules = (selected: readonly ArticleModule[], tableRequired: boolean) => {
   const has = (module: ArticleModule) => selected.includes(module)
   return [
-    has('table')
-      ? 'The author explicitly requested an HTML table. Include one useful table comparing the same facts across rows.'
-      : 'This article must NOT contain an HTML table.',
+    !has('table')
+      ? 'This article must NOT contain an HTML table.'
+      : tableRequired
+        ? 'The author explicitly requested an HTML table. Include one useful table comparing the same facts across rows.'
+        : 'An HTML table is on offer, not required. Its job is to let the reader compare, side by side, the options the article recommends considering: every row is one such option, every column an attribute they share, every cell one short value. Write one only when the article has that to show; a list of everything on offer, or a row the text advises against, is not a table to write.',
     has('poll')
       ? 'The author explicitly requested a reader poll. Include exactly one concise poll with 2-5 meaningful options.'
       : 'This article must NOT contain a reader poll.',
@@ -317,7 +319,7 @@ ${ANTI_FORMULA}
 Format: ${format}. ${spec.shape}
 ${variantSpec ? `Structure variant: ${variant}. ${variantSpec.shape}\nRequired progression: ${variantSpec.structure}` : ''}
 Length budget: ${spec.words[0]}-${spec.words[1]} words when the evidence supports it. Never reach the lower bound by repeating, generalising or adding generic advice; a shorter complete article is the correct result. Follow the progression, but choose natural headings rather than naming its steps.
-${moduleRules(selected)}
+${moduleRules(selected, format === 'comparison')}
 
 Extraction fields:
 ${extractionRules(selected)}

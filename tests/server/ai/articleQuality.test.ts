@@ -38,6 +38,9 @@ const draft = {
   sources: ['https://www.nintendo.com/'],
 }
 
+/** The fields a finding fills only for some codes. */
+const unused = { claim: 'other', assignmentExcerpt: '', duplicates: [], passages: [] }
+
 describe('article copy desk', () => {
   it('receives the assignment, grounding and complete draft', () => {
     const prompt = buildEditorialReviewPrompt(draft, {
@@ -54,7 +57,13 @@ describe('article copy desk', () => {
   it('turns review findings into direct revision instructions', () => {
     const review = editorialReviewSchema.parse({
       issues: [
-        { code: 'stale_framing', note: 'Delete the artificial September 2026 framing.', excerpt: '', blocking: false },
+        {
+          code: 'stale_framing',
+          note: 'Delete the artificial September 2026 framing.',
+          excerpt: '',
+          blocking: false,
+          ...unused,
+        },
       ],
     })
     const prompt = buildRevisionPrompt('Explain compatibility.', draft, { approved: true, ...review })
@@ -80,6 +89,7 @@ describe('article copy desk', () => {
       note: 'The title replaces the requested argument with a civility lecture. Restore the assigned stance.',
       excerpt: '',
       blocking: true,
+      ...unused,
     }
     const review = { approved: false, ...editorialReviewSchema.parse({ issues: [issue] }) }
 
@@ -89,7 +99,13 @@ describe('article copy desk', () => {
   })
 
   it('accepts a verbose review, whose caps the provider does not enforce', () => {
-    const issue = { code: 'missing_specifics', note: 'Name the passage. '.repeat(30), excerpt: '', blocking: false }
+    const issue = {
+      code: 'missing_specifics',
+      note: 'Name the passage. '.repeat(30),
+      excerpt: '',
+      blocking: false,
+      ...unused,
+    }
 
     expect(editorialReviewSchema.safeParse({ issues: Array(8).fill(issue) }).success).toBe(true)
   })

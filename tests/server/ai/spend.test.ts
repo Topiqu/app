@@ -94,6 +94,7 @@ describe('funded provider calls', () => {
   })
   it('uses the long-context rate, rejects unknown prices and recognizes wrapped entitlement errors', () => {
     expect(aiTextPrice('claude-haiku-5-5', 100_001)).toEqual({ input: 0.5, output: 2.5 })
+    expect(aiTextPrice('claude-sonnet-5-5', 500_000)).toEqual({ input: 2, output: 10 })
     expect(aiTextPrice('gpt-6.2-sol', 272_001)).toEqual({ input: 4, output: 15 })
     expect(aiTextPrice('gpt-6.1-terra', 272_001)).toEqual({ input: 2, output: 7.5 })
     expect(aiTextCostMicros('gpt-6.2-sol', 1000, 1000)).toBe(12_000)

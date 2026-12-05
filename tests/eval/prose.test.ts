@@ -42,9 +42,10 @@ const { buildArticleConfig } = await import('../../server/utils/ai/articleConfig
 const { aiModel } = await import('../../server/utils/ai/models')
 const { default: openAi } = await import('../../server/utils/ai/openai')
 const { aiTextPrice } = await import('../../server/utils/ai/spend')
-const { reviewArticle, recheckRevision } = await import('../../server/utils/ai/articleQuality')
+const { reviewArticle, recheckRevision, recheckEdits } = await import('../../server/utils/ai/articleQuality')
 const { articleLanguageUsage, withArticleUsage } = await import('../../server/utils/ai/articleUsage')
-const { aiEmbeddingModelId, aiModelId, articleWriterId } = await import('../../server/utils/ai/modelRegistry')
+const { aiEmbeddingModelId, aiModelId, articleEditorId, articleWriterId } =
+  await import('../../server/utils/ai/modelRegistry')
 // The same harness runs against an older checkout as the control: features it lacks stay off there.
 const research = (await import('../../server/utils/ai/researchEvidence')) as Record<string, unknown>
 const retrieval = (await import('../../server/utils/knowledge/retrieve')) as Record<string, unknown>
@@ -69,7 +70,7 @@ const writers = [
   ...(tiers ?? []).map((tier) => ({ id: articleWriterId(tier), tier, candidate: false })),
   ...(candidate ? [{ id: candidate, tier: 'HIGH' as const, candidate: true }] : []),
 ]
-// A pair is the HIGH writer or a candidate, and the production copy desk or an OpenAI model in its place.
+// A pair is the HIGH writer or a candidate, and the HIGH copy desk or another Claude or OpenAI model in its place.
 const lineups = process.env.PROSE_LINEUPS?.split(',').map((pair) => {
   const [writer = '', desk = ''] = pair.split('+')
   if (writer !== articleWriterId('HIGH') && !isCandidateWriter(writer))
@@ -298,11 +299,12 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
       throw new Error('Required eval credentials are unavailable')
     if (candidate && candidateProvider(candidate) === 'google' && !process.env.GOOGLE_GENERATIVE_AI_API_KEY)
       throw new Error('PROSE_CANDIDATE needs GOOGLE_GENERATIVE_AI_API_KEY')
-    vi.stubGlobal('aiModel', (task: AiTask, model = aiModelId(task)) =>
-      task === 'articleEditor' && deskModel
-        ? deskOverride(deskModel)
-        : wrapLanguageModel({ model: aiModel(task, model), middleware: middleware(model) }),
-    )
+    vi.stubGlobal('aiModel', (task: AiTask, model = aiModelId(task)) => {
+      const id = task === 'articleEditor' && deskModel ? deskModel : model
+      return id === model || id.startsWith('claude-')
+        ? wrapLanguageModel({ model: aiModel(task, id), middleware: middleware(id) })
+        : deskOverride(id)
+    })
     vi.stubGlobal('buildArticleConfig', async (...args: Parameters<typeof buildArticleConfig>) => {
       const result = await buildArticleConfig(...args)
       return {
@@ -324,6 +326,20 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
         return result
       },
     )
+    vi.stubGlobal('recheckEdits', async (...args: Parameters<typeof recheckEdits>) => {
+      const result = await recheckEdits(...args)
+      if (lineups)
+        results.push({
+          stage,
+          recheckEdits: structuredClone({
+            changes: args[3],
+            undone: result.rejected,
+            resolved: result.resolvedIssues,
+            unresolved: result.unresolved,
+          }),
+        })
+      return result
+    })
     vi.stubGlobal('recheckRevision', async (...args: Parameters<typeof recheckRevision>) => {
       const result = await recheckRevision(...args)
       if (lineups)
@@ -515,7 +531,7 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
         for (let repeat = 0; repeat < repeats; repeat++)
           for (const lineup of lineups) {
             candidateModel = isCandidateWriter(lineup.writer) ? lineup.writer : null
-            deskModel = lineup.desk === aiModelId('articleEditor') ? null : lineup.desk
+            deskModel = lineup.desk === articleEditorId('HIGH') ? null : lineup.desk
             const usage = { ...context, articleQuality: 'HIGH' as const }
             stage = `${item.id}/${lineup.id}/${repeat}/draft`
             console.info(stage)
