@@ -1,4 +1,7 @@
-const MAX_SOURCES = 5
+import { FACT_CHECK_LIMITS } from './articleFactCheck'
+
+// The editor's fact check rejects a longer list, so an article must not be saved with one.
+const MAX_SOURCES = FACT_CHECK_LIMITS.maxSources
 
 /**
  * The article page renders each source as a link and requests a favicon for its host, so an entry
