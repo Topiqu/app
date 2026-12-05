@@ -7,6 +7,8 @@ export const proseCases: Array<{
   prompt: string
   brief: string
   knowledge?: string
+  /** A locally indexed copy of a real site (tests/eval/.local/sites): knowledge then comes from the real retrieval. */
+  site?: string
   /** The about page, which retrieval adds to every brief since `pickProfileSource`; absent in older checkouts. */
   profile?: string
   /** A verified YouTube video, appended to the brief the way `researchTopic` does. */

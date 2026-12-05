@@ -21,6 +21,7 @@ import type { ArticleQuality } from '../../shared/utils/articleQuality'
 import { proseCases } from './proseCases'
 import { prosePhrases } from './prosePhrases'
 import { stubArticlePipeline } from './articlePipeline'
+import { localCases, retrieveSiteKnowledge } from './knowledgeSite'
 import { PROSE, PROSE_REVIEW, PROSE_REVISION, REVISION_GROUNDING } from '../../server/utils/ai/prose'
 import { candidateProvider, candidateWriter, evalTextPrice, isCandidateWriter } from './candidateWriter'
 
@@ -43,7 +44,7 @@ const { default: openAi } = await import('../../server/utils/ai/openai')
 const { aiTextPrice } = await import('../../server/utils/ai/spend')
 const { reviewArticle, recheckRevision } = await import('../../server/utils/ai/articleQuality')
 const { articleLanguageUsage, withArticleUsage } = await import('../../server/utils/ai/articleUsage')
-const { aiModelId, articleWriterId } = await import('../../server/utils/ai/modelRegistry')
+const { aiEmbeddingModelId, aiModelId, articleWriterId } = await import('../../server/utils/ai/modelRegistry')
 // The same harness runs against an older checkout as the control: features it lacks stay off there.
 const research = (await import('../../server/utils/ai/researchEvidence')) as Record<string, unknown>
 const retrieval = (await import('../../server/utils/knowledge/retrieve')) as Record<string, unknown>
@@ -93,6 +94,7 @@ const repeats = Number(process.env.PROSE_REPEATS ?? 3)
 const maxUsd = Number(process.env.PROSE_MAX_USD ?? 5)
 if (!Number.isInteger(repeats) || repeats < 1 || repeats > 3 || !Number.isFinite(maxUsd) || maxUsd <= 0 || maxUsd > 20)
   throw new Error('Use PROSE_REPEATS=1..3 and PROSE_MAX_USD in (0,20]')
+proseCases.push(...localCases<(typeof proseCases)[number]>())
 const cases = proseCases.filter(
   (item) => !process.env.PROSE_CASES || process.env.PROSE_CASES.split(',').includes(item.id),
 )
@@ -344,7 +346,15 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
       officialMediaPages: [],
       status: 'completed',
     }))
-    vi.stubGlobal('retrieveKnowledge', async () => ({
+    vi.stubGlobal('aiEmbeddingModel', () => openAi.embedding(aiEmbeddingModelId('knowledge')))
+    vi.stubGlobal('retrieveKnowledge', async (_site: string, topic: string) => {
+      if (!current.site) return fixtureKnowledge()
+      const found = await retrieveSiteKnowledge(current.site, topic)
+      results.push({ stage, retrieval: { topic, brief: found.brief, used: found.used, shortlist: found.shortlist } })
+      save()
+      return found
+    })
+    const fixtureKnowledge = () => ({
       brief: [current.knowledge, knowsProfile ? current.profile : undefined].filter(Boolean).join('\n\n') || null,
       publicUrls: [],
       linkTargets: [],
@@ -354,7 +364,7 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
         : [],
       names: current.knowledge ? ['Internal fixture'] : [],
       tokens: 0,
-    }))
+    })
     vi.stubGlobal('recordAiUsage', async (_site: string, _tokens: number, _action: string, meta: unknown) => {
       results.push({ stage, usage: meta })
     })

@@ -231,6 +231,7 @@ Never do these. They are what makes writing read as machine-made:
 - Do not open with throat-clearing: no "Imagine…", "Let's look at…", "In this article we will…", "First, let's set some assumptions".
 - No rhetorical question as a heading.
 - Do not close a section with an aphorism that restates what the section just said.
+- No heading over a single sentence. A section exists because it has something to say; a point that fits one sentence belongs in the neighbouring section, a list item or a table row.
 - Vary it: sentence length, paragraph length, and the number of paragraphs per section must differ across the article.
 - Write the specific noun. No "it", "this" or "that" standing in for the subject of a paragraph.
 - Never manufacture timeliness with phrases such as "for readers in [month/year]" or "at the time of writing". State a date only when it changes the fact, deadline or decision.
