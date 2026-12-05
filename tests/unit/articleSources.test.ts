@@ -27,8 +27,9 @@ describe('linkableSources', () => {
   })
 
   it('caps the list', () => {
-    const many = Array.from({ length: 9 }, (_, i) => `https://example.com/${i}`)
-    expect(linkableSources(many)).toHaveLength(5)
+    const many = Array.from({ length: 14 }, (_, i) => `https://example.com/${i}`)
+    // As many as the fact check accepts.
+    expect(linkableSources(many)).toHaveLength(10)
     expect(linkableSources(many, 2)).toEqual(['https://example.com/0', 'https://example.com/1'])
   })
 
