@@ -4,8 +4,8 @@ import { generateText, Output } from 'ai'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { stubNitroImports } from '../../helpers/nitroImports'
-import { articleWriterId } from '../../../server/utils/ai/modelRegistry'
 import { ARTICLE_QUALITY_EFFORT } from '../../../shared/utils/articleQuality'
+import { articleEditorId, articleWriterId } from '../../../server/utils/ai/modelRegistry'
 
 async function stubImports() {
   await stubNitroImports(
@@ -209,6 +209,31 @@ describe('AI model integration', () => {
       reasoning: { effort: ARTICLE_QUALITY_EFFORT[quality] },
       text: { format: { type: 'json_schema', strict: true } },
     })
+    expect(result.output).toEqual({ title: 'Verified' })
+  })
+
+  it.each([
+    ['STANDARD', 'claude-haiku-5-5'],
+    ['HIGH', 'claude-sonnet-5-5'],
+    ['ULTRA', 'claude-sonnet-5-5'],
+  ] as const)('sends the %s copy desk to %s in a request Sonnet 5.5 accepts', async (quality, desk) => {
+    const result = await generateText({
+      model: aiModel('articleEditor', articleEditorId(quality)),
+      prompt: 'Review the draft.',
+      output: Output.object({ schema: z.object({ title: z.string() }) }),
+      maxOutputTokens: 2000,
+      providerOptions: aiReasoning('high'),
+    })
+    expect(requests).toHaveLength(1)
+    const body = requests[0]!.body as { thinking?: { type?: string } }
+    expect(body).toMatchObject({
+      model: desk,
+      max_tokens: 18_000,
+      output_config: { effort: 'high', format: { type: 'json_schema' } },
+    })
+    // Sonnet 5.5 answers 400 to a forced tool, to disabled thinking and to a thinking budget.
+    expect(body).not.toHaveProperty('tool_choice')
+    expect(body.thinking?.type ?? 'adaptive').toBe('adaptive')
     expect(result.output).toEqual({ title: 'Verified' })
   })
 

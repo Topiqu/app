@@ -6,6 +6,7 @@ import { isAiAllowanceError } from '~~/shared/utils/aiAllowanceError'
 
 import { slotCounts } from './draftCut'
 import { repairArticleHtml } from './articleHtml'
+import { applyModules, buildModulePrompt, missingModules, moduleSchema } from './articleModules'
 
 export const generateArticle = async (
   clientSiteId: string,
@@ -39,6 +40,7 @@ export const generateArticle = async (
     knowledgeLinks,
     xPostUrls,
     research,
+    articleQuality,
     allowGeneratedImages,
     officialMediaPages,
     publisherMediaPages,
@@ -75,6 +77,7 @@ export const generateArticle = async (
           modules: opts.modules,
           verifyFacts: opts.research !== false,
           noteLanguage: opts.noteLanguage,
+          articleQuality,
         },
       })
       object = pass.draft
@@ -195,27 +198,69 @@ const reviseDraft = async (
   let tokens = 0
   // A non-blocking tone note does not justify a rewrite, which can invent specifics in untouched text.
   if (!review.issues.some((issue) => issue.code === 'assignment_mismatch' && issue.blocking)) {
-    const edited = await auditArticleStep(
-      audit,
-      'revision',
-      () =>
-        askAgainIfUnusable(
+    // Code deletes the repeated sentences it safely can. The findings keep their numbers for the reviser,
+    // which is told the ones already done; with nothing else to fix, no reviser is called at all.
+    const repeated = repetitionEdits(draft, review.issues)
+    const pending = review.issues.some((issue) => !repeated.handled.has(issue)) || !!verificationBrief
+    const forReviser = {
+      ...review,
+      issues: review.issues.map((issue) =>
+        repeated.handled.has(issue)
+          ? {
+              code: issue.code,
+              blocking: false,
+              note: 'Already resolved: the repeated sentences are deleted. Make no edit for it.',
+            }
+          : issue,
+      ),
+    }
+    const edited = !pending
+      ? null
+      : await auditArticleStep(
+          audit,
+          'revision',
           () =>
-            generateText({
-              ...config,
-              instructions,
-              prompt: buildEditPrompt(input.prompt, draft, review, verificationBrief),
-              // Targeted edits need less thinking than writing; reasoning bills as output, at $10/MTok on Sol.
-              providerOptions: aiReasoning('medium'),
-              output: Output.object({ schema: revisionEditsSchema }),
-              abortSignal: withTimeout(input.abortSignal, REVISION_TIMEOUT_MS),
-            }),
-          'Revision edits',
-        ),
-      (result) => ({ revisionMode: 'edits', edits: result.output.edits.length, tokens: result.usage.totalTokens ?? 0 }),
-    )
-    tokens += edited.usage.totalTokens ?? 0
-    const applied = applyRevisionEdits(draft, edited.output)
+            askAgainIfUnusable(
+              () =>
+                generateText({
+                  ...config,
+                  instructions,
+                  prompt: buildEditPrompt(input.prompt, draft, forReviser, verificationBrief),
+                  // Targeted edits need less thinking than writing; reasoning bills as output, at $10/MTok on Sol.
+                  providerOptions: aiReasoning('medium'),
+                  output: Output.object({ schema: revisionEditsSchema }),
+                  abortSignal: withTimeout(input.abortSignal, REVISION_TIMEOUT_MS),
+                }),
+              'Revision edits',
+            ),
+          (result) => ({
+            revisionMode: 'edits',
+            edits: result.output.edits.length,
+            tokens: result.usage.totalTokens ?? 0,
+          }),
+        )
+    tokens += edited?.usage.totalTokens ?? 0
+    const list: RevisionEdits = edited
+      ? { ...edited.output, edits: [...repeated.edits, ...edited.output.edits] }
+      : {
+          edits: repeated.edits,
+          title: null,
+          perex: null,
+          answer: null,
+          keyTakeaways: null,
+          faq: null,
+          videos: null,
+          sources: null,
+        }
+    if (repeated.edits.length)
+      await audit?.record('ARTICLE_GENERATION_STEP_COMPLETED', {
+        stage: 'revision',
+        revisionMode: 'deletions',
+        edits: repeated.edits.length,
+        tokens: 0,
+      })
+    const alone = new Set(review.issues.flatMap((issue, index) => (issue.code === 'tone_mismatch' ? index + 1 : [])))
+    const applied = applyRevisionEdits(draft, list, { alone })
     if (applied.ok) {
       if (applied.skipped)
         await audit?.record('ARTICLE_GENERATION_FALLBACK', {
@@ -224,7 +269,7 @@ const reviseDraft = async (
           outcome: 'partial',
           skipped: applied.skipped,
         })
-      return { draft: applied.draft, changes: applied.changes, mode: 'edits' as const, tokens }
+      return { draft: applied.draft, changes: applied.changes, edits: list, alone, mode: 'edits' as const, tokens }
     }
     await audit?.record('ARTICLE_GENERATION_FALLBACK', {
       stage: 'revision',
@@ -251,7 +296,14 @@ const reviseDraft = async (
   tokens += rewritten.usage.totalTokens ?? 0
   rewritten.output.sources = filterResearchSources(rewritten.output.sources, groundingBrief)
   rewritten.output.content = repairArticleHtml(rewritten.output.content)
-  return { draft: rewritten.output, changes: undefined, mode: 'rewrite' as const, tokens }
+  return {
+    draft: rewritten.output,
+    changes: undefined,
+    edits: undefined,
+    alone: undefined,
+    mode: 'rewrite' as const,
+    tokens,
+  }
 }
 
 /**
@@ -259,11 +311,50 @@ const reviseDraft = async (
  * revision fixed them, and if only removable specifics still block, delete them. Only a blocking finding
  * left after that holds the article.
  */
+/** The FAQ and any missing summary field, written from the finished article before the copy desk reads it. */
+const writeModules = async (draft: ArticleObject, input: EditorialPassInput) => {
+  const { context } = input
+  const wants = missingModules(draft, context.format as ArticleFormat | undefined, context.modules as ArticleModule[])
+  if (!wants) return { draft, tokens: 0 }
+  try {
+    const written = await auditArticleStep(
+      input.audit,
+      'writing',
+      () =>
+        askAgainIfUnusable(
+          () =>
+            generateText({
+              ...input.config,
+              prompt: buildModulePrompt(input.prompt, draft, wants),
+              providerOptions: aiReasoning('medium'),
+              output: Output.object({ schema: moduleSchema }),
+              abortSignal: withTimeout(input.abortSignal, COMPLETION_TIMEOUT_MS),
+            }),
+          'Article modules',
+        ),
+      (result) => ({
+        written: Object.entries(wants).flatMap(([field, wanted]) => (wanted ? field : [])),
+        tokens: result.usage.totalTokens ?? 0,
+      }),
+      { modules: true },
+    )
+    const grounding = [context.researchBrief, context.knowledgeBrief].filter(Boolean).join('\n')
+    return { draft: applyModules(draft, written.output, grounding), tokens: written.usage.totalTokens ?? 0 }
+  } catch (error) {
+    if (isAiAllowanceError(error) || input.abortSignal?.aborted) throw error
+    await reportCaughtError('Article modules failed; the article goes on without them', error, {
+      clientSiteId: input.clientSiteId,
+    })
+    return { draft, tokens: 0 }
+  }
+}
+
 const editorialPass = async (written: ArticleObject, input: EditorialPassInput) => {
   const { audit, context, abortSignal } = input
   // The review and the reader both get sound markup, whichever step produced the defect.
   const content = repairArticleHtml(written.content)
-  const draft = content === written.content ? written : { ...written, content }
+  const modules = await writeModules(content === written.content ? written : { ...written, content }, input)
+  const draft = modules.draft
   const first = await auditArticleStep(
     audit,
     'review',
@@ -273,13 +364,14 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
       issueCodes: result.review.issues.map((issue) => issue.code),
       blockingCodes: result.review.issues.filter((issue) => issue.blocking).map((issue) => issue.code),
       issues: auditIssues(result.review.issues),
+      evidence: result.evidence,
       tokens: result.usage.totalTokens ?? 0,
     }),
     { pass: 1 },
   )
   const groundingBrief = [input.groundingBrief, first.verificationBrief].filter(Boolean).join('\n') || null
   const verification = first.verdicts ? [first.verdicts] : []
-  let tokens = first.usage.totalTokens ?? 0
+  let tokens = (first.usage.totalTokens ?? 0) + modules.tokens
   const unrevised = (): EditorialOutcome => ({
     ...first.review,
     revised: false,
@@ -313,6 +405,54 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
       { pass },
     )
 
+  /**
+   * The check of an edit list. A unit the checker rejects is undone by applying the list again without it,
+   * and its finding is open again with the severity the first review gave it.
+   */
+  const checkEdits = (
+    revisedDraft: ArticleObject,
+    list: RevisionEdits,
+    changes: RevisionChange[],
+    alone?: ReadonlySet<number>,
+  ) =>
+    auditArticleStep(
+      audit,
+      'review',
+      async () => {
+        const result = await recheckEdits(revisedDraft, first.review.issues, recheckContext, changes)
+        const undone = new Set(result.rejected.map(({ unit }) => unit))
+        const kept = undone.size ? applyRevisionEdits(draft, list, { skipUnits: undone, alone }) : null
+        // With every edit undone, the draft the first review read is what remains.
+        const current = kept ? (kept.ok ? kept.draft : draft) : revisedDraft
+        const numbers = new Set(
+          changes.flatMap((change) => (change.unit && undone.has(change.unit) ? (change.finding ?? []) : [])),
+        )
+        const reopened = first.review.issues.filter((_, index) => numbers.has(index + 1))
+        const review = reviewWithStructure(current, recheckContext, [...new Set([...result.open, ...reopened])])
+        return {
+          draft: current,
+          ...review,
+          resolved: result.resolvedIssues.filter((issue) => !reopened.includes(issue)),
+          unresolved: result.unresolved,
+          units: new Set(changes.flatMap((change) => change.unit ?? [])).size,
+          undone: result.rejected,
+          tokens: result.usage.totalTokens ?? 0,
+        }
+      },
+      (result) => ({
+        approved: result.approved,
+        issueCodes: result.issues.map((issue) => issue.code),
+        blockingCodes: result.issues.filter((issue) => issue.blocking).map((issue) => issue.code),
+        issues: auditIssues(result.issues),
+        resolved: result.resolved.length,
+        unresolved: result.unresolved,
+        units: result.units,
+        undone: result.undone,
+        tokens: result.tokens,
+      }),
+      { pass: 2 },
+    )
+
   let revised: ArticleObject | null = null
   try {
     context.onProgress?.('revising')
@@ -325,20 +465,30 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
     )
     tokens += revision.tokens
     revised = revision.draft
-    const checked = await recheck(revision.draft, draft, first.review.issues, revision.changes)
-    tokens += checked.usage.totalTokens ?? 0
+    // An edit list is checked edit by edit and what the check rejects is undone; a rewrite has no edits to undo.
+    const checked = revision.edits
+      ? await checkEdits(revision.draft, revision.edits, revision.changes, revision.alone)
+      : await recheck(revision.draft, draft, first.review.issues).then((result) => ({
+          draft: revision.draft,
+          ...result.review,
+          resolved: result.resolvedIssues,
+          tokens: result.usage.totalTokens ?? 0,
+        }))
+    tokens += checked.tokens
+    revised = checked.draft
     let review: EditorialOutcome = {
-      ...checked.review,
+      issues: checked.issues,
+      approved: checked.approved,
       revised: true,
       checkedAfterRevision: true,
-      resolvedIssues: checked.resolvedIssues,
+      resolvedIssues: checked.resolved,
       verification,
       revisionMode: revision.mode,
     }
 
-    const blocking = checked.review.issues.filter((issue) => issue.blocking)
+    const blocking = checked.issues.filter((issue) => issue.blocking)
     if (blocking.length && blocking.every(isRemovable)) {
-      const base = revision.draft
+      const base = checked.draft
       try {
         context.onProgress?.('revising')
         const removal = await auditArticleStep(
@@ -378,14 +528,14 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
           const improved =
             second.resolvedIssues.length > 0 && !second.introduced.length && stillBlocking < blocking.length
           if (second.review.approved || improved) {
-            const tips = checked.review.issues.filter((issue) => !issue.blocking)
+            const tips = checked.issues.filter((issue) => !issue.blocking)
             const issues = [...second.review.issues, ...tips].slice(0, 6)
             revised = applied.draft
             review = {
               ...review,
               issues,
               approved: !issues.some((issue) => issue.blocking),
-              resolvedIssues: [...checked.resolvedIssues, ...second.resolvedIssues],
+              resolvedIssues: [...checked.resolved, ...second.resolvedIssues],
               removalPass: true,
             }
           }
@@ -477,6 +627,7 @@ export const streamArticle = async (
     xPostUrls,
     researchSources,
     research,
+    articleQuality,
     allowGeneratedImages,
     officialMediaPages,
     publisherMediaPages,
@@ -550,6 +701,7 @@ export const streamArticle = async (
         verifyFacts: opts.research !== false,
         illustrative: true,
         noteLanguage: opts.noteLanguage,
+        articleQuality,
         onProgress,
       },
     }).catch(async (error) => {

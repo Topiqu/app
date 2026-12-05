@@ -35,6 +35,11 @@ const articleLinksSchema = z.object({
         paragraph: z.number().int().describe('Number of the paragraph that contains the anchor'),
         anchor: z.string().max(80).describe('Words copied exactly from that paragraph'),
         target: z.string().max(64).describe('ID of a listed article, or W number of a listed website page'),
+        card: z
+          .boolean()
+          .describe(
+            'For a listed product only: true when the article recommends this product to the reader at that point; false when it merely mentions it, lists it beside the recommendation or advises against it. false for everything else.',
+          ),
       }),
     )
     .max(MAX_ARTICLE_LINKS + MAX_SITE_LINKS),
@@ -181,7 +186,7 @@ export const insertArticleLinks = (
   }
   const ordered = [...links].sort((a, b) => Number(b.target === subject) - Number(a.target === subject))
 
-  for (const { paragraph, anchor, target } of ordered) {
+  for (const { paragraph, anchor, target, card } of ordered) {
     const article = articles.get(target)
     const page = pages.get(target)
     const element = paragraphs[paragraph]
@@ -196,7 +201,10 @@ export const insertArticleLinks = (
       if (!wrapPhrase($, element, phrase, page.url)) continue
       linkedUrls.add(page.url)
       siteLinks++
-      if (page.productId && !carded.has(page.productId)) addCard(element, { ...page, productId: page.productId })
+      // A link takes the reader to what the sentence names; a card is the article's recommendation. A product
+      // the text advises against was linked and so carded, right above the sentence telling the reader to skip it.
+      if (card && page.productId && !carded.has(page.productId))
+        addCard(element, { ...page, productId: page.productId })
     } else continue
     usedParagraphs.add(paragraph)
   }

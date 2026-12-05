@@ -571,3 +571,84 @@ describe('tone findings', () => {
     expect(instructions).toContain('Presenting an opposing view that the requested structure calls for is neither')
   })
 })
+
+describe('evidence behind a blocking finding', () => {
+  const sentence = 'Developers have not confirmed whether Ciri passed the Trial of Grasses.'
+  const desk = (issue: Record<string, unknown>) =>
+    ({ output: { issues: [issue] }, usage: { totalTokens: 20 } }) as never
+  const verified = () =>
+    vi.mocked(generatePlainText).mockResolvedValue({
+      text: `SUPPORTED: Ciri is the protagonist. ${url}`,
+      sources: [{ sourceType: 'url', url }],
+      usage: { totalTokens: 30 },
+    } as never)
+  const rule = {
+    code: 'invented_detail',
+    note: 'No source states what the developers confirmed.',
+    excerpt: sentence,
+    claim: 'rule',
+    blocking: true,
+  }
+
+  it('overrules the desk when the passage its note quotes carries no new specific', async () => {
+    const quoted = {
+      code: 'invented_detail',
+      note: `"${sentence}" ascribes a motive without a source.`,
+      blocking: true,
+    }
+    vi.mocked(generateStructuredText).mockResolvedValue(desk(quoted))
+    const result = await reviewArticle(draft, { ...context, researchBrief: sentence, verifyFacts: false })
+    expect(result.review).toMatchObject({ approved: true, issues: [{ code: 'invented_detail', blocking: false }] })
+    expect(result.evidence).toEqual({ overruled: 1, nominated: 0, cleared: 0 })
+  })
+
+  it('reads a stance the assignment does not state as a complaint about the voice', async () => {
+    const mismatch = { code: 'assignment_mismatch', note: 'The piece is too polite for the brief.', blocking: true }
+    vi.mocked(generateStructuredText).mockResolvedValue(desk({ ...mismatch, assignmentExcerpt: 'a sarcastic tone' }))
+    const voice = await reviewArticle(draft, { ...context, verifyFacts: false })
+    expect(voice.review).toMatchObject({ approved: true, issues: [{ code: 'tone_mismatch', blocking: false }] })
+
+    vi.mocked(generateStructuredText).mockResolvedValue(desk({ ...mismatch, assignmentExcerpt: 'Witcher 4 news' }))
+    const stance = await reviewArticle(draft, { ...context, verifyFacts: false })
+    expect(stance.review).toMatchObject({ approved: false, issues: [{ code: 'assignment_mismatch', blocking: true }] })
+  })
+
+  it('lets the web check clear a rule the copy desk doubted', async () => {
+    verified()
+    vi.mocked(generateStructuredText)
+      .mockResolvedValueOnce(desk(rule))
+      .mockResolvedValueOnce({
+        output: { verdicts: [{ id: 1, verdict: 'SUPPORTED', finding: 'The studio said so.' }] },
+        usage: { totalTokens: 7 },
+      } as never)
+    const result = await reviewArticle(draft, context)
+    expect(result.review).toEqual({ approved: true, issues: [] })
+    expect(result.evidence).toEqual({ overruled: 0, nominated: 1, cleared: 1 })
+    expect(result.usage.totalTokens).toBe(57)
+    expect(JSON.parse(vi.mocked(generateStructuredText).mock.calls[1]![0].prompt as string).claims).toEqual([
+      { id: 1, text: sentence },
+    ])
+  })
+
+  it('holds the article when the web check does not find the rule, or cannot run', async () => {
+    verified()
+    vi.mocked(generateStructuredText)
+      .mockResolvedValueOnce(desk(rule))
+      .mockResolvedValueOnce({
+        output: { verdicts: [{ id: 1, verdict: 'UNSUPPORTED', finding: 'No source states it.' }] },
+        usage: { totalTokens: 7 },
+      } as never)
+    const unsupported = await reviewArticle(draft, context)
+    expect(unsupported.review).toMatchObject({
+      approved: false,
+      issues: [{ code: 'unsupported_claim', key: 'correctClaim', blocking: true }],
+    })
+
+    vi.stubGlobal('reportCaughtError', vi.fn())
+    vi.mocked(generateStructuredText)
+      .mockResolvedValueOnce(desk(rule))
+      .mockRejectedValueOnce(new Error('search unavailable'))
+    const failed = await reviewArticle(draft, context)
+    expect(failed.review).toMatchObject({ approved: false, issues: [{ code: 'invented_detail', blocking: true }] })
+  })
+})

@@ -20,7 +20,7 @@ async function stubImports() {
 
 await stubImports()
 
-const { reviewArticle } = await import('../../../server/utils/ai/articleQuality')
+const { recheckEdits, recheckRevision, reviewArticle } = await import('../../../server/utils/ai/articleQuality')
 
 vi.mock('ai', async (importOriginal) => ({
   ...(await importOriginal<typeof import('ai')>()),
@@ -34,6 +34,55 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.mocked(generateText).mockReset()
+})
+
+describe('copy desk per quality', () => {
+  const draft = { title: 'Dvě slova', perex: 'Srovnání významů.', content: '<p>Text.</p>' }
+  const context = { prompt: 'Porovnej dvě slova', researchBrief: null, verifyFacts: false }
+  const desks = [
+    [undefined, 'claude-haiku-5-5'],
+    ['STANDARD', 'claude-haiku-5-5'],
+    ['HIGH', 'claude-sonnet-5-5'],
+    ['ULTRA', 'claude-sonnet-5-5'],
+  ] as const
+  beforeEach(() => vi.stubGlobal('aiModel', (_task: string, model = 'claude-haiku-5-5') => model))
+
+  it.each(desks)('reviews %s with %s', async (articleQuality, desk) => {
+    await reviewArticle(draft, { ...context, articleQuality })
+    expect(vi.mocked(generateText).mock.calls.at(-1)![0].model).toBe(desk)
+  })
+
+  it.each(desks)('rechecks a %s revision with %s', async (articleQuality, desk) => {
+    vi.mocked(generateText).mockResolvedValue({
+      output: { findings: [{ id: 1, resolved: true, reason: '' }], introduced: [], omitted: [] },
+      usage: {},
+    } as never)
+    const issues = [{ code: 'hedging' as const, note: 'State the offer directly.', blocking: false }]
+    await recheckRevision(draft, draft, issues, { ...context, articleQuality })
+    expect(vi.mocked(generateText).mock.calls.at(-1)![0].model).toBe(desk)
+  })
+
+  it('holds a revision only for a checkable change the checker lists, not for advice or voice', async () => {
+    const note = 'Quoted passage and the edit needed.'
+    const recheck = async (kind: string) => {
+      vi.mocked(generateText).mockResolvedValue({
+        output: { findings: [{ id: 1, resolved: true, reason: '' }], introduced: [{ kind, note }], omitted: [] },
+        usage: {},
+      } as never)
+      const issues = [{ code: 'hedging' as const, note: 'State the offer directly.', blocking: false }]
+      return recheckRevision(draft, draft, issues, context)
+    }
+    for (const kind of ['specific', 'rule']) {
+      const held = await recheck(kind)
+      expect(held.review.approved).toBe(false)
+      expect(held.introduced).toEqual([{ code: 'invented_detail', note, blocking: true }])
+    }
+    const advised = await recheck('advice')
+    expect(advised.review).toEqual({ approved: true, issues: [{ code: 'unsupported_claim', note, blocking: false }] })
+    expect(advised.introduced).toEqual([])
+    const voiced = await recheck('voice')
+    expect(voiced.review).toEqual({ approved: true, issues: [] })
+  })
 })
 
 describe('comparison table review', () => {
@@ -154,3 +203,48 @@ describe('copy desk answer', () => {
 })
 
 beforeEach(stubImports)
+
+describe('the check of an edit list', () => {
+  const draft = { title: 'Dvě slova', perex: 'Srovnání významů.', content: '<p>Text.</p>' }
+  const context = { prompt: 'Porovnej dvě slova', researchBrief: null, verifyFacts: false }
+  const issues = [
+    { code: 'broken_structure' as const, note: 'Add the table.', key: 'module.table' as const, blocking: true },
+    { code: 'hedging' as const, note: 'State the offer directly.', blocking: false },
+    { code: 'unsupported_claim' as const, note: 'Remove the claim.', blocking: true },
+  ]
+  const changes = [
+    { unit: 1, finding: 2, before: 'maybe', after: 'yes', previous: '', next: '' },
+    { unit: 2, finding: 3, before: 'claim', after: '', previous: '', next: '' },
+  ]
+
+  it('numbers findings by their place in the review and reports only the units it was given', async () => {
+    vi.mocked(generateText).mockResolvedValue({
+      output: {
+        findings: [
+          { id: 2, resolved: true, reason: '' },
+          { id: 3, resolved: false, reason: 'Still there.' },
+        ],
+        units: [
+          { unit: 1, verdict: 'keep', reason: 'none', note: '' },
+          { unit: 2, verdict: 'reject', reason: 'continuity', note: 'The next sentence leans on it.' },
+          { unit: 9, verdict: 'reject', reason: 'introduced', note: 'No such unit.' },
+        ],
+      },
+      usage: {},
+    } as never)
+    const result = await recheckEdits(draft, issues, context, changes)
+    // The structure finding is code's to judge, so the model is asked about findings 2 and 3 only.
+    const prompt = JSON.parse(vi.mocked(generateText).mock.calls.at(-1)![0].prompt as string)
+    expect(prompt.findings.map((finding: { id: number }) => finding.id)).toEqual([2, 3])
+    expect(prompt.changes.map((unit: { unit: number }) => unit.unit)).toEqual([1, 2])
+    expect(result.resolvedIssues).toEqual([issues[1]])
+    expect(result.open).toEqual([issues[2]])
+    expect(result.rejected).toEqual([{ unit: 2, reason: 'continuity', note: 'The next sentence leans on it.' }])
+  })
+
+  it('asks nobody when the edit list changed nothing', async () => {
+    const result = await recheckEdits(draft, issues, context, [])
+    expect(generateText).not.toHaveBeenCalled()
+    expect(result.open).toEqual([issues[1], issues[2]])
+  })
+})

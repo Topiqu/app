@@ -480,6 +480,7 @@ For our own products the first-party entry is the specification: state its figur
 
   return {
     language: articleLanguage,
+    articleQuality: writingQuality,
     allowGeneratedImages: allowGeneratedImages && hasAiPlan(plan) && !features?.some((feature) => !feature.isActive),
     officialMediaPages: researchResult.officialMediaPages,
     publisherMediaPages: publisherPages([...(knowledge?.linkTargets ?? []), ...(knowledge?.pages ?? [])], {

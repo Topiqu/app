@@ -149,3 +149,28 @@ describe('product overview', () => {
     expect(formatProductOverview([])).toBe('')
   })
 })
+
+describe('product attributes the overview shows', () => {
+  const sauce = (name: string, heat: string, content: string) => ({
+    text: [name, 'Brand: My-Chilli', `Heat: ${heat}`, `Content: ${content}`, 'Maker: My-Chilli', 'A sauce.'].join('\n'),
+  })
+  const products = [
+    sauce('BBQ', '2/5', '185 ml'),
+    sauce('Ketchup', '3/5', '240 g'),
+    { text: 'Gift box\nPieces: 3\nA set of three.' },
+  ]
+
+  it('offers the gate the attributes at least two products carry with different values', async () => {
+    const { overviewAttributeKeys } = await import('../../server/utils/knowledge/retrieve')
+    // "Maker" is the same everywhere and "Pieces" sits on one product: neither helps choose.
+    expect(overviewAttributeKeys(products)).toEqual(['Heat', 'Content'])
+    expect(overviewAttributeKeys(products.slice(0, 1))).toEqual([])
+  })
+
+  it('narrows a product line to the chosen attributes and shows them all when none was chosen', async () => {
+    const { productAttributes } = await import('../../server/utils/knowledge/retrieve')
+    expect(productAttributes(products[1]!.text, new Set(['heat']))).toBe('Heat: 3/5')
+    expect(productAttributes(products[2]!.text, new Set(['heat']))).toBe('')
+    expect(productAttributes(products[1]!.text, new Set())).toBe('Heat: 3/5; Content: 240 g; Maker: My-Chilli')
+  })
+})

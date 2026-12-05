@@ -76,6 +76,9 @@ async function stubImports() {
     'isRemovable',
     'reviewArticle',
     'recheckRevision',
+    'recheckEdits',
+    'repetitionEdits',
+    'reviewWithStructure',
     'revisionEvidence',
     'AUTHOR_ACCOUNT_RULE',
     'SOURCE_CONFLICT_RULE',
@@ -124,14 +127,21 @@ const rejected = {
   ],
 }
 const approved = { issues: [] }
-const fixed = { findings: [{ id: 1, resolved: true }], introduced: [] }
-const unfixed = { findings: [{ id: 1, resolved: false }], introduced: [] }
+const fixed = { findings: [{ id: 1, resolved: true }], introduced: [], units: [] }
+const unfixed = { findings: [{ id: 1, resolved: false }], introduced: [], units: [] }
 const response = (object: unknown, totalTokens: number) => ({ output: object, usage: { totalTokens } })
+/** The checker's verdict that the first unit of edits must not be published. */
+const undone = (reason: 'introduced' | 'lost' | 'continuity', note: string) => ({
+  unit: 1,
+  verdict: 'reject',
+  reason,
+  note,
+})
 /** The edit list the reviser returns for a revised draft; only a reversed stance gets a full rewrite. */
 const asEdits = (revision: Partial<typeof draft>) => ({
   edits:
     revision.content && revision.content !== draft.content
-      ? [{ find: draft.content, replace: revision.content, insertAfter: false }]
+      ? [{ find: draft.content, replace: revision.content, insertAfter: false, finding: 1 }]
       : [],
   title: revision.title && revision.title !== draft.title ? revision.title : null,
   perex: null,
@@ -156,8 +166,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('manual editorial review', () => {
-  it('holds a stylistic revision that deletes a supported answer requested by the assignment', async () => {
-    const note = 'Restore the supported compatibility exception requested in the assignment.'
+  it('undoes a stylistic revision that deleted a supported answer, and publishes the reviewed text', async () => {
+    const note = 'The edit dropped the compatibility exception the assignment asks for.'
     const revision = { ...draft, content: '<h2>Compatibility</h2><p>Some games work.</p>' }
     vi.mocked(generateStructuredText)
       .mockResolvedValueOnce(
@@ -168,14 +178,16 @@ describe('manual editorial review', () => {
       )
       .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
       .mockResolvedValueOnce(
-        response({ findings: [{ id: 1, resolved: true }], introduced: [], omitted: [{ note }] }, 5) as never,
+        response({ findings: [{ id: 1, resolved: true }], units: [undone('lost', note)] }, 5) as never,
       )
     const generation = await streamArticle('site', 'Explain the compatibility exception.', { research: false })
-    expect(await generation.review(draft)).toEqual(revision)
+    // The edit is gone, so its finding is open again with the severity the first review gave it: a tip.
+    expect(await generation.review(draft)).toEqual(draft)
     expect(generation.editorialReview).toMatchObject({
-      approved: false,
+      approved: true,
       checkedAfterRevision: true,
-      issues: [{ code: 'missing_specifics', note, blocking: true }],
+      issues: [{ code: 'repetition', blocking: false }],
+      resolvedIssues: [],
     })
     expect(generateStructuredText).toHaveBeenCalledTimes(3)
   })
@@ -462,7 +474,7 @@ describe('manual editorial review', () => {
     vi.mocked(generateStructuredText)
       .mockResolvedValueOnce(response(edits, 10) as never)
       .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
-      .mockResolvedValueOnce(response({ findings: [], introduced: [] }, 5) as never)
+      .mockResolvedValueOnce(response({ findings: [], introduced: [], units: [] }, 5) as never)
     const generation = await streamArticle('site', 'Write a guide', { research: false })
 
     expect(await generation.review(draft)).toEqual(revision)
@@ -471,24 +483,25 @@ describe('manual editorial review', () => {
     expect(generation.editorialReview?.issues.every((issue) => !issue.blocking)).toBe(true)
   })
 
-  it('never approves a held text on a second look when the deletion pass changed nothing', async () => {
+  it('holds the reviewed text when its fix was undone and the deletion pass changed nothing', async () => {
     const revision = { ...draft, content: '<p>The fine is up to 7 million.</p>' }
     vi.mocked(generateStructuredText)
       .mockResolvedValueOnce(response(rejected, 10) as never)
       .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
       .mockResolvedValueOnce(
         response(
-          { findings: [{ id: 1, resolved: true }], introduced: [{ note: 'Remove "7 million"; no source.' }] },
+          { findings: [{ id: 1, resolved: true }], units: [undone('introduced', '"7 million" has no source.')] },
           5,
         ) as never,
       )
       .mockResolvedValueOnce(response(asEdits({}), 2) as never)
     const generation = await streamArticle('site', 'Write a report', { research: false })
 
-    expect((await generation.review(draft)).content).toBe(revision.content)
+    // The invented figure never ships: the edit is undone and the finding it served blocks again.
+    expect((await generation.review(draft)).content).toBe(draft.content)
     expect(generation.editorialReview).toMatchObject({
       approved: false,
-      issues: [{ code: 'invented_detail', blocking: true }],
+      issues: [{ code: 'unsupported_claim', blocking: true }],
     })
     // No third check: it would read the same text that the second one held.
     expect(generateStructuredText).toHaveBeenCalledTimes(4)
@@ -542,7 +555,7 @@ describe('manual editorial review', () => {
       .mockResolvedValueOnce(response(edits, 10) as never)
       .mockRejectedValueOnce(truncated)
       .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
-      .mockResolvedValueOnce(response({ findings: [{ id: 1, resolved: true }], introduced: [] }, 5) as never)
+      .mockResolvedValueOnce(response({ findings: [{ id: 1, resolved: true }], introduced: [], units: [] }, 5) as never)
     const generation = await streamArticle('site', 'Write a guide', { research: false })
 
     expect(await generation.review(draft)).toEqual(revision)
@@ -558,22 +571,22 @@ describe('manual editorial review', () => {
   describe('a revision that adds an ungrounded specific', () => {
     const revision = { ...draft, content: '<p>The fine is up to 7 million.</p>' }
     const added = response(
-      { findings: [{ id: 1, resolved: true }], introduced: [{ note: 'Remove "up to 7 million"; no source.' }] },
+      { findings: [{ id: 1, resolved: true }], units: [undone('introduced', '"up to 7 million" has no source.')] },
       5,
     )
     const removal = (find: string, replace: string) =>
-      response({ ...asEdits({}), edits: [{ find, replace, insertAfter: false }] }, 3)
+      response({ ...asEdits({}), edits: [{ find, replace, insertAfter: false, finding: 1 }] }, 3)
 
-    it('deletes it in a second, removal-only pass and then publishes', async () => {
+    it('undoes it, deletes the claim it was meant to fix in a removal-only pass and then publishes', async () => {
       vi.mocked(generateStructuredText)
         .mockResolvedValueOnce(response(rejected, 10) as never)
         .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
         .mockResolvedValueOnce(added as never)
-        .mockResolvedValueOnce(removal('<p>The fine is up to 7 million.</p>', '') as never)
+        .mockResolvedValueOnce(removal('<p>A draft.</p>', '') as never)
         .mockResolvedValueOnce(response(fixed, 2) as never)
       const generation = await streamArticle('site', 'Write a report', { research: false })
 
-      expect((await generation.review(draft)).content).toBe('')
+      expect((await generation.review(draft)).content).toBe('<h2>Ciri</h2>')
       expect(generation.editorialReview).toMatchObject({ approved: true, removalPass: true, revisionMode: 'edits' })
       expect(generation.editorialTokens).toBe(40)
       // The removal pass runs on the cheap copy-desk model, never the writer.
@@ -586,14 +599,14 @@ describe('manual editorial review', () => {
         .mockResolvedValueOnce(response(rejected, 10) as never)
         .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
         .mockResolvedValueOnce(added as never)
-        .mockResolvedValueOnce(removal('up to 7 million', 'several million') as never)
+        .mockResolvedValueOnce(removal('A draft.', 'Several drafts.') as never)
       const generation = await streamArticle('site', 'Write a report', { research: false })
 
-      expect((await generation.review(draft)).content).toBe(revision.content)
+      expect((await generation.review(draft)).content).toBe(draft.content)
       expect(generation.editorialReview).toMatchObject({
         approved: false,
-        issues: [{ code: 'invented_detail', blocking: true }],
-        resolvedIssues: rejected.issues,
+        issues: [{ code: 'unsupported_claim', blocking: true }],
+        resolvedIssues: [],
       })
       expect(generateStructuredText).toHaveBeenCalledTimes(4)
     })
@@ -602,14 +615,18 @@ describe('manual editorial review', () => {
   it('keeps a deletion that cleared one finding while another still holds the article', async () => {
     vi.stubGlobal('reportCaughtError', vi.fn())
     const revision = { ...draft, content: '<p>The office approves it in 30 days.</p><p>Bring the drawing.</p>' }
+    const second = { code: 'unsupported_claim', note: 'Remove the unsupported approval deadline.', blocking: true }
     vi.mocked(generateStructuredText)
-      .mockResolvedValueOnce(response(rejected, 10) as never)
+      .mockResolvedValueOnce(response({ issues: [...rejected.issues, second] }, 10) as never)
       .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
       .mockResolvedValueOnce(
         response(
           {
-            findings: [{ id: 1, resolved: false, reason: 'The claim is reworded, not removed.' }],
-            introduced: [{ note: 'Remove "in 30 days"; no source.' }],
+            findings: [
+              { id: 1, resolved: false, reason: 'The claim is reworded, not removed.' },
+              { id: 2, resolved: false, reason: 'The deadline is still there.' },
+            ],
+            units: [{ unit: 1, verdict: 'keep', reason: 'none', note: '' }],
           },
           5,
         ) as never,
@@ -618,7 +635,7 @@ describe('manual editorial review', () => {
         response(
           {
             ...asEdits({}),
-            edits: [{ find: '<p>The office approves it in 30 days.</p>', replace: '', insertAfter: false }],
+            edits: [{ find: '<p>The office approves it in 30 days.</p>', replace: '', insertAfter: false, finding: 2 }],
           },
           3,
         ) as never,
@@ -627,8 +644,8 @@ describe('manual editorial review', () => {
         response(
           {
             findings: [
-              { id: 1, resolved: true, reason: '' },
-              { id: 2, resolved: false, reason: 'Still claims characters return.' },
+              { id: 1, resolved: false, reason: 'Still claims characters return.' },
+              { id: 2, resolved: true, reason: '' },
             ],
             introduced: [],
           },
@@ -659,7 +676,7 @@ describe('manual editorial review', () => {
       .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
       .mockResolvedValueOnce(
         // Blocking findings now precede prose suggestions before the review's issue cap.
-        response({ findings: [{ id: 1, resolved: true, reason: '' }], introduced: [] }, 5) as never,
+        response({ findings: [{ id: 1, resolved: true, reason: '' }], introduced: [], units: [] }, 5) as never,
       )
     const generation = await streamArticle('site', 'Write a report', { research: false })
 
@@ -675,7 +692,10 @@ describe('manual editorial review', () => {
       .mockResolvedValueOnce(response({ issues: [tone] }, 10) as never)
       .mockResolvedValueOnce(response(asEdits(revision), 20) as never)
       .mockResolvedValueOnce(
-        response({ findings: [{ id: 1, resolved: false, reason: 'Still polite.' }], introduced: [] }, 5) as never,
+        response(
+          { findings: [{ id: 1, resolved: false, reason: 'Still polite.' }], introduced: [], units: [] },
+          5,
+        ) as never,
       )
     const generation = await streamArticle('site', 'Write a report', { research: false })
 
@@ -756,7 +776,10 @@ describe('manual editorial review', () => {
 
     await generation.review(draft)
     const recheck = JSON.parse(vi.mocked(generateStructuredText).mock.calls[2]![0].prompt as string)
-    expect(recheck.changes).toEqual([{ before: draft.content, after: revision.content }])
+    // One unit per finding, each edit with the text around it so the checker can tell whether it still reads.
+    expect(recheck.changes).toEqual([
+      { unit: 1, edits: [{ finding: 1, previous: '', next: '', before: draft.content, after: revision.content }] },
+    ])
     expect(recheck).not.toHaveProperty('originalDraft')
     // Edits think at medium effort; the writer and a full rewrite keep the quality tier's effort.
     const { aiReasoning } = await import('../../../server/utils/ai/reasoning')

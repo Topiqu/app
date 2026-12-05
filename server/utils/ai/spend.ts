@@ -23,7 +23,7 @@ export const aiSpendSiteId = (explicit?: string) => {
 }
 
 // USD per million tokens = micro-USD per token. Standard public rates, with no assumed cache discount.
-// Sources: developers.openai.com/api/docs/pricing and anthropic.com/claude-haiku-5-5.
+// Sources: developers.openai.com/api/docs/pricing and platform.claude.com/docs/en/about-claude/pricing.
 export const aiTextPrice = (model: string, input: number) => {
   switch (model) {
     case 'gpt-6-luna':
@@ -36,6 +36,8 @@ export const aiTextPrice = (model: string, input: number) => {
       return input > 272_000 ? { input: 4, output: 15 } : { input: 2, output: 10 }
     case 'claude-haiku-5-5':
       return input > 100_000 ? { input: 0.5, output: 2.5 } : { input: 0.1, output: 0.5 }
+    case 'claude-sonnet-5-5':
+      return { input: 2, output: 10 }
     case 'text-embedding-3-small':
       return { input: 0.02, output: 0 }
     default:

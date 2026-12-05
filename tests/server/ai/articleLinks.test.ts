@@ -35,7 +35,7 @@ const body =
   '<h2>Zahrada</h2><p>Kompost na zahradě zlepší půdu.</p><p>Zdravá půda drží vodu.</p>' +
   '<figure><figcaption>Kompost v zahradě</figcaption></figure><blockquote><p>Kompost je zlato.</p></blockquote>'
 
-const link = (paragraph: number, anchor: string, target: string) => ({ paragraph, anchor, target })
+const link = (paragraph: number, anchor: string, target: string, card = true) => ({ paragraph, anchor, target, card })
 const insertLinks = (...args: Parameters<typeof insertArticleLinks>) => insertArticleLinks(...args).html
 
 describe('insertArticleLinks', () => {
@@ -116,6 +116,20 @@ describe('insertArticleLinks', () => {
     )
     // The card's own link counts as linked, so relinking a carded body adds neither.
     expect(insertArticleLinks(result.html, [link(0, 'Hnojivo', 'W2')], [], 'cs', sites).productIds).toEqual([])
+  })
+
+  it('links a product the article only mentions or advises against, without a card', () => {
+    const list = '<ul><li>Hnojivo doplní dusík.</li><li>Rýč bychom napoprvé nechali stranou.</li></ul>'
+    const result = insertArticleLinks(
+      list,
+      [link(0, 'Hnojivo', 'W2'), link(1, 'Rýč', 'W3', false)],
+      candidates,
+      'cs',
+      sites,
+    )
+    expect(result).toMatchObject({ siteLinks: 2, productIds: ['p1'] })
+    expect(result.html).toContain('<a href="https://shop.test/ryc">Rýč</a>')
+    expect(result.html).not.toContain('data-product-id="p2"')
   })
 
   it('links the subject before the website pages that would use up the cap', () => {
