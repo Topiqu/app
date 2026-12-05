@@ -10,8 +10,14 @@ import { isAiAllowanceError } from '~~/shared/utils/aiAllowanceError'
 import { copyProductImages } from '../knowledge/productImage'
 
 export const MAX_ARTICLE_LINKS = 3
+/** Pages of the publisher's site that are not products. */
 export const MAX_SITE_LINKS = 2
-// Products the assignment itself names; the two caps above guard against advertising nobody asked for.
+// A product is linked only where the text names it, so the article's own choice bounds these: with products
+// sharing the cap of two, an article recommending four linked one and left three for the reader to search for.
+export const MAX_PRODUCT_LINKS = 4
+// Cards are the loud part of a recommendation; the links stay plain text.
+export const MAX_PRODUCT_CARDS = 2
+// Products the assignment itself names; the caps above guard against advertising nobody asked for.
 export const MAX_NAMED_CARDS = 4
 const CANDIDATE_POOL = 200
 // Most sites have fewer published articles, so the model sees all of them; shared tags only decide
@@ -42,7 +48,7 @@ const articleLinksSchema = z.object({
           ),
       }),
     )
-    .max(MAX_ARTICLE_LINKS + MAX_SITE_LINKS),
+    .max(MAX_ARTICLE_LINKS + MAX_SITE_LINKS + MAX_PRODUCT_LINKS),
 })
 
 export type ArticleLink = z.infer<typeof articleLinksSchema>['links'][number]
@@ -174,7 +180,9 @@ export const insertArticleLinks = (
   const cards = new Map<AnyNode, string[]>()
   const productIds: string[] = []
   const usedParagraphs = new Set<number>()
-  let siteLinks = 0
+  let articleLinks = 0
+  let pageLinks = 0
+  let productLinks = 0
   const addCard = (element: AnyNode, page: SiteLinkTarget & { productId: string }) => {
     const block = $(element).parents().last()[0] ?? element
     cards.set(block, [
@@ -185,6 +193,9 @@ export const insertArticleLinks = (
     productIds.push(page.productId)
   }
   const ordered = [...links].sort((a, b) => Number(b.target === subject) - Number(a.target === subject))
+  const main = subject ? pages.get(subject) : undefined
+  // The subject keeps its card whatever happens below, so it takes one of the places.
+  let cardsLeft = MAX_PRODUCT_CARDS - Number(!!main?.productId && !carded.has(main.productId))
 
   for (const { paragraph, anchor, target, card } of ordered) {
     const article = articles.get(target)
@@ -193,23 +204,27 @@ export const insertArticleLinks = (
     const phrase = anchor.trim()
     if (!element || !phrase || usedParagraphs.has(paragraph)) continue
     if (article) {
-      if (usedParagraphs.size - siteLinks === MAX_ARTICLE_LINKS || linkedSlugs.has(article.slug)) continue
+      if (articleLinks === MAX_ARTICLE_LINKS || linkedSlugs.has(article.slug)) continue
       if (!wrapPhrase($, element, phrase, articlePath(language, article.slug))) continue
       linkedSlugs.add(article.slug)
+      articleLinks++
     } else if (page) {
-      if (siteLinks === MAX_SITE_LINKS || linkedUrls.has(page.url)) continue
+      const full = page.productId ? productLinks === MAX_PRODUCT_LINKS : pageLinks === MAX_SITE_LINKS
+      if (full || linkedUrls.has(page.url)) continue
       if (!wrapPhrase($, element, phrase, page.url)) continue
       linkedUrls.add(page.url)
-      siteLinks++
+      if (page.productId) productLinks++
+      else pageLinks++
       // A link takes the reader to what the sentence names; a card is the article's recommendation. A product
       // the text advises against was linked and so carded, right above the sentence telling the reader to skip it.
-      if (card && page.productId && !carded.has(page.productId))
+      if (card && page.productId && !carded.has(page.productId) && (page === main || cardsLeft > 0)) {
+        if (page !== main) cardsLeft--
         addCard(element, { ...page, productId: page.productId })
+      }
     } else continue
     usedParagraphs.add(paragraph)
   }
 
-  const main = subject ? pages.get(subject) : undefined
   if (main?.productId && !carded.has(main.productId)) {
     const proposed = paragraphs[ordered.find(({ target }) => target === subject)?.paragraph ?? -1]
     const element = proposed ?? $.root().children().last()[0]
@@ -219,8 +234,8 @@ export const insertArticleLinks = (
   for (const [block, markup] of cards) $(block).after(markup.join(''))
   return {
     html: usedParagraphs.size || cards.size ? $.html() : html,
-    articleLinks: usedParagraphs.size - siteLinks,
-    siteLinks,
+    articleLinks,
+    siteLinks: pageLinks + productLinks,
     productIds,
   }
 }
@@ -269,9 +284,9 @@ ${sites.map((page, index) => `- ${siteId(index)}: ${page.productId ? 'product ·
 }
 Rules:
 - Link only where a listed article is what the reader would want next at that exact point: it explains something the paragraph assumes, goes deeper into something the paragraph only touches, or is the practical next step. A shared topic or keyword is not enough.
-- Link a website page only in a paragraph that talks about that very product, product range or page subject, so the link takes the reader to what the sentence names. Never insert one as an advertisement.
+- Link a website page only in a paragraph that talks about that very product, product range or page subject, so the link takes the reader to what the sentence names. Never insert one as an advertisement. A product is linked once, where the article first names it as a choice; a product the text does not name gets no link.
 - "subject" is the W number of the one listed product or page the whole article is about (the article reviews, compares or explains that very product or service), otherwise null. Link the subject at its first substantive mention, before any other website page, and between a product and a general service page prefer the product.
-- Zero links is a normal answer. Return at most ${MAX_ARTICLE_LINKS} article links and ${MAX_SITE_LINKS} website links, and prefer fewer, stronger ones.
+- Zero links is a normal answer. Return at most ${MAX_ARTICLE_LINKS} article links, ${MAX_SITE_LINKS} links to website pages that are not products and ${MAX_PRODUCT_LINKS} product links, and prefer fewer, stronger ones. Only the first ${MAX_PRODUCT_CARDS} products with card=true get a card, so list the main recommendations first.
 - "anchor" is 1-6 consecutive words copied exactly from that paragraph, with the same case and diacritics, naming what the linked article or page is about. Never a generic phrase such as "here", "this article" or "read more".
 - At most one link per paragraph and each article or page at most once. Never link an article that answers the same question as this one.
 `.trim()
