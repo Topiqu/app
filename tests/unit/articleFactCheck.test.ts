@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { FactCheckClaim } from '../../shared/types/articleFactCheck'
 
-import { extractReadableSource } from '../../server/utils/factCheckSources'
+import { extractReadableSource, limitFactCheckSources } from '../../server/utils/factCheckSources'
 import { factCheckCounts, normalizeFactCheckUrl, sortFactCheckClaims } from '../../shared/utils/articleFactCheck'
 
 const claim = (overrides: Partial<FactCheckClaim> = {}): FactCheckClaim => ({
@@ -39,6 +39,18 @@ describe('article fact-check helpers', () => {
       claim({ id: 'critical', verdict: 'contradicted', importance: 'high' }),
     ])
     expect(sorted.map((item) => item.id)).toEqual(['critical', 'low', 'supported'])
+  })
+
+  it('shares the same source character budget across public and company material', () => {
+    const sources = Array.from({ length: 18 }, (_, index) => ({
+      index,
+      url: index < 10 ? 'https://example.test/report' : '',
+      status: 'ready' as const,
+      content: 'a'.repeat(24_000),
+    }))
+    const limited = limitFactCheckSources(sources)
+    expect(limited.reduce((total, source) => total + (source.content?.length ?? 0), 0)).toBeLessThanOrEqual(80_000)
+    expect(limited).toHaveLength(18)
   })
 
   it('extracts readable article text and publication metadata from a source', () => {

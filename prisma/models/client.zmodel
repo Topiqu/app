@@ -181,6 +181,8 @@ model ClientSite with Base {
     webhooks             Webhook[]
     widgets              SiteWidget[]
     keywordClusters      KeywordCluster[]
+    externalPublications ExternalPublication[]
+    externalPublicationImport ExternalPublicationImport?
     keywordRejections    KeywordRejection[]
     contentActions       ContentAction[]
     /// Last successful DataForSEO rebuild.

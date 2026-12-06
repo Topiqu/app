@@ -68,6 +68,12 @@
       "summaryPremium": "{blogs} Blogs ({premium} Premium) und {units} Credits pro Monat für {price}."
     },
     "blogs": {
+      "editorial": {
+        "drafts": "Entwürfe: {count}",
+        "held": "Zur Prüfung: {count}",
+        "scheduled": "Geplant: {count}",
+        "pending": "Freigabe ausstehend: {count}"
+      },
       "title": "Blogs",
       "slots": "{used} von {total} Blog-Plätzen belegt",
       "report": "Verbrauchsbericht (CSV)",

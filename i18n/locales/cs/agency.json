@@ -68,6 +68,12 @@
       "summaryPremium": "Blogy: {blogs} (Premium: {premium}), kredity: {units} měsíčně, cena {price}."
     },
     "blogs": {
+      "editorial": {
+        "drafts": "Koncepty: {count}",
+        "held": "K pozornosti: {count}",
+        "scheduled": "Naplánované: {count}",
+        "pending": "Ke schválení: {count}"
+      },
       "title": "Blogy",
       "slots": "Využito {used} z {total} míst pro blogy",
       "report": "Přehled spotřeby (CSV)",

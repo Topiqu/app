@@ -126,10 +126,14 @@
             class="py-3"
             :state="factCheckState"
             :result="factCheckResult"
+            :history="factCheckHistory"
+            :historyPending="factCheckHistoryPending"
+            :historyError="factCheckHistoryError"
             :canRun="factCheckCanRun"
             :errorKind="factCheckErrorKind"
             :locked="!aiAvailable"
             @run="$emit('runFactCheck')"
+            @loadHistory="$emit('loadFactCheckHistory', $event)"
             @navigate="$emit('navigateFactCheck', $event)"
             @navigateSources="$emit('navigateFactCheckSources')"
           />
@@ -152,10 +156,10 @@
 
 <script setup lang="ts">
 import type { TabsItem } from '@nuxt/ui'
-import type { ArticleFactCheckResult } from '~~/shared/types/articleFactCheck'
 import type { ArticleGenerationOptions } from '~~/shared/utils/articleGeneration'
 import type { ArticleSeriesSelection, ArticleWithDetails } from '~~/types/article'
 import type { MediaRightsItem, MediaRightsReport } from '~~/shared/types/mediaRights'
+import type { ArticleFactCheckResult, FactCheckHistoryEntry } from '~~/shared/types/articleFactCheck'
 import type { ArticleOptimizationResult, OptimizationTarget } from '~~/shared/types/articleOptimization'
 
 import type { MediaRightsState } from '~/composables/useMediaRights'
@@ -174,6 +178,9 @@ const props = defineProps<{
   optimizationResult: ArticleOptimizationResult | null
   factCheckState: ArticleFactCheckState
   factCheckResult: ArticleFactCheckResult | null
+  factCheckHistory: FactCheckHistoryEntry[]
+  factCheckHistoryPending: boolean
+  factCheckHistoryError: boolean
   factCheckCanRun: boolean
   factCheckErrorKind: ArticleFactCheckErrorKind
   mediaRightsState: MediaRightsState
@@ -189,6 +196,7 @@ const emit = defineEmits<{
   retryOptimization: []
   navigateOptimization: [target: OptimizationTarget]
   runFactCheck: []
+  loadFactCheckHistory: [reportId?: string]
   navigateFactCheck: [blockIndex: number]
   navigateFactCheckSources: []
   navigateMedia: [item: MediaRightsItem]

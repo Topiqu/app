@@ -40,6 +40,7 @@ export const queryKeys = {
   domain: {
     status: ['domain'] as const,
   },
+  externalPublications: { list: ['external-publications'] as const },
   keywordPlan: {
     list: ['keyword-plan'] as const,
   },

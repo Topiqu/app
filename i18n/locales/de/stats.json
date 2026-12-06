@@ -1,6 +1,25 @@
 {
   "stats": {
     "title": "Blogstatistiken",
+    "monthlyReport": {
+      "firstPublished": "Erstmals veröffentlichte Artikel",
+      "decisions": "Freigabeentscheidungen",
+      "minutes": "Geschätzte Zeitersparnis (Min.)",
+      "amount": "Geschätzte Kostenersparnis (USD)",
+      "pending": "Aktuell zur Freigabe: {count}",
+      "incompleteWriting": "Die Schätzung berücksichtigt nur dokumentierte Wörter; für manche abgeschlossene Arbeit fehlen Daten.",
+      "title": "30-Tage-Bericht",
+      "description": "Vergleich zweier gleich langer Zeiträume aus abgeschlossenen UTC-Tagen.",
+      "metric": "Kennzahl",
+      "created": "Erstellte Artikel",
+      "generations": "Abgeschlossene KI-Generierungen",
+      "spent": "Verbrauchte Artikel",
+      "clicks": "Search Console-Klicks",
+      "impressions": "Search Console-Impressionen",
+      "coverage": "Ein Strich bedeutet, dass Daten fehlen. Die Artikelanzahl basiert auf dem aktuellen Bestand.",
+      "searchCoverage": "Search Console enthält verfügbare Suchanfragedaten für diese Tage:",
+      "export": "CSV herunterladen"
+    },
     "loading": "Daten werden geladen...",
     "noArticles": {
       "title": "Der Blog enthält noch keine Artikel",

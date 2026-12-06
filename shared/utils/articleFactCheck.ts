@@ -1,4 +1,9 @@
-import type { ArticleFactCheckResult, FactCheckClaim, FactCheckVerdict } from '../types/articleFactCheck'
+import type {
+  ArticleFactCheckInput,
+  ArticleFactCheckResult,
+  FactCheckClaim,
+  FactCheckVerdict,
+} from '../types/articleFactCheck'
 
 export const FACT_CHECK_LIMITS = {
   maxArticleCharacters: 60_000,
@@ -50,3 +55,13 @@ export const sortFactCheckClaims = (claims: FactCheckClaim[]) =>
       importanceOrder[a.importance] - importanceOrder[b.importance] ||
       a.blockIndex - b.blockIndex,
   )
+
+/** Identity of the material the reviewer actually reads; not an editor/UI state hash. */
+export const articleFactCheckSnapshot = (input: ArticleFactCheckInput) =>
+  JSON.stringify({
+    title: input.title.trim(),
+    excerpt: input.excerpt?.trim() ?? '',
+    content: input.content,
+    sources: input.sources.map((source) => source.trim()).filter(Boolean),
+    language: input.language,
+  })

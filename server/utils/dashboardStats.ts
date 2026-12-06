@@ -76,3 +76,14 @@ export const fillMonthlySeries = (rows: { date: Date; views: number | bigint }[]
   }
   return result
 }
+
+/** Two equal windows of complete UTC days; the unfinished current day belongs to neither. */
+export const monthlyReportWindows = (now = new Date()) => {
+  const end = new Date(now)
+  end.setUTCHours(0, 0, 0, 0)
+  const start = new Date(end)
+  start.setUTCDate(start.getUTCDate() - 30)
+  const previousStart = new Date(start)
+  previousStart.setUTCDate(previousStart.getUTCDate() - 30)
+  return { current: { from: start, to: end }, previous: { from: previousStart, to: start } }
+}

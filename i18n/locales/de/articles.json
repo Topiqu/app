@@ -1,5 +1,23 @@
 {
   "articles": {
+    "approval": {
+      "title": "Kundenfreigabe",
+      "description": "Die Freigabe gilt nur für diese gespeicherte Version. Sie veröffentlicht oder blockiert den Artikel nicht.",
+      "request": "Freigabe anfordern",
+      "approve": "Freigeben",
+      "return": "Zur Bearbeitung zurückgeben",
+      "note": "Hinweis für die Redaktion (bei Rückgabe erforderlich)",
+      "copyLink": "Prüflink kopieren",
+      "copied": "Link kopiert",
+      "revision": "Version {version}",
+      "status": {
+        "NONE": "Nicht angefordert",
+        "PENDING": "Freigabe ausstehend",
+        "APPROVED": "Freigegeben",
+        "RETURNED": "Zur Bearbeitung zurückgegeben",
+        "STALE": "Version geändert; Freigabe nicht mehr aktuell"
+      }
+    },
     "comments": {
       "reportDescription": "Beschreiben Sie den Moderatoren des Blogs das Problem mit diesem Kommentar. Der Verfasser sieht Ihre Meldung nicht.",
       "reportReason": "Grund der Meldung",
@@ -867,6 +885,23 @@
         "untitled": "Entwurf ohne Titel #{0}"
       },
       "factCheck": {
+        "historyTitle": "Prüfverlauf",
+        "historyHelp": "Letzte 50 gespeicherte Prüfungen nach Version.",
+        "historyEmpty": "Prüfungen gespeicherter Versionen erscheinen im Verlauf.",
+        "selectHistory": "Prüfung auswählen",
+        "historyEntry": "Version {version} · {date}",
+        "savedRevision": "Für Version {version} gespeichert",
+        "notSaved": "Diese Prüfung ist nicht gespeichert. Speichern Sie zuerst den Artikel für einen dauerhaften Nachweis.",
+        "catalogThen": "Katalog bei der Prüfung",
+        "catalogNow": "Aktueller Katalog",
+        "outOfStock": "Ausverkauft",
+        "companyDescription": "Die Prüfung nutzt auch verfügbares Unternehmenswissen und aktuelle Katalogdaten.",
+        "checkedAt": "Geprüft am {date}",
+        "checkFreshness": "Quellenänderungen prüfen",
+        "companyChanged": "Eine Quelle hat sich seit der Prüfung geändert. Erneut prüfen.",
+        "companyUnchanged": "Seit der Prüfung wurden keine Quellenänderungen festgestellt.",
+        "companySource": "Unternehmensquelle",
+        "sourceVersion": "Version {version}",
         "title": "Faktenprüfung",
         "description": "Vergleicht überprüfbare Aussagen im aktuellen Artikel mit dem Inhalt der hinzugefügten Quellen.",
         "run": "Aussagen prüfen",
