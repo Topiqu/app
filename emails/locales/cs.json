@@ -5,7 +5,7 @@
     "intro": "<b>{userName}</b> okomentoval váš článek „<i>{articleTitle}</i>“: „<i>{commentContent}</i>“",
     "button": "Zobrazit komentář",
     "unsubscribe": {
-      "text": "Nechcete dostávat notifikace?",
+      "text": "Nechcete dostávat oznámení?",
       "link": "Odhlásit se"
     }
   },
@@ -16,7 +16,7 @@
     "parent": "Váš komentář: „<i>{parentContent}</i>“",
     "button": "Zobrazit odpověď",
     "unsubscribe": {
-      "text": "Nechcete dostávat notifikace?",
+      "text": "Nechcete dostávat oznámení?",
       "link": "Odhlásit se"
     }
   },
@@ -37,7 +37,7 @@
     "intro": "Váš komentář „<i>{commentContent}</i>“ byl smazán.",
     "reason": "Důvod: {deleteReason}",
     "unsubscribe": {
-      "text": "Nechcete dostávat notifikace?",
+      "text": "Nechcete dostávat oznámení?",
       "link": "Odhlásit se"
     }
   },
@@ -71,7 +71,7 @@
     "intro_no_reason": "Váš účet byl zabanován na subdoméně <b>{clientSiteId}</b>.",
     "reason": "{reason}",
     "unsubscribe": {
-      "text": "Nechcete dostávat notifikace?",
+      "text": "Nechcete dostávat oznámení?",
       "link": "Odhlásit se"
     }
   },

@@ -22,7 +22,7 @@
       <UButton color="warning" variant="soft" :loading="pending" :disabled="!instructions" @click="verify">
         {{ $t('domainVerification.verifyBtn') }}
       </UButton>
-      <UButton color="neutral" variant="ghost" :to="localePath({ name: 'settings', query: { tab: 'branding' } })">{{
+      <UButton color="neutral" variant="ghost" :to="localePath({ name: 'settings', query: { tab: 'domain' } })">{{
         $t('common.navigation.settings')
       }}</UButton>
     </template>
@@ -94,7 +94,7 @@ const verify = async () => {
         title: $t('domainVerification.notFound'),
         description: clientSite.value.domain,
         actions: [
-          { label: $t('common.navigation.settings'), to: localePath({ name: 'settings', query: { tab: 'branding' } }) },
+          { label: $t('common.navigation.settings'), to: localePath({ name: 'settings', query: { tab: 'domain' } }) },
         ],
       })
     }

@@ -3,6 +3,7 @@
     "title": "Backlinks",
     "description": "See who links to your site and where you could earn more links.",
     "refresh": "Search again",
+    "search": "Search",
     "running": "Searching pages…",
     "started": "The search is running. Results will appear here within a few minutes.",
     "refreshedAt": "Last searched {date}",

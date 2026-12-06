@@ -217,6 +217,10 @@ model ClientSite with Base {
     allowGtag            Boolean?
     allowShapes          Boolean             @default(false)
     aiToneOfVoice        String?
+    /// How the publisher writes, read from its own pages (`VoiceProfileSchema`). NULL: nothing to imitate.
+    voiceProfile         Json?
+    /// Last reading of the pages, also when it found no voice, so the same pages are not read twice.
+    voiceProfileAt       DateTime?
     aiControversyLevel   String?
     discloseAiContent   Boolean             @default(false)
     communityInsight     Json?
@@ -276,6 +280,7 @@ model ClientSite with Base {
     tags                 Tag[]
     articles             Article[]
     articleViews         ArticleView[]
+    productClicks        ProductClickDaily[]
     articleSeries        ArticleSeries[]
     articleDrafts        ArticleDraft[]
     emojis               Emoji[]

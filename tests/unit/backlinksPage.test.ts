@@ -77,6 +77,15 @@ describe('backlinks empty state', () => {
     ).toBeDefined()
   }, 30_000)
 
+  it('offers a first search, not a repeat, before anything was searched', async () => {
+    mocks.data.value = { ...mocks.data.value, refreshedAt: null, nextManualAt: null }
+    const wrapper = await mount()
+    const labels = wrapper.findAll('button').map((button) => button.text())
+    expect(labels).toContain('backlinks.search')
+    expect(labels).not.toContain('backlinks.refresh')
+    expect(wrapper.text()).toContain('backlinks.neverRefreshed')
+  })
+
   it('starts an available search and replaces the empty heading while discovery runs', async () => {
     mocks.data.value = { ...mocks.data.value, nextManualAt: null }
     const wrapper = await mount()

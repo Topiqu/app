@@ -243,6 +243,18 @@ describe('full blog setup checklist', () => {
     expect(site.setup.publishing.automatic).toBe(false)
   })
 
+  // Generation switched off (NONE) reports `scheduled: false`; automatic release alone must not finish the step.
+  it('does not complete publishing for a blog whose scheduled generation is off', () => {
+    const site = {
+      ...configured(),
+      setup: { ...configured().setup!, publishing: { automatic: true, scheduled: false, scheduleValid: true } },
+    }
+    expect(buildSetupChecklist(site).find((step) => step.id === 'publishing')).toMatchObject({
+      done: false,
+      requirements: [{ id: 'publishingMode', done: false }],
+    })
+  })
+
   it('does not accept an invalid active schedule even after review', () => {
     const site = {
       ...configured(),
@@ -281,6 +293,37 @@ describe('full blog setup checklist', () => {
         (step) => step.id === 'team',
       ),
     ).toMatchObject({ done: true, skipped: false })
+  })
+
+  it('lists each service that completes measurement or a channel, locking the Pro ones below Pro', () => {
+    const services = (plan: string) =>
+      Object.fromEntries(
+        buildSetupChecklist({ ...configured(), plan })
+          .filter((step) => step.services)
+          .map((step) => [step.id, step.services]),
+      )
+    expect(services('PRO')).toEqual({
+      measurement: [
+        { id: 'analytics', done: true, locked: false },
+        { id: 'gsc', done: false, locked: false },
+      ],
+      channels: [
+        { id: 'linkedin', done: true, locked: false },
+        { id: 'shopify', done: false, locked: false },
+      ],
+    })
+    expect(services('STARTER').measurement).toEqual([
+      { id: 'analytics', done: true, locked: false },
+      { id: 'gsc', done: false, locked: true },
+    ])
+    expect(services('STARTER').channels[1]).toEqual({ id: 'shopify', done: false, locked: true })
+    expect(services('CUSTOM').measurement[1].locked).toBe(false)
+    expect(services('BASIC')).toEqual({})
+    const searchConsoleOnly = buildSetupChecklist({
+      ...configured(),
+      setup: { ...configured().setup!, measurement: { analytics: false, searchConsole: true } },
+    }).find((step) => step.id === 'measurement')
+    expect(searchConsoleOnly).toMatchObject({ done: true, requirements: [{ id: 'measurement', done: true }] })
   })
 
   it('counts any design choice the onboarding used to ask for, and lets the step be skipped', () => {

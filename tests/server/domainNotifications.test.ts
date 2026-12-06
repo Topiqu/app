@@ -22,7 +22,7 @@ it('does not send a notification row with an absent translation', async () => {
   vi.stubGlobal('reportCaughtError', report)
   vi.stubGlobal('uiLanguageOf', uiLanguageOf)
   await expect(domainAdminNotifications('site-1', 'domain.status', 'example.invalid')).resolves.toEqual([
-    { userId: 'user-en', type: 'SYSTEM', message: 'Domain needs attention', link: '/en/settings?tab=branding' },
+    { userId: 'user-en', type: 'SYSTEM', message: 'Domain needs attention', link: '/en/settings?tab=domain' },
   ])
   expect(report).toHaveBeenCalledTimes(1)
 })

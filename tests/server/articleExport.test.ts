@@ -107,13 +107,40 @@ describe('portable article export', () => {
     const product =
       '<div data-type="product" data-product-id="p1" data-url="https://shop.example/item" data-name="Konvice" data-price="1299" data-currency="CZK" data-image="https://cdn.example/p.jpg"><p><a href="https://shop.example/item">Konvice</a></p></div>'
     const html = wordpress(product)
-    expect(html).toContain('<strong>Konvice</strong>')
+    expect(html).toContain('<strong data-topiqu-name="">Konvice</strong>')
     expect(html).toContain('od 1&nbsp;299,00&nbsp;Kč')
     expect(html).toContain('<a href="https://shop.example/item" rel="noopener">Zobrazit produkt →</a>')
     expect(html).toContain('src="https://cdn.example/p.jpg"')
     expect(
       wordpress('<div data-type="product" data-product-id="p1"><p><a href="https://shop.example">Odkaz</a></p></div>'),
     ).toBe('<p><a href="https://shop.example/">Odkaz</a></p>')
+  })
+
+  it('never passes on a marker an author typed: the script would ask the host it names', () => {
+    const forged =
+      '<div data-topiqu-product="x" data-topiqu-host="attacker.example"><p><strong data-topiqu-name="">Sleva</strong></p><p><a href="https://shop.example/">Odkaz</a></p></div>'
+    const html = wordpress(forged)
+    expect(html).not.toContain('data-topiqu')
+    expect(html).toContain('<a href="https://shop.example/">Odkaz</a>')
+  })
+
+  it('marks a card for the embed script where the host keeps data attributes', () => {
+    const product =
+      '<div data-type="product" data-product-id="p1" data-url="https://shop.example/item" data-name="Konvice" data-price="1299" data-currency="CZK"><p><a href="https://shop.example/item">Konvice</a></p></div>'
+    const markers =
+      'data-topiqu-product="p1" data-topiqu-from="article-1" data-topiqu-host="tenant.example" data-topiqu-lang="cs"'
+    const wp = wordpress(product)
+    expect(wp).toContain(markers)
+    expect(wp).toContain('<p data-topiqu-price="" class="topiqu-product__price">')
+    // WordPress drops scripts from post content; the plugin enqueues its own copy.
+    expect(wp).not.toContain('<script')
+
+    // Shopify drops data attributes from an article body, so its copy stays as exported.
+    expect(shopify(product)).not.toContain('data-topiqu')
+
+    const plain = portableArticleHtml(article(product), { profile: EXPORT_PROFILES.plain, origin, discloseAi: true })
+    expect(plain).not.toContain('data-topiqu')
+    expect(plain).not.toContain('<script')
   })
 
   it('makes the callout label visible and styles blocks per host', () => {
@@ -294,7 +321,10 @@ describe('portable article export', () => {
       tenantDomain: 'tenant.example',
       markArticles: true,
     })
-    expect(resolveProductCards).toHaveBeenCalledWith(db, expect.any(String), { clientSiteId: 'site-1' })
+    expect(resolveProductCards).toHaveBeenCalledWith(db, expect.any(String), {
+      clientSiteId: 'site-1',
+      campaign: 'clanek',
+    })
     vi.unstubAllGlobals()
   })
 })

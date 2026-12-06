@@ -2,7 +2,7 @@
   <div class="topiqu-dashboard-page flex min-h-0 flex-1 flex-col gap-5 py-6">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div class="max-w-2xl">
-        <h1 class="text-2xl font-bold text-highlighted">{{ $t('knowledge.title') }}</h1>
+        <h1 class="text-2xl font-bold text-highlighted">{{ $t('common.navigation.knowledge') }}</h1>
         <p class="mt-1 text-sm text-muted">{{ $t('knowledge.description') }}</p>
       </div>
       <UButton icon="mdi:plus" class="shrink-0" :disabled="quotaFull" @click="openAdd()">
@@ -57,7 +57,7 @@
       :description="$t('knowledge.emptyDescription')"
       :actions="[{ label: $t('knowledge.add'), icon: 'mdi:plus', onClick: () => openAdd() }]"
     />
-    <ul v-else class="flex flex-col gap-3" :aria-label="$t('knowledge.title')">
+    <ul v-else class="flex flex-col gap-3" :aria-label="$t('common.navigation.knowledge')">
       <li
         v-for="source in sources"
         :key="source.id"
@@ -144,7 +144,7 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 
 definePageMeta({ middleware: 'admin', shell: 'dashboard' })
-useSeoMeta({ title: () => $t('knowledge.title') })
+useSeoMeta({ title: () => $t('common.navigation.knowledge') })
 
 const KIND_ICONS = {
   NOTE: 'mdi:note-text-outline',

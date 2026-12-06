@@ -203,6 +203,11 @@ export interface ExportProfile {
   video: 'url' | 'player' | 'link'
   /** Keeps `data-topiqu-article` on article links, for a host that points them at its own copies. */
   articleIds: boolean
+  /**
+   * Product cards keep `data-topiqu-*` markers that `public/embed/cards.js` refreshes with today's
+   * price and stock. The host loads the script; a body never carries one.
+   */
+  cards?: boolean
   /** The host's own classes, added next to ours so its theme styles them too (`classes` only). */
   hostClasses?: Partial<Record<'floatLeft' | 'floatRight' | 'center' | 'table' | 'button', string>>
 }
@@ -214,6 +219,8 @@ export const EXPORT_PROFILES = {
     styling: 'classes',
     video: 'url',
     articleIds: true,
+    // WordPress strips scripts from post content, so Topiqu Sync 1.2.0 enqueues its own copy.
+    cards: true,
     hostClasses: {
       floatLeft: 'alignleft',
       floatRight: 'alignright',
@@ -222,9 +229,10 @@ export const EXPORT_PROFILES = {
       button: 'wp-element-button',
     },
   },
+  // No live cards: Shopify drops data attributes from an article body, so the script would find none.
   shopify: { styling: 'inline', video: 'player', articleIds: false },
-  /** `format=html` in the API: any website, no stylesheet needed. */
-  html: { styling: 'inline', video: 'player', articleIds: false },
+  /** `format=html` in the API: any website, no stylesheet needed. The integrator adds the script. */
+  html: { styling: 'inline', video: 'player', articleIds: false, cards: true },
   /** Structure only: what `format=markdown` converts. */
   plain: { styling: 'none', video: 'link', articleIds: false },
 } as const satisfies Record<string, ExportProfile>
@@ -314,6 +322,22 @@ const portableSrc = (value: string | undefined, origin: string) => {
   }
 }
 
+/** What the embed script reads: the card and where to ask, then the two texts it rewrites. */
+const CARD_MARKERS = new Set([
+  'data-topiqu-product',
+  'data-topiqu-from',
+  'data-topiqu-host',
+  'data-topiqu-lang',
+  'data-topiqu-name',
+  'data-topiqu-price',
+])
+
+/** "from 349 Kč" in the article's language, as a card prints it. */
+export const productPriceLabel = (price: string | null, currency: string | null, language: string) => {
+  const formatted = formatPrice(price, currency, language)
+  return formatted ? fill(labelsFor(language).from, { price: formatted }) : null
+}
+
 const formatPrice = (price: string | null, currency: string | null, language: string) => {
   if (!price || !currency) return null
   try {
@@ -361,6 +385,8 @@ export const portableArticleHtml = (
     `<p${look('topiqu-embed__link')}><a href="${escapeHtml(articleUrl)}">${escapeHtml(label)} →</a></p>`
 
   $('script, style, form, button, input, select, textarea, poll').remove()
+  // Only a card built below may carry the markers: the embed script asks the host they name.
+  for (const marker of CARD_MARKERS) $(`[${marker}]`).removeAttr(marker)
   transformDisclosure($, discloseAi)
 
   // A vote and a quiz answer post to the blog, so elsewhere the reader sees the question and goes there to answer.
@@ -418,17 +444,23 @@ export const portableArticleHtml = (
     const node = $(element)
     const product = readProductCard((name) => node.attr(name) ?? null)
     if (!product) return void node.replaceWith(node.contents())
-    const price = formatPrice(product.price, product.currency, article.language)
+    const price = productPriceLabel(product.price, product.currency, article.language)
     const image = product.imageUrl
       ? `<img src="${escapeHtml(product.imageUrl)}" alt="" width="96" height="96"${look('topiqu-product__image', STYLE.productImage)}>`
       : ''
-    node.replaceWith(
-      block(
-        'topiqu-product',
-        STYLE.card,
-        `${image}<p><strong>${escapeHtml(product.name)}</strong></p>${price ? `<p${look('topiqu-product__price')}>${escapeHtml(fill(text.from, { price }))}</p>` : ''}<p><a href="${escapeHtml(product.url)}" rel="noopener">${escapeHtml(text.product)} →</a></p>`,
-      ),
+    const card = block(
+      'topiqu-product',
+      STYLE.card,
+      `${image}<p><strong data-topiqu-name>${escapeHtml(product.name)}</strong></p>${price ? `<p data-topiqu-price${look('topiqu-product__price')}>${escapeHtml(price)}</p>` : ''}<p><a href="${escapeHtml(product.url)}" rel="noopener">${escapeHtml(text.product)} →</a></p>`,
     )
+    if (profile.cards)
+      card.attr({
+        'data-topiqu-product': product.productId,
+        'data-topiqu-from': article.id,
+        'data-topiqu-host': new URL(origin).host,
+        'data-topiqu-lang': article.language,
+      })
+    node.replaceWith(card)
   })
 
   transformVideos($, profile)
@@ -506,6 +538,7 @@ export const portableArticleHtml = (
     if (!('attribs' in element)) return
     for (const attribute of Object.keys(element.attribs || {})) {
       if (attribute === 'data-topiqu-article' && profile.articleIds && element.tagName === 'a') continue
+      if (profile.cards && CARD_MARKERS.has(attribute)) continue
       if (attribute.startsWith('data-') || ['colwidth', 'contenteditable'].includes(attribute))
         $(element).removeAttr(attribute)
     }
@@ -622,8 +655,9 @@ type ExportDb = Parameters<typeof resolveArticleLinks>[0] & Parameters<typeof re
  */
 export const resolvePortableContent = async (
   db: ExportDb,
-  article: Pick<PortableArticle, 'content' | 'language'>,
+  article: Pick<PortableArticle, 'content' | 'language' | 'slug'>,
   site: Pick<PortableSite, 'id' | 'domain'>,
+  { utm = true }: { utm?: boolean } = {},
 ) =>
   resolveProductCards(
     db,
@@ -633,7 +667,7 @@ export const resolvePortableContent = async (
       tenantDomain: site.domain,
       markArticles: true,
     }),
-    { clientSiteId: site.id },
+    { clientSiteId: site.id, ...(utm ? { campaign: article.slug } : {}) },
   )
 
 /** The article body as a host should store it. `site` must be the article's own publication. */
@@ -644,7 +678,8 @@ export const exportArticleHtml = async (
   channel: ExportChannel,
 ) =>
   portableArticleHtml(
-    { ...article, content: await resolvePortableContent(db, article, site) },
+    // Markdown is what answer engines read and cite, so its product links stay canonical.
+    { ...article, content: await resolvePortableContent(db, article, site, { utm: channel !== 'plain' }) },
     { profile: EXPORT_PROFILES[channel], origin: `https://${site.domain}`, discloseAi: site.discloseAiContent },
   )
 

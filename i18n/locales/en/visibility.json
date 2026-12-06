@@ -24,7 +24,7 @@
       "note": "AI bot visits and readers arriving from AI show up here on their own once we record any."
     },
     "upgrade": {
-      "description": "Citation checks are part of the Premium and Custom plans.",
+      "description": "Citation checks are part of the Pro, Premium and Custom plans.",
       "cta": "See plans"
     },
     "prompts": {
@@ -46,7 +46,8 @@
         "GENERATED": "From your topic",
         "SEARCH_CONSOLE": "From Google",
         "ARTICLE": "From an article",
-        "COMMENT": "From readers"
+        "COMMENT": "From readers",
+        "PRODUCT": "From your shop's range"
       },
       "schedule": "Checked weekly",
       "showAll": "Show all ({count})"
@@ -64,14 +65,16 @@
       "RUNNING": "Running",
       "FAILED": "Failed",
       "citations": "Cited sources",
-      "response": "Answer"
+      "response": "Answer",
+      "product": "Your product: {name}"
     },
     "opportunities": {
       "enableAi": "Enable AI generation",
       "update": "Improve article",
       "create": "Create article",
       "dismiss": "Dismiss suggestion",
-      "citing": "AI cites:"
+      "citing": "AI cites:",
+      "effect": "Since the article “{title}”: cited in {after} of {afterTotal} answers, before in {before} of {beforeTotal}"
     },
     "domains": {
       "title": "Who gets cited instead of you",

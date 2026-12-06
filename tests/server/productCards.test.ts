@@ -51,6 +51,17 @@ describe('resolveProductCards', () => {
     expect(html).toBe('<p><a href="https://shop.test/ryc">Rýč</a></p>')
   })
 
+  it("names the article as the campaign of the shop's visit", async () => {
+    const html = await resolveProductCards(
+      db([live]).db,
+      productCardHtml({ productId: 'p1', url: live.url, name: live.name }),
+      { clientSiteId: 'site', campaign: 'jak-ryt' },
+    )
+    const url = 'https://shop.test/ryc-pro?utm_source=topiqu&amp;utm_medium=article&amp;utm_campaign=jak-ryt'
+    expect(html).toContain(`data-url="${url}"`)
+    expect(html).toContain(`<a href="${url}">Rýč Pro</a>`)
+  })
+
   it('never queries for a body without cards', async () => {
     const { db: products, findMany } = db([])
     expect(await resolveProductCards(products, '<p>Text</p>', { clientSiteId: 'site' })).toBe('<p>Text</p>')

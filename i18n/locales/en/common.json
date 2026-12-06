@@ -161,7 +161,6 @@
         "collapse": "Collapse the blog setup guide",
         "processing": "Processing",
         "attention": "Needs attention",
-        "saved": "Saved changes update this checklist automatically.",
         "permission": "A team member with the required permission must complete this step.",
         "resumeDraft": "Open your draft",
         "resumeDescription": "You already have a draft. Open it, check the preview and publish it.",
@@ -191,14 +190,13 @@
           "article": "Published article",
           "publishingMode": "Publishing mode chosen",
           "schedule": "Valid creation schedule",
-          "measurement": "Analytics enabled or Search Console connected",
           "teammate": "Another team member or a valid invitation",
-          "channel": "Shopify blog or LinkedIn profile connected and enabled",
           "design": "Your own color, font or tagline",
           "plan": "A chosen plan"
         },
         "steps": {
           "website": {
+            "startTitle": "Start with your website",
             "title": "Check what we found on your website",
             "description": "We are preparing your blog's focus, audience, writing style and AI sources from your website.",
             "readyDescription": "We read your website and prepared these settings. Accept them, or review each one first.",
@@ -215,7 +213,7 @@
           "branding": {
             "title": "Complete your blog profile",
             "description": "Upload a logo and add a short description so readers know whose blog this is and what they will find.",
-            "action": "Edit branding"
+            "action": "Complete profile"
           },
           "author": {
             "title": "Introduce your AI author",
@@ -249,8 +247,7 @@
           },
           "measurement": {
             "title": "Set up measurement",
-            "description": "Enable Google Analytics with a measurement ID, or connect Search Console and select a property. Availability depends on your plan.",
-            "action": "Set up measurement"
+            "description": "Enable Google Analytics with a measurement ID, or connect Search Console and select a property."
           },
           "team": {
             "title": "Invite a colleague",
@@ -259,8 +256,7 @@
           },
           "channels": {
             "title": "Connect a publishing channel",
-            "description": "Connect Shopify and select a destination blog, or link a LinkedIn profile. Publishing must be enabled for the connected channel.",
-            "action": "Connect a channel"
+            "description": "Connect Shopify and select a destination blog, or link a LinkedIn profile. Publishing must be enabled for the connected channel."
           },
           "design": {
             "title": "Customize your blog design",
@@ -299,7 +295,7 @@
       "steps": {
         "branding": {
           "title": "Add a blog description",
-          "description": "In Settings → Branding, describe what you publish on your blog.",
+          "description": "In Settings → Blog, describe what you publish on your blog.",
           "action": "Add a blog description"
         },
         "voice": {
@@ -570,12 +566,11 @@
       "resultAfter": "Position after the update: {after}"
     },
     "keywords": {
-      "title": "Topics",
       "description": "What people in your field actually search for. Automated articles cover these topics step by step, and we measure where they land on Google.",
       "waiting": "We measure Google positions 7 days after the first planned article goes live; update suggestions arrive after a month in search.",
       "disabledTitle": "Turn on automated articles",
       "disabledDescription": "The topic plan picks what to write from real search demand, then tracks Google rankings. It works with automated articles.",
-      "openSettings": "Open AI settings",
+      "openSettings": "Open publishing settings",
       "stats": {
         "demand": {
           "label": "Search demand covered",
@@ -702,6 +697,7 @@
       "starterDescription": "Available on every paid plan.",
       "proTitle": "Integrations on Pro",
       "proDescription": "Available on the Pro and Premium plans.",
+      "developers": "For developers",
       "gscDescription": "Turn search performance into concrete content opportunities.",
       "gscBenefitOne": "See article queries, clicks, click-through rate and average positions.",
       "gscBenefitTwo": "Topiqu finds content just below the top positions and articles that get few clicks in results.",
@@ -1365,23 +1361,28 @@
         "invalidUrl": "Use an HTTPS URL or a local path starting with /.",
         "addLink": "Add link"
       },
-      "title": "Your Preferences",
+      "title": "Blog settings",
       "unsaved": "Unsaved changes",
       "unsavedDescription": "Your changes have not been saved yet.",
       "tabs": {
-        "branding": "Branding",
+        "blog": "Blog",
+        "branding": "Appearance",
+        "domain": "Domain",
         "content": "Content",
+        "publishing": "Publishing",
+        "ai": "AI author",
         "integrations": "Integrations",
-        "ai": "AI",
-        "billing": "Billing",
-        "members": "Members",
-        "widgets": "Widgets"
+        "widgets": "Widgets",
+        "members": "Team",
+        "billing": "Billing"
       },
       "softGate": {
         "contentTitle": "You can prepare your content strategy now",
         "contentDescription": "These settings are saved on Basic. When you are ready to generate AI articles from them, upgrade to a paid plan.",
         "aiTitle": "Prepare your AI author in advance",
-        "aiDescription": "Set up and save the profile, writing style, and translations now. Generation and automation unlock on paid plans.",
+        "aiDescription": "Set up and save the profile and writing style now. Generation unlocks on paid plans.",
+        "publishingTitle": "Scheduled articles come with paid plans",
+        "publishingDescription": "On a paid plan, you set here how often AI writes new articles and whether they publish automatically.",
         "action": "Compare plans"
       },
       "currentPlan": "Current plan",
@@ -1483,6 +1484,10 @@
           "WEBHOOKS": {
             "label": "Webhooks",
             "description": "Create and delete webhooks, e.g. for Zapier, Make or n8n triggers."
+          },
+          "ANALYTICS": {
+            "label": "Results",
+            "description": "Product clicks and AI visibility of the site."
           }
         },
         "empty": "No API keys yet.",
@@ -1693,6 +1698,7 @@
         "label": "Article frequency",
         "description": "How often the AI author should prepare a new article.",
         "options": {
+          "NONE": "Off",
           "DAILY": "Daily",
           "WEEKLY": "Weekly",
           "INTERVAL": "Irregularly"
@@ -1753,8 +1759,8 @@
         "desc": "Publicly shows the level of AI involvement in an article and labels AI-generated images."
       },
       "aiPage": {
-        "title": "AI and automation",
-        "description": "Configure the author, writing style, and how content is prepared and published.",
+        "title": "AI author and features",
+        "description": "Configure the author, writing style, and the features AI uses.",
         "capabilities": "Available features",
         "capabilitiesDescription": "Enable the features AI can use when managing your content.",
         "automation": "Scheduled publishing",
@@ -1823,6 +1829,26 @@
             "technical": "Technical",
             "inspiring": "Inspiring"
           }
+        },
+        "voice": {
+          "title": "Samples of your writing",
+          "description": "Passages from your website that the AI writes by.",
+          "remove": "Remove sample",
+          "address": {
+            "label": "Addressing the reader",
+            "INFORMAL": "Informal",
+            "FORMAL": "Formal",
+            "NONE": "Not set"
+          },
+          "register": {
+            "label": "Language",
+            "STANDARD": "Standard",
+            "COLLOQUIAL": "Colloquial",
+            "NONE": "Not set"
+          },
+          "reread": "Read the website again",
+          "saved": "Samples saved",
+          "failed": "The samples could not be saved"
         },
         "controversyLevel": {
           "label": "Opinion strength",

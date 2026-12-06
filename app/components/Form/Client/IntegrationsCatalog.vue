@@ -1,5 +1,93 @@
 <template>
   <section class="space-y-5">
+    <DefineCard v-slot="{ card, section }">
+      <UCard
+        :class="[!section.available && 'opacity-70', card.kind === 'api' && 'lg:col-span-2']"
+        :ui="{ body: 'flex h-full min-h-44 flex-col' }"
+      >
+        <template v-if="card.kind === 'service'">
+          <div class="flex items-start justify-between gap-3">
+            <span class="flex items-center gap-3 font-semibold text-highlighted">
+              <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-white shadow-sm dark:bg-neutral-900">
+                <FormClientIntegrationLogo :name="card.logo" />
+              </span>
+              {{ card.title }}
+            </span>
+            <span v-if="card.status" class="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              {{ card.status }}
+            </span>
+          </div>
+          <p class="mt-4 text-sm leading-relaxed text-muted">{{ card.description }}</p>
+          <div class="mt-auto flex justify-end pt-5">
+            <UButton
+              v-if="section.available"
+              size="sm"
+              color="neutral"
+              variant="soft"
+              trailingIcon="mdi:arrow-right"
+              :label="$t('common.integrationsCatalog.open')"
+              @click="openDialog(card.id)"
+            />
+            <UButton
+              v-else
+              :to="localePath({ name: 'settings', query: { tab: 'billing' } })"
+              size="sm"
+              color="neutral"
+              variant="outline"
+              icon="mdi:arrow-up-circle-outline"
+              :label="$t('common.integrationsCatalog.upgradeToPlan', { plan: section.label })"
+            />
+          </div>
+        </template>
+
+        <div v-else-if="card.kind === 'api'" class="flex min-w-0 flex-col gap-5">
+          <div>
+            <div class="flex items-center gap-3 font-semibold text-highlighted">
+              <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-elevated text-highlighted">
+                <UIcon name="mdi:key-chain-variant" class="size-5" />
+              </span>
+              {{ $t('common.preferences.api.title') }}
+            </div>
+            <p class="mt-4 max-w-3xl text-sm leading-relaxed text-muted">
+              {{ $t('common.preferences.api.description') }}
+            </p>
+            <ul class="mt-4 space-y-2 text-sm text-muted">
+              <li v-for="benefit in apiBenefits" :key="benefit" class="flex gap-2">
+                <UIcon name="mdi:check-circle-outline" class="mt-0.5 size-4 shrink-0 text-emerald-500" />{{ benefit }}
+              </li>
+            </ul>
+          </div>
+          <FormClientApiKeys :available="section.available" />
+        </div>
+
+        <template v-else>
+          <div class="flex items-start justify-between gap-3">
+            <span class="flex items-center gap-3 font-semibold text-highlighted">
+              <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-white shadow-sm dark:bg-neutral-900">
+                <FormClientIntegrationLogo name="wordpress" />
+              </span>
+              {{ card.title }}
+            </span>
+          </div>
+          <p class="mt-4 text-sm leading-relaxed text-muted">
+            {{ card.description }}
+          </p>
+          <div class="mt-auto flex justify-end pt-5">
+            <UButton
+              to="https://wordpress.org/plugins/topiqu-sync/"
+              target="_blank"
+              rel="noopener noreferrer"
+              size="sm"
+              color="neutral"
+              variant="soft"
+              trailingIcon="mdi:open-in-new"
+              :label="$t('common.integrationsCatalog.open')"
+            />
+          </div>
+        </template>
+      </UCard>
+    </DefineCard>
+
     <div>
       <h2 class="text-xl font-bold text-neutral-900 dark:text-white">{{ $t('common.integrationsCatalog.title') }}</h2>
       <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
@@ -56,99 +144,24 @@
         </UBadge>
       </div>
 
-      <div class="grid gap-4 lg:grid-cols-2">
-        <UCard
-          v-for="card in section.cards"
-          :key="card.id"
-          :class="[!section.available && 'opacity-70', card.kind === 'api' && 'lg:col-span-2']"
-          :ui="{ body: 'flex h-full min-h-44 flex-col' }"
-        >
-          <template v-if="card.kind === 'service'">
-            <div class="flex items-start justify-between gap-3">
-              <span class="flex items-center gap-3 font-semibold text-highlighted">
-                <span
-                  class="grid size-10 shrink-0 place-items-center rounded-lg bg-white shadow-sm dark:bg-neutral-900"
-                >
-                  <FormClientIntegrationLogo :name="card.logo" />
-                </span>
-                {{ card.title }}
-              </span>
-              <span v-if="card.status" class="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                {{ card.status }}
-              </span>
-            </div>
-            <p class="mt-4 text-sm leading-relaxed text-muted">{{ card.description }}</p>
-            <div class="mt-auto flex justify-end pt-5">
-              <UButton
-                v-if="section.available"
-                size="sm"
-                color="neutral"
-                variant="soft"
-                trailingIcon="mdi:arrow-right"
-                :label="$t('common.integrationsCatalog.open')"
-                @click="openDialog(card.id)"
-              />
-              <UButton
-                v-else
-                :to="localePath({ name: 'settings', query: { tab: 'billing' } })"
-                size="sm"
-                color="neutral"
-                variant="outline"
-                icon="mdi:arrow-up-circle-outline"
-                :label="$t('common.integrationsCatalog.upgradeToPlan', { plan: section.label })"
-              />
-            </div>
-          </template>
-
-          <div v-else-if="card.kind === 'api'" class="flex min-w-0 flex-col gap-5">
-            <div>
-              <div class="flex items-center gap-3 font-semibold text-highlighted">
-                <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-elevated text-highlighted">
-                  <UIcon name="mdi:key-chain-variant" class="size-5" />
-                </span>
-                {{ $t('common.preferences.api.title') }}
-              </div>
-              <p class="mt-4 max-w-3xl text-sm leading-relaxed text-muted">
-                {{ $t('common.preferences.api.description') }}
-              </p>
-              <ul class="mt-4 space-y-2 text-sm text-muted">
-                <li v-for="benefit in apiBenefits" :key="benefit" class="flex gap-2">
-                  <UIcon name="mdi:check-circle-outline" class="mt-0.5 size-4 shrink-0 text-emerald-500" />{{ benefit }}
-                </li>
-              </ul>
-            </div>
-            <FormClientApiKeys :available="section.available" />
-          </div>
-
-          <template v-else>
-            <div class="flex items-start justify-between gap-3">
-              <span class="flex items-center gap-3 font-semibold text-highlighted">
-                <span
-                  class="grid size-10 shrink-0 place-items-center rounded-lg bg-white shadow-sm dark:bg-neutral-900"
-                >
-                  <FormClientIntegrationLogo name="wordpress" />
-                </span>
-                {{ card.title }}
-              </span>
-            </div>
-            <p class="mt-4 text-sm leading-relaxed text-muted">
-              {{ card.description }}
-            </p>
-            <div class="mt-auto flex justify-end pt-5">
-              <UButton
-                to="https://wordpress.org/plugins/topiqu-sync/"
-                target="_blank"
-                rel="noopener noreferrer"
-                size="sm"
-                color="neutral"
-                variant="soft"
-                trailingIcon="mdi:open-in-new"
-                :label="$t('common.integrationsCatalog.open')"
-              />
-            </div>
-          </template>
-        </UCard>
+      <div v-if="section.cards.length" class="grid gap-4 lg:grid-cols-2">
+        <ReuseCard v-for="card in section.cards" :key="card.id" :card :section />
       </div>
+
+      <UCollapsible v-if="section.developerCards.length" v-model:open="developersOpen">
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="mdi:code-tags"
+          :trailingIcon="developersOpen ? 'mdi:chevron-up' : 'mdi:chevron-down'"
+          :label="$t('common.integrationsCatalog.developers')"
+        />
+        <template #content>
+          <div class="grid gap-4 pt-3 lg:grid-cols-2">
+            <ReuseCard v-for="card in section.developerCards" :key="card.id" :card :section />
+          </div>
+        </template>
+      </UCollapsible>
     </section>
 
     <UEmpty
@@ -183,8 +196,8 @@
         <FormClientDialogIntro
           icon="mdi:google-analytics"
           :description="$t('common.integrationsCatalog.analyticsDescription')"
-          plan="pro"
-          planLabel="Pro"
+          plan="starter"
+          planLabel="Starter"
           :benefits="[
             $t('common.integrationsCatalog.analyticsBenefitOne'),
             $t('common.integrationsCatalog.analyticsBenefitTwo'),
@@ -225,8 +238,8 @@
         <FormClientDialogIntro
           icon="mdi:google-ads"
           :description="$t('common.integrationsCatalog.gamDescription')"
-          plan="pro"
-          planLabel="Pro"
+          plan="starter"
+          planLabel="Starter"
           :benefits="[$t('common.integrationsCatalog.gamBenefitOne'), $t('common.integrationsCatalog.gamBenefitTwo')]"
           :steps="[
             $t('common.integrationsCatalog.gamStepOne'),
@@ -259,8 +272,8 @@
         <FormClientDialogIntro
           icon="mdi:linkedin"
           :description="$t('common.integrationsCatalog.linkedinDescription')"
-          plan="pro"
-          planLabel="Pro"
+          plan="starter"
+          planLabel="Starter"
           :benefits="[
             $t('common.integrationsCatalog.linkedinBenefitOne'),
             $t('common.integrationsCatalog.linkedinBenefitTwo'),
@@ -314,8 +327,8 @@
         <FormClientDialogIntro
           icon="mdi:webhook"
           :description="$t('common.webhooks.description')"
-          plan="pro"
-          planLabel="Pro"
+          plan="starter"
+          planLabel="Starter"
           :benefits="[$t('common.webhooks.benefitOne'), $t('common.webhooks.benefitTwo')]"
           :steps="[$t('common.webhooks.stepOne'), $t('common.webhooks.stepTwo'), $t('common.webhooks.stepThree')]"
         />
@@ -370,7 +383,11 @@ type PlanSection = {
   description: string
   cards: CatalogCard[]
 }
-type PlanLane = PlanSection & { available: boolean }
+type PlanLane = PlanSection & { available: boolean; developerCards: CatalogCard[] }
+
+const DEVELOPER_CARDS: ReadonlySet<CatalogCard['id']> = new Set(['webhooks', 'api'])
+const [DefineCard, ReuseCard] = createReusableTemplate<{ card: CatalogCard; section: PlanLane }>()
+const developersOpen = shallowRef(false)
 
 const activeDialog = shallowRef<DialogId | null>(null)
 const openDialog = (id: DialogId) => {
@@ -402,6 +419,11 @@ onMounted(() => {
 })
 watch(linkedDialog, (id) => {
   if (id) activeDialog.value = id
+})
+// A link to a dialog that was opened by this query and then closed would otherwise change nothing.
+const router = useRouter()
+watch(activeDialog, (id) => {
+  if (!id && route.query.integration) void router.replace({ query: { ...route.query, integration: undefined } })
 })
 watch(
   () => route.query.shopify,
@@ -515,15 +537,26 @@ const visibleSections = computed<PlanLane[]>(() => {
       if (planFilter.value === 'available') return hasPlanAccess(section.id)
       return true
     })
-    .map((section) => ({
-      ...section,
-      available: hasPlanAccess(section.id),
-      cards: section.cards.filter(
+    .map((section) => {
+      const cards = section.cards.filter(
         (card) => !query || `${card.title} ${card.description}`.toLocaleLowerCase().includes(query),
-      ),
-    }))
-    .filter((section) => section.cards.length > 0)
+      )
+      return {
+        ...section,
+        available: hasPlanAccess(section.id),
+        cards: cards.filter((card) => !DEVELOPER_CARDS.has(card.id)),
+        developerCards: cards.filter((card) => DEVELOPER_CARDS.has(card.id)),
+      }
+    })
+    .filter((section) => section.cards.length + section.developerCards.length > 0)
 })
+// A search that finds a developer tool must not leave it inside a closed disclosure.
+watch(
+  () => !!filterQuery.value.trim() && visibleSections.value.some((section) => section.developerCards.length > 0),
+  (found) => {
+    if (found) developersOpen.value = true
+  },
+)
 
 const apiBenefits = computed(() => [
   $t('common.integrationsCatalog.apiBenefitOne'),

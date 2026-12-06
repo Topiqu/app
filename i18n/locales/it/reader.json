@@ -341,7 +341,7 @@
         },
         "branding": {
           "action": "Aggiungi una descrizione del blog",
-          "description": "In Impostazioni → Branding, descriva cosa pubblica sul blog.",
+          "description": "In Impostazioni → Blog, descriva cosa pubblica sul blog.",
           "title": "Aggiungere una descrizione del blog"
         },
         "domain": {

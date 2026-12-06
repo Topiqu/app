@@ -161,7 +161,6 @@
         "collapse": "Anleitung zur Blog-Einrichtung zuklappen",
         "processing": "In Bearbeitung",
         "attention": "Prüfung erforderlich",
-        "saved": "Gespeicherte Änderungen aktualisieren diese Checkliste automatisch.",
         "permission": "Ein Teammitglied mit der erforderlichen Berechtigung muss diesen Schritt abschließen.",
         "resumeDraft": "Entwurf öffnen",
         "resumeDescription": "Sie haben bereits einen Entwurf. Öffnen Sie ihn, prüfen Sie die Vorschau und veröffentlichen Sie ihn.",
@@ -191,14 +190,13 @@
           "article": "Veröffentlichter Artikel",
           "publishingMode": "Veröffentlichungsmodus gewählt",
           "schedule": "Gültiger Erstellungszeitplan",
-          "measurement": "Analytics aktiviert oder Search Console verbunden",
           "teammate": "Weiteres Teammitglied oder gültige Einladung",
-          "channel": "Shopify-Blog oder LinkedIn-Profil verbunden und aktiviert",
           "design": "Eigene Farbe, Schrift oder Untertitel",
           "plan": "Gewählter Tarif"
         },
         "steps": {
           "website": {
+            "startTitle": "Starten Sie mit Ihrer Website",
             "title": "Prüfen Sie, was wir auf Ihrer Website gefunden haben",
             "description": "Wir bereiten aus Ihrer Website Fokus, Zielgruppe, Schreibstil und KI-Quellen Ihres Blogs vor.",
             "readyDescription": "Wir haben Ihre Website gelesen und diese Einstellungen vorbereitet. Übernehmen Sie sie, oder prüfen Sie sie zuerst einzeln.",
@@ -215,7 +213,7 @@
           "branding": {
             "title": "Blogprofil vervollständigen",
             "description": "Laden Sie ein Logo hoch und ergänzen Sie eine kurze Beschreibung, damit Leser wissen, wessen Blog sie lesen und was sie dort finden.",
-            "action": "Branding bearbeiten"
+            "action": "Profil vervollständigen"
           },
           "author": {
             "title": "KI-Autor vorstellen",
@@ -249,8 +247,7 @@
           },
           "measurement": {
             "title": "Messung einrichten",
-            "description": "Aktivieren Sie Google Analytics mit einer Mess-ID oder verbinden Sie Search Console und wählen Sie eine Property. Die Verfügbarkeit hängt vom Tarif ab.",
-            "action": "Messung einrichten"
+            "description": "Aktivieren Sie Google Analytics mit einer Mess-ID oder verbinden Sie Search Console und wählen Sie eine Property."
           },
           "team": {
             "title": "Kollegen einladen",
@@ -259,8 +256,7 @@
           },
           "channels": {
             "title": "Veröffentlichungskanal verbinden",
-            "description": "Verbinden Sie Shopify und wählen Sie einen Zielblog oder verknüpfen Sie ein LinkedIn-Profil. Die Veröffentlichung muss für den verbundenen Kanal aktiviert sein.",
-            "action": "Kanal verbinden"
+            "description": "Verbinden Sie Shopify und wählen Sie einen Zielblog oder verknüpfen Sie ein LinkedIn-Profil. Die Veröffentlichung muss für den verbundenen Kanal aktiviert sein."
           },
           "design": {
             "title": "Blog-Design anpassen",
@@ -299,7 +295,7 @@
       "steps": {
         "branding": {
           "title": "Blog-Beschreibung ergänzen",
-          "description": "Beschreiben Sie unter Einstellungen → Branding, was Sie auf Ihrem Blog veröffentlichen.",
+          "description": "Beschreiben Sie unter Einstellungen → Blog, was Sie auf Ihrem Blog veröffentlichen.",
           "action": "Blog-Beschreibung ergänzen"
         },
         "voice": {
@@ -570,12 +566,11 @@
       "resultAfter": "Platz nach der Überarbeitung: {after}"
     },
     "keywords": {
-      "title": "Themen",
       "description": "Wonach Menschen in Ihrem Bereich wirklich suchen. Automatische Artikel decken diese Themen nach und nach ab, und wir messen ihre Google-Position.",
       "waiting": "Google-Positionen messen wir 7 Tage nach dem ersten Artikel aus dem Plan; Verbesserungsvorschläge folgen nach einem Monat in der Suche.",
       "disabledTitle": "Automatische Artikel aktivieren",
       "disabledDescription": "Der Themenplan wählt Themen nach echter Suchnachfrage und misst danach die Google-Positionen. Er arbeitet mit automatischen Artikeln.",
-      "openSettings": "KI-Einstellungen öffnen",
+      "openSettings": "Veröffentlichungseinstellungen öffnen",
       "stats": {
         "demand": {
           "label": "Abgedeckte Suchnachfrage",
@@ -702,6 +697,7 @@
       "starterDescription": "In allen kostenpflichtigen Tarifen verfügbar.",
       "proTitle": "Integrationen für Pro",
       "proDescription": "Verfügbar in den Tarifen Pro und Premium.",
+      "developers": "Für Entwickler",
       "gscDescription": "Nutze Suchleistung für konkrete Content-Chancen.",
       "gscBenefitOne": "Sieh Suchanfragen, Klicks, Klickrate und durchschnittliche Positionen deiner Artikel.",
       "gscBenefitTwo": "Topiqu erkennt Inhalte knapp unter den Spitzenpositionen und Artikel, die in den Ergebnissen selten angeklickt werden.",
@@ -1365,23 +1361,28 @@
         "invalidUrl": "Verwenden Sie eine HTTPS-URL oder einen lokalen Pfad mit / am Anfang.",
         "addLink": "Link hinzufügen"
       },
-      "title": "Deine Einstellungen",
+      "title": "Blog-Einstellungen",
       "unsaved": "Nicht gespeicherte Änderungen",
       "unsavedDescription": "Deine Änderungen wurden noch nicht gespeichert.",
       "tabs": {
-        "branding": "Markenauftritt",
+        "blog": "Blog",
+        "branding": "Erscheinungsbild",
+        "domain": "Domain",
         "content": "Inhalt",
+        "publishing": "Veröffentlichung",
+        "ai": "KI-Autor",
         "integrations": "Integrationen",
-        "ai": "KI",
-        "billing": "Abrechnung",
-        "members": "Mitglieder",
-        "widgets": "Widgets"
+        "widgets": "Widgets",
+        "members": "Team",
+        "billing": "Abrechnung"
       },
       "softGate": {
         "contentTitle": "Du kannst deine Content-Strategie schon jetzt vorbereiten",
         "contentDescription": "Diese Einstellungen werden im Basic-Tarif gespeichert. Wenn du daraus KI-Artikel erstellen möchtest, wechsle zu einem kostenpflichtigen Tarif.",
         "aiTitle": "Bereite deinen KI-Autor vor",
-        "aiDescription": "Richte Profil, Schreibstil und Übersetzungen jetzt ein und speichere sie. Generierung und Automatisierung werden mit einem kostenpflichtigen Tarif freigeschaltet.",
+        "aiDescription": "Richte Profil und Schreibstil jetzt ein und speichere sie. Die Generierung wird mit einem kostenpflichtigen Tarif freigeschaltet.",
+        "publishingTitle": "Geplante Artikel gibt es in kostenpflichtigen Tarifen",
+        "publishingDescription": "Mit einem kostenpflichtigen Tarif legst du hier fest, wie oft die KI neue Artikel schreibt und ob sie automatisch erscheinen.",
         "action": "Tarife vergleichen"
       },
       "currentPlan": "Aktueller Tarif",
@@ -1483,6 +1484,10 @@
           "WEBHOOKS": {
             "label": "Webhooks",
             "description": "Webhooks anlegen und löschen, z. B. für Auslöser in Zapier, Make oder n8n."
+          },
+          "ANALYTICS": {
+            "label": "Ergebnisse",
+            "description": "Produktklicks und KI-Sichtbarkeit der Website."
           }
         },
         "empty": "Noch keine API-Schlüssel.",
@@ -1693,6 +1698,7 @@
         "label": "Artikelhäufigkeit",
         "description": "Wie oft der KI-Autor einen neuen Artikel vorbereiten soll.",
         "options": {
+          "NONE": "Aus",
           "DAILY": "Täglich",
           "WEEKLY": "Wöchentlich",
           "INTERVAL": "Unregelmäßig"
@@ -1753,8 +1759,8 @@
         "desc": "Zeigt öffentlich, in welchem Maß die KI an einem Artikel beteiligt war, und kennzeichnet KI-generierte Bilder."
       },
       "aiPage": {
-        "title": "KI und Automatisierung",
-        "description": "Konfiguriere den Autor, den Schreibstil sowie die Vorbereitung und Veröffentlichung der Inhalte.",
+        "title": "KI-Autor und Funktionen",
+        "description": "Konfiguriere den Autor, den Schreibstil und die Funktionen, die die KI nutzt.",
         "capabilities": "Verfügbare Funktionen",
         "capabilitiesDescription": "Aktiviere die Funktionen, die die KI bei der Verwaltung deiner Inhalte verwenden darf.",
         "automation": "Geplante Veröffentlichung",
@@ -1823,6 +1829,26 @@
             "technical": "Technisch",
             "inspiring": "Inspirierend"
           }
+        },
+        "voice": {
+          "title": "Proben Ihres Schreibstils",
+          "description": "Passagen von Ihrer Website, nach denen die KI schreibt.",
+          "remove": "Probe entfernen",
+          "address": {
+            "label": "Anrede der Leser",
+            "INFORMAL": "Du",
+            "FORMAL": "Sie",
+            "NONE": "Nicht festgelegt"
+          },
+          "register": {
+            "label": "Sprache",
+            "STANDARD": "Standardsprache",
+            "COLLOQUIAL": "Umgangssprache",
+            "NONE": "Nicht festgelegt"
+          },
+          "reread": "Website erneut einlesen",
+          "saved": "Proben gespeichert",
+          "failed": "Die Proben konnten nicht gespeichert werden"
         },
         "controversyLevel": {
           "label": "Meinungsstärke",

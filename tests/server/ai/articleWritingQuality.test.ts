@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubNitroImports } from '../../helpers/nitroImports'
 import { ARTICLE_QUALITY_EFFORT, ARTICLE_QUALITY_LEVELS } from '../../../shared/utils/articleQuality'
 
+// The config reads the publisher's own writing from the database; these tests have none.
+vi.mock('../../../server/utils/ai/voiceProfile', () => ({ voiceProfileFor: async () => null }))
+
 async function stubImports() {
   await stubNitroImports(import('../../../server/utils/ai/reasoning'), 'aiReasoning')
   await stubNitroImports(import('../../../server/utils/ai/insight'), 'insightSchema')

@@ -2,6 +2,9 @@ export const AI_CAPABLE_PLANS = ['STARTER', 'PRO', 'PREMIUM', 'CUSTOM'] as const
 
 export const hasAiPlan = (plan?: string | null): boolean => (AI_CAPABLE_PLANS as readonly string[]).includes(plan ?? '')
 
+/** Search Console and Shopify; the server gates them with the same list (`getAllowedFeatures`, `shopifyEligible`). */
+export const hasProPlan = (plan?: string | null): boolean => ['PRO', 'PREMIUM', 'CUSTOM'].includes(plan ?? '')
+
 // Names as sold on the pricing page; the BASIC enum is marketed as Free.
 const PLAN_NAMES: Record<string, string> = {
   BASIC: 'Free',

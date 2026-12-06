@@ -25,7 +25,7 @@
       </UButton>
 
       <template #content>
-        <div class="max-h-[min(32rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain" data-setup-checklist>
+        <div class="max-h-[min(32rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain pb-3" data-setup-checklist>
           <div class="px-4 pb-3 pt-2">
             <p class="text-sm leading-5 text-muted">
               {{ $t(startDone ? 'common.setup.checklist.laterDescription' : 'common.setup.checklist.description') }}
@@ -129,7 +129,49 @@
                       class="mt-3"
                       @navigate="expanded = false"
                     />
-                    <ul v-if="!item.inline" class="my-3 space-y-1.5">
+                    <ul v-if="item.services" class="my-3 space-y-1.5">
+                      <li v-for="service in item.services" :key="service.id">
+                        <UButton
+                          :to="service.to"
+                          :disabled="!service.to"
+                          block
+                          color="neutral"
+                          variant="outline"
+                          :data-setup-service="service.id"
+                          @click="expanded = false"
+                        >
+                          <span class="flex min-w-0 flex-1 items-center gap-2.5">
+                            <FormClientIntegrationLogo :name="service.logo" />
+                            <span class="min-w-0 flex-1 truncate text-left">{{ service.name }}</span>
+                            <span v-if="service.done" class="flex shrink-0 items-center gap-1 text-xs text-success">
+                              <UIcon name="mdi:check-circle" class="size-4" aria-hidden="true" />
+                              {{ $t('common.integrationsCatalog.active') }}
+                            </span>
+                            <template v-else-if="service.locked">
+                              <UBadge
+                                color="neutral"
+                                variant="outline"
+                                size="sm"
+                                icon="mdi:lock-outline"
+                                aria-hidden="true"
+                              >
+                                {{ proName }}
+                              </UBadge>
+                              <span class="sr-only">{{
+                                $t('common.integrationsCatalog.requiresPlan', { plan: proName })
+                              }}</span>
+                            </template>
+                            <UIcon
+                              v-else
+                              name="mdi:chevron-right"
+                              class="size-4 shrink-0 text-dimmed"
+                              aria-hidden="true"
+                            />
+                          </span>
+                        </UButton>
+                      </li>
+                    </ul>
+                    <ul v-else-if="!item.inline" class="my-3 space-y-1.5">
                       <li
                         v-for="requirement in item.requirements"
                         :key="requirement.id"
@@ -199,9 +241,6 @@
               </UAccordion>
             </section>
           </div>
-          <p class="mt-2 border-t border-default px-4 py-3 text-xs leading-5 text-muted">
-            {{ $t('common.setup.checklist.saved') }}
-          </p>
         </div>
       </template>
     </UCollapsible>
@@ -265,19 +304,37 @@ watch(
   },
   { immediate: true },
 )
+const route = useRoute()
+const routeBaseName = useRouteBaseName()
+const area = computed(() => String(routeBaseName(route) ?? ''))
+// The public blog has its own owner guide, and the panel would cover its hero.
+const inDashboard = computed(() => resolvePageShell(route.meta.shell) === 'dashboard')
+// The editor needs the room: there the panel opens only on request, and that choice is not remembered.
+const inEditor = computed(() => area.value === 'admin-editor-id')
+const editorOpen = shallowRef(false)
+watch(inEditor, () => {
+  editorOpen.value = false
+})
+const roomy = useMediaQuery('(min-width: 48rem)')
 const visible = computed(
   () =>
     mounted.value &&
+    inDashboard.value &&
     auth.value?.user?.role === 'admin' &&
     can('TENANT_SETTINGS') &&
     (site.value ? site.value.id === auth.value.user.clientSiteId : !!error.value) &&
     !complete.value,
 )
+// A phone opens it only on request: expanded, it would cover most of the screen.
 const expanded = computed({
   get: () =>
-    preference.value === 'expanded' || (preference.value === 'auto' && !site.value?.setup?.hasPublishedArticle),
+    inEditor.value
+      ? editorOpen.value
+      : preference.value === 'expanded' ||
+        (preference.value === 'auto' && roomy.value && !site.value?.setup?.hasPublishedArticle),
   set: (value: boolean) => {
-    preference.value = value ? 'expanded' : 'collapsed'
+    if (inEditor.value) editorOpen.value = value
+    else preference.value = value ? 'expanded' : 'collapsed'
   },
 })
 const selected = shallowRef<string>()
@@ -323,7 +380,7 @@ const meta: Record<SetupChecklistStepId, { to: () => RouteLocationRaw; allowed: 
     allowed: () => can('ARTICLE_WRITE') && can('AI_USE'),
   },
   branding: {
-    to: () => localePath({ name: 'settings', query: { tab: 'branding' } }),
+    to: () => localePath({ name: 'settings', query: { tab: 'blog' } }),
     allowed: () => true,
   },
   author: {
@@ -339,11 +396,11 @@ const meta: Record<SetupChecklistStepId, { to: () => RouteLocationRaw; allowed: 
     allowed: () => can('AI_USE'),
   },
   domain: {
-    to: () => localePath({ name: 'settings', query: { tab: 'branding' } }),
+    to: () => localePath({ name: 'settings', query: { tab: 'domain' } }),
     allowed: () => true,
   },
   publishing: {
-    to: () => localePath({ name: 'settings', query: { tab: 'ai' } }),
+    to: () => localePath({ name: 'settings', query: { tab: 'publishing' } }),
     allowed: () => can('AI_USE'),
   },
   design: {
@@ -355,7 +412,7 @@ const meta: Record<SetupChecklistStepId, { to: () => RouteLocationRaw; allowed: 
     allowed: () => can('BILLING_CHANGE'),
   },
   measurement: {
-    to: () => localePath({ name: 'settings', query: { tab: 'integrations', integration: 'analytics' } }),
+    to: () => localePath({ name: 'settings', query: { tab: 'integrations' } }),
     allowed: () => can('INTEGRATION_CONTROL'),
   },
   team: {
@@ -374,6 +431,24 @@ const meta: Record<SetupChecklistStepId, { to: () => RouteLocationRaw; allowed: 
     allowed: () => can('ARTICLE_WRITE') && can('ARTICLE_PUBLISH'),
   },
 }
+// Before an import runs there is nothing found to check yet, so the step asks for the website instead.
+const websiteFound = computed(() => ['PENDING', 'PROCESSING', 'READY'].includes(website.value?.import?.status ?? ''))
+const proName = planName('PRO')
+// Product names, as the integrations catalog shows them.
+const serviceMeta: Record<
+  SetupServiceId,
+  { logo: 'analytics' | 'google' | 'linkedin' | 'shopify'; name: () => string }
+> = {
+  analytics: { logo: 'analytics', name: () => 'Google Analytics' },
+  gsc: { logo: 'google', name: () => t('common.searchConsole.title') },
+  linkedin: { logo: 'linkedin', name: () => 'LinkedIn' },
+  shopify: { logo: 'shopify', name: () => t('common.shopify.title') },
+}
+const serviceTo = (service: SetupService, allowed: boolean) => {
+  if (service.locked)
+    return can('BILLING_CHANGE') ? localePath({ name: 'settings', query: { tab: 'billing' } }) : undefined
+  if (allowed) return localePath({ name: 'settings', query: { tab: 'integrations', integration: service.id } })
+}
 const description = (step: SetupChecklistStep, draft: boolean) => {
   if (step.id === 'publishing' && site.value?.setup?.publishing)
     return t(
@@ -383,10 +458,8 @@ const description = (step: SetupChecklistStep, draft: boolean) => {
     )
   if (draft) return t('common.setup.checklist.resumeDescription')
   if (step.id === 'website' && !step.done) {
-    const status = website.value?.import?.status
-    if (status === 'READY') return t('common.setup.checklist.steps.website.readyDescription')
-    if (status !== 'PENDING' && status !== 'PROCESSING')
-      return t('common.setup.checklist.steps.website.startDescription')
+    if (website.value?.import?.status === 'READY') return t('common.setup.checklist.steps.website.readyDescription')
+    if (!websiteFound.value) return t('common.setup.checklist.steps.website.startDescription')
   }
   if (step.id === 'draft' && topics.value.length) return t('common.setup.checklist.steps.draft.topicsDescription')
   if (step.id === 'plan') return t('common.setup.checklist.steps.plan.description', site.value?.trial.daysLeft ?? 0)
@@ -395,8 +468,8 @@ const description = (step: SetupChecklistStep, draft: boolean) => {
   })
 }
 const action = (step: SetupChecklistStep, draft: boolean) => {
-  // The website step's own controls replace the button until it is done.
-  if (step.id === 'website' && !step.done) return ''
+  // The website step's own controls replace the button until it is done; a service list always does.
+  if ((step.id === 'website' && !step.done) || step.services) return ''
   if (step.done)
     return t(
       step.id === 'article' || step.id === 'draft' ? 'common.setup.checklist.viewArticles' : 'common.actions.edit',
@@ -414,16 +487,27 @@ const groups = computed(() =>
         progress: setupProgress(items),
         rows: items.map((step, index) => {
           const draft = step.id === 'article' && !step.done && !!site.value?.setup?.draftArticleSlug
+          const allowed = meta[step.id].allowed()
           return {
             ...step,
             number: index + 1,
             value: step.id,
             inline: step.id === 'website' || step.id === 'draft',
-            label: t(`common.setup.checklist.steps.${step.id}.title`),
+            label: t(
+              step.id === 'website' && !step.done && !websiteFound.value
+                ? 'common.setup.checklist.steps.website.startTitle'
+                : `common.setup.checklist.steps.${step.id}.title`,
+            ),
             description: description(step, draft),
             action: action(step, draft),
             to: step.id === 'draft' && step.done ? localePath({ name: 'admin' }) : meta[step.id].to(),
-            allowed: meta[step.id].allowed(),
+            allowed,
+            services: step.services?.map((service) => ({
+              ...service,
+              logo: serviceMeta[service.id].logo,
+              name: serviceMeta[service.id].name(),
+              to: serviceTo(service, allowed),
+            })),
             canReview:
               step.id === 'publishing' &&
               !step.done &&

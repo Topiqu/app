@@ -36,6 +36,8 @@ const mocks = vi.hoisted(() => ({
   visibility: undefined as unknown as ShallowRef<'visible' | 'hidden'>,
   poll: undefined as unknown as () => Promise<unknown>,
   websiteImport: undefined as unknown as ShallowRef<WebsiteImportResponse | null>,
+  area: 'admin',
+  roomy: undefined as unknown as ShallowRef<boolean>,
   apply: vi.fn(),
   refresh: vi.fn(),
   pause: vi.fn(),
@@ -59,6 +61,8 @@ mockNuxtImport('useWebsiteImport', () => () => ({
 mockNuxtImport('useWebsiteTopics', () => () => computed(() => mocks.websiteImport.value?.import?.result?.topics ?? []))
 mockNuxtImport('useTenantScope', () => () => (scope: string) => mocks.auth.value.user.scopes.includes(scope))
 mockNuxtImport('useDocumentVisibility', () => () => mocks.visibility)
+mockNuxtImport('useRouteBaseName', () => () => () => mocks.area)
+mockNuxtImport('useMediaQuery', () => () => mocks.roomy)
 mockNuxtImport('useIntervalFn', () => (callback: () => Promise<unknown>) => {
   mocks.poll = callback
   return { pause: mocks.pause, resume: mocks.resume }
@@ -74,7 +78,7 @@ mockNuxtImport(
         : route.name === 'admin-knowledge'
           ? `/admin/knowledge${route.query ? `?${new URLSearchParams(route.query)}` : ''}`
           : route.query
-            ? `/settings?tab=${route.query.tab}`
+            ? `/settings?${new URLSearchParams(route.query)}`
             : `/${route.name}`,
 )
 
@@ -188,6 +192,8 @@ beforeEach(() => {
   mocks.error = shallowRef(null)
   mocks.visibility = shallowRef('visible')
   mocks.websiteImport = shallowRef(null)
+  mocks.area = 'admin'
+  mocks.roomy = shallowRef(true)
 })
 
 afterEach(() => {
@@ -248,6 +254,42 @@ describe('floating blog setup checklist', () => {
     await vi.waitFor(() => expect(wrapper.get('[data-setup-toggle]').attributes('aria-expanded')).toBe('true'))
   })
 
+  it('stays off the public blog, where the owner has its own guide', async () => {
+    mocks.area = 'index'
+    const wrapper = await mount()
+    expect(wrapper.find('[data-setup-widget]').exists()).toBe(false)
+  })
+
+  it('opens in the editor only on request and does not remember that choice', async () => {
+    mocks.area = 'admin-editor-id'
+    const wrapper = await mount()
+    expect(wrapper.get('[data-setup-toggle]').attributes('aria-expanded')).toBe('false')
+    await wrapper.get('[data-setup-toggle]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-setup-toggle]').attributes('aria-expanded')).toBe('true')
+    expect(localStorage.getItem(preferenceKey())).toBeNull()
+  })
+
+  it('starts collapsed on a phone until opened', async () => {
+    mocks.roomy.value = false
+    const wrapper = await mount()
+    expect(wrapper.get('[data-setup-toggle]').attributes('aria-expanded')).toBe('false')
+    await wrapper.get('[data-setup-toggle]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-setup-toggle]').attributes('aria-expanded')).toBe('true')
+    expect(localStorage.getItem(preferenceKey())).toBe('expanded')
+  })
+
+  it('asks for the website before an import exists, then checks what was found', async () => {
+    const wrapper = await mount()
+    expect(wrapper.get('[data-setup-step="website"]').text()).toContain(
+      'common.setup.checklist.steps.website.startTitle',
+    )
+    mocks.websiteImport.value = websiteJob('READY')
+    await flushPromises()
+    expect(wrapper.get('[data-setup-step="website"]').text()).toContain('common.setup.checklist.steps.website.title')
+  })
+
   it('shows the author profile requirements and links to the AI tab', async () => {
     const wrapper = await mount()
     await openLater(wrapper)
@@ -258,6 +300,25 @@ describe('floating blog setup checklist', () => {
     expect(wrapper.text()).toContain('common.setup.checklist.requirements.bio')
     expect(wrapper.text()).toContain('common.setup.checklist.requirements.tone')
     expect(wrapper.get('[data-setup-step="author"]').text()).not.toContain('common.setup.done')
+  })
+
+  it('links each settings step to the tab that holds its fields', async () => {
+    mocks.site.value = { ...site(), domain: 'blog.example.com', domainVerified: false }
+    const wrapper = await mount()
+    await openLater(wrapper)
+    const tabs = {
+      branding: 'blog',
+      design: 'branding',
+      author: 'ai',
+      voice: 'content',
+      publishing: 'publishing',
+      domain: 'domain',
+    }
+    for (const [step, tab] of Object.entries(tabs)) {
+      await wrapper.get(`[data-setup-step="${step}"]`).trigger('click')
+      await flushPromises()
+      expect(wrapper.find(`a[href="/settings?tab=${tab}"]`).exists(), step).toBe(true)
+    }
   })
 
   it('adapts the checklist to the current plan', async () => {
@@ -345,12 +406,62 @@ describe('floating blog setup checklist', () => {
     expect(JSON.parse(localStorage.getItem('topiqu-setup-choices-v1:user-a:site-a')!).publishingReviewed).toBe(true)
   })
 
+  it('links each measurement and channel service to its own integration dialog', async () => {
+    const base = site()
+    mocks.site.value = { ...base, setup: { ...base.setup, measurement: { analytics: true, searchConsole: false } } }
+    const wrapper = await mount()
+    await openLater(wrapper)
+    const open = async (step: string) => {
+      await wrapper.get(`[data-setup-step="${step}"]`).trigger('click')
+      await flushPromises()
+    }
+    const href = (id: string) => wrapper.get(`[data-setup-service="${id}"]`).attributes('href')
+    await open('measurement')
+    expect(href('analytics')).toBe('/settings?tab=integrations&integration=analytics')
+    expect(href('gsc')).toBe('/settings?tab=integrations&integration=gsc')
+    expect(wrapper.get('[data-setup-service="analytics"]').text()).toContain('common.integrationsCatalog.active')
+    expect(wrapper.get('[data-setup-service="gsc"]').text()).not.toContain('common.integrationsCatalog.active')
+    expect(wrapper.text()).not.toContain('common.setup.checklist.requirements.measurement')
+    await open('channels')
+    expect(href('linkedin')).toBe('/settings?tab=integrations&integration=linkedin')
+    expect(href('shopify')).toBe('/settings?tab=integrations&integration=shopify')
+  })
+
+  it('sends a Pro service to billing below Pro, and only for someone who can change the plan', async () => {
+    mocks.site.value = { ...site(), plan: 'STARTER' }
+    mocks.auth.value.user.scopes.push('BILLING_CHANGE')
+    const wrapper = await mount()
+    await openLater(wrapper)
+    await wrapper.get('[data-setup-step="measurement"]').trigger('click')
+    await flushPromises()
+    const gsc = wrapper.get('[data-setup-service="gsc"]')
+    expect(gsc.attributes('href')).toBe('/settings?tab=billing')
+    expect(gsc.text()).toContain('common.integrationsCatalog.requiresPlan')
+    expect(wrapper.get('[data-setup-service="analytics"]').attributes('href')).toBe(
+      '/settings?tab=integrations&integration=analytics',
+    )
+
+    mocks.auth.value.user.scopes = mocks.auth.value.user.scopes.filter(
+      (scope) => scope !== 'BILLING_CHANGE' && scope !== 'INTEGRATION_CONTROL',
+    )
+    const limited = await mount()
+    await openLater(limited)
+    await limited.get('[data-setup-step="measurement"]').trigger('click')
+    await flushPromises()
+    for (const id of ['analytics', 'gsc']) {
+      const service = limited.get(`[data-setup-service="${id}"]`)
+      expect(service.attributes('href')).toBeUndefined()
+      expect(service.attributes('disabled')).toBeDefined()
+    }
+    expect(limited.text()).toContain('common.setup.checklist.permission')
+  })
+
   it('can skip and restore optional setup with a distinct skipped status', async () => {
     const wrapper = await mount()
     await openLater(wrapper)
     await wrapper.get('[data-setup-step="measurement"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('a[href="/settings?tab=integrations"]').exists()).toBe(true)
+    expect(wrapper.find('[data-setup-service="analytics"]').exists()).toBe(true)
     const skip = wrapper.findAll('button').find((button) => button.text() === 'common.setup.checklist.skip')!
     await skip.trigger('click')
     expect(wrapper.get('[data-setup-step="measurement"]').text()).toContain('common.setup.checklist.skipped')

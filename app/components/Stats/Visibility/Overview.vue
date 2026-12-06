@@ -29,7 +29,7 @@ const showForm = shallowRef(false)
 const adding = shallowRef(false)
 const runningPrompt = shallowRef<string | null>(null)
 const can = useTenantScope()
-const canSample = computed(() => ['PREMIUM', 'CUSTOM'].includes(clientStatus.value?.plan ?? ''))
+const canSample = computed(() => !!visibilityPlan(clientStatus.value?.plan))
 const canGenerate = computed(
   () =>
     hasAiPlan(clientStatus.value?.plan) &&

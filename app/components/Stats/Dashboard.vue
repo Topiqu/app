@@ -17,7 +17,7 @@
           variant="soft"
           icon="mdi:refresh"
           :loading="isRefreshing"
-          :aria-label="$t('common.messages.retry')"
+          :aria-label="$t('stats.refresh')"
           @click="refetch()"
         />
       </div>
@@ -269,6 +269,26 @@
               />
             </div>
             <p v-else class="mt-3 text-sm text-neutral-500 dark:text-neutral-400">{{ $t('stats.topTag.noTags') }}</p>
+          </section>
+
+          <section
+            v-if="stats.productClicks.total"
+            class="rounded-[var(--topiqu-surface-radius)] border border-default bg-default p-5"
+          >
+            <StatsSectionHeading
+              :title="$t('stats.productClicks.title')"
+              :note="plural('stats.productClicks.unit', stats.productClicks.total)"
+            />
+            <div class="mt-3 space-y-1">
+              <StatsRow
+                v-for="(product, i) in stats.productClicks.products"
+                :key="product.id"
+                :rank="i + 1"
+                :label="product.name"
+                :bar="product.clicks / stats.productClicks.products[0]!.clicks"
+                :value="plural('stats.productClicks.unit', product.clicks)"
+              />
+            </div>
           </section>
 
           <section class="rounded-[var(--topiqu-surface-radius)] border border-default bg-default p-5">
@@ -594,6 +614,7 @@ const stats = computed(() => ({
   },
   topArticle: dashboard.value?.topArticle ?? null,
   topTags: dashboard.value?.topTags || [],
+  productClicks: dashboard.value?.productClicks ?? { total: 0, products: [] },
   topLikedArticle: dashboard.value?.topLikedArticle ?? null,
   topCommentedArticle: dashboard.value?.topCommentedArticle ?? null,
   followerCount: dashboard.value?.followerCount || 0,

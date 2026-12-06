@@ -24,7 +24,7 @@
       "note": "Besuche von KI-Bots und Leser, die über KI zu Ihnen kommen, erscheinen hier automatisch, sobald sie erfasst wurden."
     },
     "upgrade": {
-      "description": "Zitatprüfungen gehören zu den Tarifen Premium und Custom.",
+      "description": "Zitatprüfungen gehören zu den Tarifen Pro, Premium und Custom.",
       "cta": "Tarife ansehen"
     },
     "prompts": {
@@ -46,7 +46,8 @@
         "GENERATED": "Aus Ihrem Thema",
         "SEARCH_CONSOLE": "Aus Google",
         "ARTICLE": "Aus einem Artikel",
-        "COMMENT": "Von Lesern"
+        "COMMENT": "Von Lesern",
+        "PRODUCT": "Aus dem Shop-Sortiment"
       },
       "schedule": "Wöchentlich geprüft",
       "showAll": "Alle anzeigen ({count})"
@@ -64,14 +65,16 @@
       "RUNNING": "Läuft",
       "FAILED": "Fehlgeschlagen",
       "citations": "Zitierte Quellen",
-      "response": "Antwort"
+      "response": "Antwort",
+      "product": "Ihr Produkt: {name}"
     },
     "opportunities": {
       "enableAi": "KI-Generierung aktivieren",
       "update": "Artikel verbessern",
       "create": "Artikel erstellen",
       "dismiss": "Empfehlung ausblenden",
-      "citing": "KI zitiert:"
+      "citing": "KI zitiert:",
+      "effect": "Seit dem Artikel „{title}“: in {after} von {afterTotal} Antworten zitiert, davor in {before} von {beforeTotal}"
     },
     "domains": {
       "title": "Wer statt Ihnen zitiert wird",

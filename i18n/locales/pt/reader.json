@@ -341,7 +341,7 @@
         },
         "branding": {
           "action": "Adicionar descrição do blogue",
-          "description": "Em Definições → Marca, descreva o que publica no seu blogue.",
+          "description": "Em Definições → Blog, descreva o que publica no seu blogue.",
           "title": "Adicionar descrição do blogue"
         },
         "domain": {

@@ -78,7 +78,6 @@ export const isOwnedDomain = (candidate: string, owned: string) => {
   const root = toHostname(owned)
   return domain === root || domain.endsWith(`.${root}`)
 }
-
 export const promptIntent = (text: string): AiPromptIntent => {
   const value = text
     .normalize('NFKD')
@@ -244,4 +243,34 @@ export const citedDomains = (runs: readonly CitedRun[], marks: ReadonlyMap<strin
       return { domain, kind, marked, prompts: row.prompts.size, runs: row.runs, share: row.runs / runs.length }
     })
     .sort((a, b) => b.runs - a.runs || a.domain.localeCompare(b.domain))
+}
+
+type MonitoredProvider = 'OPENAI' | 'ANTHROPIC' | 'XAI' | 'GOOGLE' | 'META' | 'MISTRAL'
+
+/**
+ * Sampled question monitoring per plan: how many generated questions a blog tracks and which answer
+ * engines are asked (`null` = every configured one). The monthly answer count is `AI_ALLOWANCES.*.VISIBILITY`.
+ */
+const VISIBILITY_PLANS: Record<string, { prompts: number; providers: readonly MonitoredProvider[] | null }> = {
+  PRO: { prompts: 5, providers: ['OPENAI', 'GOOGLE'] },
+  PREMIUM: { prompts: 10, providers: null },
+  CUSTOM: { prompts: 10, providers: null },
+}
+
+export const MONITORED_PLANS = Object.keys(VISIBILITY_PLANS)
+
+export const visibilityPlan = (plan?: string | null) => VISIBILITY_PLANS[plan ?? ''] ?? null
+
+type EffectRun = { executedAt: Date | string; cited: boolean }
+
+/**
+ * Answers before and after an article went out, counted the way a question's badge counts them.
+ * Null until an answer exists on each side: one side alone compares nothing.
+ */
+export const articleEffect = (runs: readonly EffectRun[], publishedAt: Date | string) => {
+  const since = new Date(publishedAt).getTime()
+  const side = (rows: readonly EffectRun[]) => ({ cited: rows.filter((run) => run.cited).length, checked: rows.length })
+  const before = side(runs.filter((run) => new Date(run.executedAt).getTime() < since))
+  const after = side(runs.filter((run) => new Date(run.executedAt).getTime() >= since))
+  return before.checked && after.checked ? { before, after } : null
 }

@@ -13,20 +13,22 @@ const schema = z.object({
     .max(AUTO_PROMPT_LIMIT),
 })
 
-const REF_SOURCES = { Q: 'SEARCH_CONSOLE', A: 'ARTICLE', C: 'COMMENT' } as const
+const REF_SOURCES = { Q: 'SEARCH_CONSOLE', A: 'ARTICLE', C: 'COMMENT', P: 'PRODUCT' } as const
+// Enough of the catalog to show what kinds of goods the shop sells, not the catalog itself.
+const PRODUCT_SAMPLE = 30
 
 export const promptSource = (ref: string) =>
   REF_SOURCES[ref.charAt(0).toUpperCase() as keyof typeof REF_SOURCES] ?? 'GENERATED'
 
 export const seedDue = (seededAt: Date | null, now = new Date()) => !seededAt || seededAt <= subDays(now, RESEED_DAYS)
 
-/** Tops the tenant up to AUTO_PROMPT_LIMIT active generated prompts. */
+/** Tops the tenant up to its plan's count of active generated prompts. */
 export const seedVisibilityPrompts = async (clientSiteId: string) => {
   const since = subDays(new Date(), 90)
-  const [site, active, existing, queries, articles, comments] = await Promise.all([
+  const [site, active, existing, queries, articles, comments, products] = await Promise.all([
     prisma.clientSite.findUniqueOrThrow({
       where: { id: clientSiteId },
-      select: { name: true, domain: true, focus: true, audience: true, language: true },
+      select: { name: true, domain: true, focus: true, audience: true, language: true, plan: true },
     }),
     prisma.aiVisibilityPrompt.count({ where: { clientSiteId, active: true, source: { not: 'MANUAL' } } }),
     prisma.aiVisibilityPrompt.findMany({ where: { clientSiteId }, select: { text: true } }),
@@ -49,11 +51,18 @@ export const seedVisibilityPrompts = async (clientSiteId: string) => {
       orderBy: { createdAt: 'desc' },
       take: 20,
     }),
+    // Ordered by a hash of the id: a stable spread across the catalog instead of its newest corner.
+    prisma.$queryRaw<{ name: string; brand: string | null }[]>`
+      SELECT p."name", p."brand" FROM "KnowledgeProduct" p
+      JOIN "KnowledgeSource" s ON s."id" = p."sourceId"
+      WHERE p."clientSiteId" = ${clientSiteId} AND p."availability" <> 'OUT_OF_STOCK' AND s."deletedAt" IS NULL
+      ORDER BY md5(p."id") LIMIT ${PRODUCT_SAMPLE}
+    `,
   ])
 
-  const wanted = AUTO_PROMPT_LIMIT - active
+  const wanted = Math.min(AUTO_PROMPT_LIMIT, visibilityPlan(site.plan)?.prompts ?? 0) - active
   const focus = site.focus?.trim()
-  if (wanted <= 0 || (!queries.length && !articles.length && !comments.length && !focus)) {
+  if (wanted <= 0 || (!queries.length && !articles.length && !comments.length && !products.length && !focus)) {
     await prisma.clientSite.update({ where: { id: clientSiteId }, data: { aiPromptsSeededAt: new Date() } })
     return { created: 0 }
   }
@@ -64,6 +73,9 @@ export const seedVisibilityPrompts = async (clientSiteId: string) => {
       (row, index) => `A${index + 1}: ${JSON.stringify(`${row.title} — ${row.excerpt ?? ''}`.slice(0, 400))}`,
     ),
     ...comments.map((row, index) => `C${index + 1}: ${JSON.stringify(row.content.slice(0, 300))}`),
+    ...products.map(
+      (row, index) => `P${index + 1}: ${JSON.stringify([row.brand, row.name].filter(Boolean).join(' ').slice(0, 200))}`,
+    ),
   ]
   const { output: object, usage } = await generateText({
     model: aiModel('visibilityPrompts', undefined, clientSiteId),
@@ -79,13 +91,18 @@ Topic: ${focus || 'unknown'}
 Audience: ${site.audience?.trim() || 'unknown'}
 Language of the questions: ${site.language}
 
-Inputs — Q: Google searches that reached the site, A: published articles, C: reader questions from comments.
+Inputs — Q: Google searches that reached the site, A: published articles, C: reader questions from comments, P: products its shop sells.
 ${lines.join('\n') || 'none'}
 
 Already tracked, do not repeat or paraphrase:
 ${existing.map((row) => `- ${row.text}`).join('\n') || 'none'}
 
-Write up to ${wanted} distinct questions. Prefer Q, then A, then C inputs; use ref "SITE" only for a question built from the topic alone. Set ref to the input id the question comes from.`,
+Write up to ${wanted} distinct questions. Prefer Q, then A, then C inputs; use ref "SITE" only for a question built from the topic alone. Set ref to the input id the question comes from.${
+      products.length
+        ? `
+At least half of the questions come from P inputs: what a shopper asks before buying that kind of product (which one to choose, what to look for, what suits a given use or budget). Ask about the kind of product, never a product or brand by name: the answer shows whether the shop is recommended unprompted.`
+        : ''
+    }`,
   })
 
   const tracked = new Set(existing.map((row) => row.text.toLocaleLowerCase()))

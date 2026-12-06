@@ -25,17 +25,18 @@
           "15 article credits per month; unused ones carry over (up to 30)",
           "AI generation and scheduled publishing",
           "Custom domain and SEO optimization",
+          "A product feed with up to 50 products",
           "More articles whenever you need them, in packs"
         ]
       },
       "toPro": {
         "title": "Grow your blog with the PRO plan",
-        "description": "Everything in STARTER plus Search Console, translations and a product feed.",
+        "description": "Everything in STARTER plus Search Console, translations and Shopify.",
         "features": [
           "50 article credits per month; unused ones carry over (up to 100)",
           "Search Console and article update suggestions",
           "Translations into 2 languages included",
-          "Product feed, backlinks and Shopify"
+          "Up to 500 feed products, backlinks and Shopify"
         ]
       },
       "toPremium": {

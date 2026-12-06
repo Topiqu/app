@@ -26,6 +26,7 @@ export const AI_MODELS = {
   // Measures what ChatGPT answers, so it has to stay on an OpenAI model.
   visibility: LUNA,
   visibilityPrompts: HAIKU,
+  voiceProfile: HAIKU,
   factCheck: HAIKU,
   knowledgeSelect: HAIKU,
   websiteImport: HAIKU,

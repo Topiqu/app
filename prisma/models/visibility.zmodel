@@ -40,6 +40,7 @@ enum AiPromptSource {
     SEARCH_CONSOLE
     ARTICLE
     COMMENT
+    PRODUCT
 }
 
 enum AiDomainMark {
@@ -167,6 +168,8 @@ model AiCitation with Base {
     domain       String
     title        String?
     owned        Boolean          @default(false)
+    /// The shop product the cited page sells, by its name then: a product leaves with its feed.
+    productName  String?
     position     Int
 
     @@unique([runId, normalizedUrl])

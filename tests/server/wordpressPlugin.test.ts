@@ -56,6 +56,16 @@ describe('Topiqu WordPress plugin contract', () => {
     for (const name of classes) expect(css, name).toContain(`.${name}`)
   })
 
+  it('loads the live card script only after the administrator turned it on', () => {
+    const content = pluginFile('includes/class-topiqu-content.php')
+    const admin = pluginFile('includes/class-topiqu-admin.php')
+
+    expect(content).toContain("if (empty($settings['live_cards'])) return;")
+    expect(content).toContain("plugins_url('assets/topiqu-cards.js', TOPIQU_SYNC_FILE)")
+    expect(admin).toContain("'live_cards' => empty($input['live_cards']) ? 0 : 1")
+    expect(pluginFile('includes/class-topiqu-plugin.php')).toContain("'live_cards' => 0")
+  })
+
   const phpAvailable = spawnSync('php', ['-r', 'exit(extension_loaded("pdo_sqlite") ? 0 : 1);']).status === 0
   it
     .skipIf(!phpAvailable)

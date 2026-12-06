@@ -117,7 +117,10 @@ const insert = async (id: string) => {
   try {
     emit(
       'insert',
-      await $fetch<ProductCardRef>(`/api/knowledge/products/${encodeURIComponent(id)}/card`, { method: 'POST' }),
+      await $fetch<ProductCardRef, '/api/knowledge/products/:id/card'>(
+        `/api/knowledge/products/${encodeURIComponent(id)}/card` as '/api/knowledge/products/:id/card',
+        { method: 'POST' },
+      ),
     )
     open.value = false
   } catch (error) {

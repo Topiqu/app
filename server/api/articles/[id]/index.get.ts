@@ -266,7 +266,7 @@ export default defineEventHandler(async (event) => {
           language,
           tenantDomain: clientSite.domain,
         }),
-        { clientSiteId: article.clientSiteId },
+        { clientSiteId: article.clientSiteId, campaign: article.slug },
       ),
       { adBreak: true },
     ),

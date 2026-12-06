@@ -66,7 +66,7 @@ export default defineEventHandler(async (event) => {
 
   if (quantity === 0) return { extraTranslationLanguages: 0 }
 
-  const returnUrl = await billingReturnUrl(event, origin, locale, user.language, 'ai')
+  const returnUrl = await billingReturnUrl(event, origin, locale, user.language, 'content')
   const metadata = { kind: TRANSLATION_LANGUAGES_KIND, clientSiteId: user.clientSiteId }
   const session = await stripe.checkout.sessions.create(
     {

@@ -578,7 +578,7 @@
         "researchOff": "sans recherche",
         "modulesLabel": "Éléments de l'article",
         "elapsed": "Temps écoulé : {seconds} s",
-        "reservedDuringRun": "Réservés temporairement : {count} crédits",
+        "reservedDuringRun": "Réservé temporairement : {count} crédit | Réservés temporairement : {count} crédits",
         "writerIdleError": "La génération s'est arrêtée : aucun texte reçu pendant 45 secondes. Réessayez.",
         "writerDeadlineError": "La génération s’est arrêtée : {minutes} minutes de rédaction n’ont produit aucun texte qu’il était possible de terminer.",
         "writerThinkingError": "La génération s’est arrêtée : après {minutes} minutes de réflexion, le modèle n’avait pas commencé à écrire. Réessayez.",
@@ -657,7 +657,7 @@
         },
         "youtubeHint": "Une vidéo n'est intégrée que si la recherche trouve une URL YouTube vérifiée.",
         "reservationLabel": "Comment les articles sont décomptés",
-        "reservationSummary": "{count} crédits sont réservés avant la génération. La vérification et une révision automatique sont incluses.",
+        "reservationSummary": "{count} crédit est réservé avant la génération. La vérification et une révision automatique sont incluses. | {count} crédits sont réservés avant la génération. La vérification et une révision automatique sont incluses.",
         "billingDetails": "Détails de la facturation",
         "billingExplanation": "Les crédits sont débités pour un article terminé. Un échec technique restitue toute la réservation. Une génération arrêtée n’est facturée que si du texte utilisable a été enregistré pour être récupéré.",
         "reviewFailed": "L'article n'a pas passé la vérification éditoriale après révision.",
@@ -836,6 +836,8 @@
             },
             "repeatedTableSubjects": "Le tableau répète des lignes pour : {subjects}. Utilisez une ligne par élément.",
             "storyList": "Le récit contient une liste. Racontez plutôt comment le protagoniste pèse les options et agit.",
+            "voiceCopied": "L’article reprend des mots de votre extrait (« {phrase} »). Dites-le autrement.",
+            "voiceOveruse": "Votre mot « {word} » apparaît {count} fois. Gardez-le deux fois au plus.",
             "correctClaim": "Corrigez ou supprimez cette affirmation : {claim}",
             "verificationIncomplete": "La vérification des faits n'a pas abouti. Vérifiez les faits avant de publier.",
             "reviewUnavailable": "La relecture automatique n'a pas abouti.",
@@ -851,7 +853,7 @@
           "description": "Transformez un sujet en article avec recherche, sources, images et vérification des faits.",
           "cta": "Voir les forfaits"
         },
-        "insufficientCredits": "Cet article nécessite {required} crédits. Vous en avez {available}."
+        "insufficientCredits": "Cet article nécessite {required} crédit. Vous en avez {available}. | Cet article nécessite {required} crédits. Vous en avez {available}."
       },
       "drafts": {
         "loadDrafts": "Charger les brouillons",

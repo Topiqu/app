@@ -71,7 +71,7 @@ const submit = async () => {
   saving.value = true
   submitError.value = ''
   try {
-    await $fetch('/api/series', {
+    await $fetch<InternalApi['/api/series']['post'], '/api/series'>('/api/series', {
       method: 'POST',
       body: {
         name: name.value.trim(),

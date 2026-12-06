@@ -39,6 +39,7 @@
         size="sm"
         trailingIcon="mdi:arrow-right"
         class="mt-1.5 self-start after:absolute after:inset-0"
+        @click="countClick"
       >
         {{ $t('articles.productCard.view') }}<span class="sr-only">: {{ product.name }}</span>
       </UButton>
@@ -49,8 +50,20 @@
 <script setup lang="ts">
 import type { ProductCardData } from '~~/shared/utils/articleEmbeds'
 
-const { product } = defineProps<{ product: ProductCardData }>()
+const { product, articleId } = defineProps<{ product: ProductCardData; articleId: string }>()
 const { locale } = useI18n()
+const analyticsGranted = useAnalyticsConsent()
+
+// `keepalive` lets the request outlive the page the link is about to replace.
+const countClick = () => {
+  if (!analyticsGranted.value) return
+  void $fetch<{ counted: boolean }, '/api/articles/:id/product-click'>(
+    `/api/articles/${articleId}/product-click` as '/api/articles/:id/product-click',
+    { method: 'POST', body: { productId: product.productId }, keepalive: true },
+  ).catch(() => {
+    /* Measurement must not interrupt the visit. */
+  })
+}
 
 const shop = computed(() => {
   try {

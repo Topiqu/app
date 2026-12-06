@@ -212,14 +212,13 @@ describe('syncAutoRelease', () => {
 describe('syncGenerationSchedule', () => {
   const makeTx = () => ({ clientSite: { updateMany: vi.fn(async () => ({ count: 1 })) } })
 
-  it('gives an enabled cron feature a useful daily default', async () => {
+  // A trial or upgrade grants the feature; generation starts only once the tenant picks a rhythm.
+  it('never starts a schedule when the cron feature is granted or kept', async () => {
     const tx = makeTx()
     await syncGenerationSchedule(tx as any, 'cs1', ['AI', 'ARTICLE_CRONS'])
+    await syncGenerationSchedule(tx as any, 'cs1', ['AI', 'SENTIMENT', 'ARTICLE_CRONS'])
 
-    expect(tx.clientSite.updateMany).toHaveBeenCalledWith({
-      where: { id: 'cs1', generationFrequency: 'NONE' },
-      data: { generationFrequency: 'DAILY' },
-    })
+    expect(tx.clientSite.updateMany).not.toHaveBeenCalled()
   })
 
   it('turns the stored schedule off with the feature', async () => {

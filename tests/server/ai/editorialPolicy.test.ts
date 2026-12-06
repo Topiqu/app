@@ -58,6 +58,19 @@ describe('editorial policy', () => {
     expect(editorialPolicy('opinion', 'HIGH', false, '  ')).not.toContain('Requested tone of voice')
   })
 
+  it("puts the publisher's own passages right after the tone, before the level's voice and the prose contract", () => {
+    const policy = editorialPolicy('guide', 'LOW', false, 'Vřelý', 'VOICE SAMPLES. …')
+    const [tone, samples, prose] = ['Requested tone of voice', 'VOICE SAMPLES.', 'Never describe the article'].map(
+      (part) => policy.indexOf(part),
+    )
+    expect(tone).toBeGreaterThan(-1)
+    expect(samples).toBeGreaterThan(tone!)
+    expect(prose).toBeGreaterThan(samples!)
+    // Without a tone description the samples still lead.
+    expect(editorialPolicy('guide', 'LOW', false, null, 'VOICE SAMPLES. …')).toContain('VOICE SAMPLES.')
+    expect(editorialPolicy('guide', 'LOW')).not.toContain('VOICE SAMPLES.')
+  })
+
   it.each(['opinion', 'story'] as const)('keeps HIGH %s forceful through editorial review', (format) => {
     const policy = editorialPolicy(format, 'HIGH', true, 'biting, sarcastic')
     expect(policy).toContain('Deliberately confrontational writing is part of this assignment')

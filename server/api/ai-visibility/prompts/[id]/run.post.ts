@@ -10,10 +10,10 @@ export default defineEventHandler(async (event) => {
   })
   if (!prompt || prompt.clientSiteId !== user.clientSiteId)
     throw createError({ statusCode: 404, message: 'Prompt not found', data: { code: 'NOT_FOUND' } })
-  if (!['PREMIUM', 'CUSTOM'].includes(prompt.clientSite.plan))
+  if (!visibilityPlan(prompt.clientSite.plan))
     throw createError({
       statusCode: 403,
-      message: 'AI visibility monitoring requires Premium',
+      message: 'AI visibility monitoring requires Pro',
       data: { code: 'PLAN_UPGRADE_REQUIRED' },
     })
 

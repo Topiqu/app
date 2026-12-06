@@ -60,38 +60,52 @@
         :actions="[{ label: $t('common.messages.retry'), onClick: () => refresh() }]"
       />
       <div v-else class="min-w-0 flex-1 space-y-8">
-        <section v-show="activeTab === 'branding'">
-          <AdminDomainVerificationBanner class="mb-5" />
-          <FormClientBranding
+        <section v-show="activeTab === 'blog'" data-settings-tab="blog" class="space-y-8">
+          <FormClientBlog
             v-model:description="form.description"
-            v-model:tagline="form.tagline"
-            v-model:typographyPreset="form.typographyPreset"
-            v-model:accentColor="form.accentColor"
-            v-model:brandGradient="form.brandGradient"
             v-model:socials="form.socials"
-            v-model:currentTheme="form.theme"
-            :headingFontUrl="form.headingFontUrl"
-            :bodyFontUrl="form.bodyFontUrl"
-            :clientId="clientId ?? ''"
-            :plan="client?.plan ?? 'BASIC'"
             :logoUrl="form.logoUrl"
             :faviconUrl="form.faviconUrl"
             :name="client?.name ?? ''"
             :domain="client?.domain ?? ''"
             @update:logoUrl="((form.logoUrl = $event.url), (form.optimizedUrl = $event.optimizedUrl))"
             @update:faviconUrl="form.faviconUrl = $event.url"
-            @update:headingFontUrl="onFontStored('headingFontUrl', $event)"
-            @update:bodyFontUrl="onFontStored('bodyFontUrl', $event)"
-          >
-            <template #after>
-              <FormClientFooter v-model="form.footerSettings" :plan="client?.plan ?? 'BASIC'" />
-              <FormClientDomain />
-              <SettingsDangerZone v-if="client?.canDeactivate" :clientId="client.id" :domain="client.domain" />
-            </template>
-          </FormClientBranding>
+          />
+          <SettingsDangerZone
+            v-if="client?.canDeactivate"
+            class="max-w-2xl"
+            :clientId="client.id"
+            :domain="client.domain"
+          />
         </section>
 
-        <section v-show="activeTab === 'content'">
+        <section v-show="activeTab === 'branding'" data-settings-tab="branding" class="space-y-8">
+          <FormClientBranding
+            v-model:tagline="form.tagline"
+            v-model:typographyPreset="form.typographyPreset"
+            v-model:accentColor="form.accentColor"
+            v-model:brandGradient="form.brandGradient"
+            v-model:currentTheme="form.theme"
+            :headingFontUrl="form.headingFontUrl"
+            :bodyFontUrl="form.bodyFontUrl"
+            :clientId="clientId ?? ''"
+            :plan="client?.plan ?? 'BASIC'"
+            :logoUrl="form.logoUrl"
+            :description="form.description"
+            :name="client?.name ?? ''"
+            :domain="client?.domain ?? ''"
+            @update:headingFontUrl="onFontStored('headingFontUrl', $event)"
+            @update:bodyFontUrl="onFontStored('bodyFontUrl', $event)"
+          />
+          <FormClientFooter v-model="form.footerSettings" class="max-w-2xl" :plan="client?.plan ?? 'BASIC'" />
+        </section>
+
+        <section v-show="activeTab === 'domain'" data-settings-tab="domain" class="max-w-2xl space-y-5">
+          <AdminDomainVerificationBanner />
+          <FormClientDomain />
+        </section>
+
+        <section v-show="activeTab === 'content'" data-settings-tab="content">
           <UAlert
             v-if="isBasic"
             class="mb-5"
@@ -125,10 +139,72 @@
             :emoji="!isBasic"
             class="mt-10"
           />
+          <FormClientTranslations
+            v-if="can('AI_USE')"
+            v-model:mode="form.translationMode"
+            v-model:selection="form.translationSelection"
+            v-model:languages="form.translationLanguages"
+            class="mt-10"
+            :language="form.language"
+            :plan="client?.plan ?? 'BASIC'"
+            :limit="client?.translationLanguageLimit ?? 0"
+            :extra="client?.extraTranslationLanguages ?? 0"
+            :canBuy="Boolean(client?.canBuyTranslationLanguages) && can('BILLING_CHANGE')"
+            :currency="client?.currency ?? 'EUR'"
+            :disabled="!activeFeatures.includes('AI') && !isBasic"
+            @purchased="refresh()"
+          />
+        </section>
+
+        <section v-show="activeTab === 'publishing'" data-settings-tab="publishing" class="space-y-10">
+          <template v-if="can('AI_USE')">
+            <UAlert
+              v-if="isBasic"
+              color="primary"
+              variant="soft"
+              icon="mdi:information-outline"
+              :title="$t('common.preferences.softGate.publishingTitle')"
+              :description="$t('common.preferences.softGate.publishingDescription')"
+            >
+              <template #actions>
+                <UButton
+                  :to="localePath({ name: 'settings', query: { tab: 'billing' } })"
+                  color="neutral"
+                  variant="soft"
+                  size="sm"
+                >
+                  {{ $t('common.preferences.softGate.action') }}
+                </UButton>
+              </template>
+            </UAlert>
+            <FormClientFeatures
+              v-else
+              :codes="['ARTICLE_CRONS']"
+              v-bind="featureToggles"
+              @toggle:feature="toggleFeature"
+            />
+            <FormClientPublication
+              v-if="activeFeatures.includes('AI') && activeFeatures.includes('ARTICLE_CRONS')"
+              v-model:frequency="form.generationFrequency"
+              v-model:schedule="releaseScheduleModel"
+              v-model:autoRelease="form.autoRelease"
+              v-model:aiSeriesEnabled="form.aiSeriesEnabled"
+              :articlesRemaining="client?.articlesRemaining ?? null"
+              :articleQuality="form.articleQuality"
+              :nextReleaseAt="releaseScheduleDirty ? null : (client?.nextReleaseAt ?? null)"
+            />
+          </template>
+          <FormClientPublicationChannels
+            v-if="can('TENANT_SETTINGS') && can('INTEGRATION_CONTROL')"
+            v-model="publicationChannelsModel"
+            v-model:contentHome="form.contentHome"
+            :linkedinConnected="Boolean(client?.linkedinCompanies?.length)"
+          />
         </section>
 
         <FormClientIntegrationsCatalog
           v-show="activeTab === 'integrations'"
+          data-settings-tab="integrations"
           :clientSiteId="client?.id ?? ''"
           :allowGtag="form.allowGtag"
           :gtagId="form.gtagId"
@@ -145,7 +221,7 @@
           @save="savePreferences"
         />
 
-        <section v-show="activeTab === 'ai'">
+        <section v-show="activeTab === 'ai'" data-settings-tab="ai">
           <UAlert
             v-if="isBasic"
             class="mb-5"
@@ -167,68 +243,36 @@
             </template>
           </UAlert>
           <LazyFormClientAI
-            v-model:releaseSchedule="releaseScheduleModel"
-            v-model:translationSelection="form.translationSelection"
+            v-model:articleQuality="form.articleQuality"
+            v-model:discloseAiContent="form.discloseAiContent"
             :clientId="clientId ?? ''"
             :username="form.aiUser.username"
             :bio="form.aiUser.bio"
             :avatarUrl="form.aiUser.avatarUrl"
             :aiToneOfVoice="form.aiToneOfVoice"
             :aiControversyLevel="form.aiControversyLevel"
-            :aiEnabled="activeFeatures.includes('AI')"
-            :sentimentEnabled="activeFeatures.includes('SENTIMENT')"
-            :articleCronsEnabled="activeFeatures.includes('ARTICLE_CRONS')"
-            :canEnableAi="(allowedFeatures.AI ?? false) && can('BILLING_CHANGE')"
-            :canEnableSentiment="(allowedFeatures.SENTIMENT ?? false) && can('BILLING_CHANGE')"
-            :canEnableArticleCrons="(allowedFeatures.ARTICLE_CRONS ?? false) && can('BILLING_CHANGE')"
-            :autoRelease="form.autoRelease"
-            :aiSeriesEnabled="form.aiSeriesEnabled"
-            :articleQuality="form.articleQuality"
-            :generationFrequency="form.generationFrequency"
-            :articlesRemaining="client?.articlesRemaining ?? null"
-            :nextReleaseAt="releaseScheduleDirty ? null : (client?.nextReleaseAt ?? null)"
-            :language="form.language"
-            :translationMode="form.translationMode"
-            :translationLanguages="form.translationLanguages"
-            :translationLanguageLimit="client?.translationLanguageLimit ?? 0"
-            :extraTranslationLanguages="client?.extraTranslationLanguages ?? 0"
-            :canBuyTranslationLanguages="Boolean(client?.canBuyTranslationLanguages) && can('BILLING_CHANGE')"
-            :discloseAiContent="form.discloseAiContent"
-            :features="features ?? []"
-            :currency="client?.currency ?? 'EUR'"
-            :plan="client?.plan ?? 'BASIC'"
-            :billingPlan="client?.billingPlan ?? 'MONTHLY'"
             :setupOnly="isBasic"
-            :togglePending="featurePending"
-            @toggle:feature="toggleFeature"
             @update:username="form.aiUser.username = $event"
             @update:bio="form.aiUser.bio = $event"
             @update:aiToneOfVoice="form.aiToneOfVoice = $event ?? ''"
             @update:aiControversyLevel="form.aiControversyLevel = $event"
             @update:avatarUrl="((form.aiUser.avatarUrl = $event), (pristine.aiUser.avatarUrl = $event))"
-            @update:autoRelease="form.autoRelease = $event"
-            @update:aiSeriesEnabled="form.aiSeriesEnabled = $event"
-            @update:articleQuality="form.articleQuality = $event"
-            @update:generationFrequency="form.generationFrequency = $event"
-            @update:translationMode="form.translationMode = $event"
-            @update:translationLanguages="form.translationLanguages = $event"
-            @refresh="refresh()"
-            @update:discloseAiContent="form.discloseAiContent = $event"
-          />
-          <FormClientPublicationChannels
-            v-if="can('TENANT_SETTINGS') && can('INTEGRATION_CONTROL')"
-            v-model="publicationChannelsModel"
-            v-model:contentHome="form.contentHome"
-            :linkedinConnected="Boolean(client?.linkedinCompanies?.length)"
-            class="mt-10"
-          />
+          >
+            <template #features>
+              <FormClientFeatures
+                :codes="['AI', 'SENTIMENT']"
+                v-bind="featureToggles"
+                @toggle:feature="toggleFeature"
+              />
+            </template>
+          </LazyFormClientAI>
         </section>
 
-        <section v-if="showBilling" v-show="activeTab === 'billing'">
+        <section v-if="activeTab === 'widgets'" data-settings-tab="widgets"><LazyFormClientWidgets /></section>
+        <section v-show="activeTab === 'members'" data-settings-tab="members"><LazySettingsMembers /></section>
+        <section v-if="showBilling" v-show="activeTab === 'billing'" data-settings-tab="billing">
           <FormClientBilling :client="client ?? null" :rate="rate" @refresh="refreshPreferences" />
         </section>
-        <section v-if="activeTab === 'widgets'"><LazyFormClientWidgets /></section>
-        <section v-show="activeTab === 'members'"><LazySettingsMembers /></section>
       </div>
     </div>
 
@@ -301,29 +345,29 @@ const isBasic = computed(() => client.value?.plan === 'BASIC')
 const showBilling = computed(() => client.value?.billingPlan !== 'PERMANENT')
 const can = useTenantScope()
 
+// A tab appears when the member may see at least one of its sections; the sections repeat their own scope.
 const tabs = computed<TabItem[]>(() => {
-  const t: TabItem[] = []
-  if (can('TENANT_SETTINGS'))
-    t.push({ id: 'branding', labelKey: 'common.preferences.tabs.branding', icon: 'mdi:palette-outline' })
-  if (can('TENANT_SETTINGS')) {
-    t.push({ id: 'content', labelKey: 'common.preferences.tabs.content', icon: 'mdi:text-box-outline' })
-  }
-  if (can('INTEGRATION_CONTROL')) {
-    t.push({ id: 'integrations', labelKey: 'common.preferences.tabs.integrations', icon: 'mdi:puzzle-outline' })
-  }
-  if (can('TENANT_SETTINGS'))
-    t.push({ id: 'widgets', labelKey: 'common.preferences.tabs.widgets', icon: 'mdi:widgets-outline' })
-  if (can('AI_USE')) t.push({ id: 'ai', labelKey: 'common.preferences.tabs.ai', icon: 'mdi:robot-outline' })
-  t.push({ id: 'members', labelKey: 'common.preferences.tabs.members', icon: 'mdi:account-group-outline' })
-  if (showBilling.value && can('BILLING_CHANGE'))
-    t.push({ id: 'billing', labelKey: 'common.preferences.tabs.billing', icon: 'mdi:credit-card-outline' })
-  return t
+  const settings = can('TENANT_SETTINGS')
+  const tab = (id: string, icon: string, visible: boolean) =>
+    visible ? [{ id, labelKey: `common.preferences.tabs.${id}`, icon }] : []
+  return [
+    ...tab('blog', 'mdi:card-account-details-outline', settings),
+    ...tab('branding', 'mdi:palette-outline', settings),
+    ...tab('domain', 'mdi:web', settings),
+    ...tab('content', 'mdi:text-box-outline', settings),
+    ...tab('publishing', 'mdi:calendar-clock-outline', can('AI_USE') || (settings && can('INTEGRATION_CONTROL'))),
+    ...tab('ai', 'mdi:robot-outline', can('AI_USE')),
+    ...tab('integrations', 'mdi:puzzle-outline', can('INTEGRATION_CONTROL')),
+    ...tab('widgets', 'mdi:widgets-outline', settings),
+    ...tab('members', 'mdi:account-group-outline', true),
+    ...tab('billing', 'mdi:credit-card-outline', showBilling.value && can('BILLING_CHANGE')),
+  ]
 })
 
 const activeTab = computed<string>({
   get() {
     const q = Array.isArray(route.query.tab) ? route.query.tab[0] : route.query.tab
-    return tabs.value.some((t) => t.id === q) ? (q as string) : (tabs.value[0]?.id ?? 'branding')
+    return tabs.value.some((t) => t.id === q) ? (q as string) : (tabs.value[0]?.id ?? 'blog')
   },
   set(v) {
     router.replace({ query: { ...route.query, tab: v } })
@@ -331,6 +375,19 @@ const activeTab = computed<string>({
 })
 
 const { pending: featurePending, toggle: toggleFeature } = useClientFeatures(client, refresh)
+const featureToggles = computed(() => ({
+  activeFeatures: activeFeatures.value,
+  allowed: {
+    AI: (allowedFeatures.value.AI ?? false) && can('BILLING_CHANGE'),
+    SENTIMENT: (allowedFeatures.value.SENTIMENT ?? false) && can('BILLING_CHANGE'),
+    ARTICLE_CRONS: (allowedFeatures.value.ARTICLE_CRONS ?? false) && can('BILLING_CHANGE'),
+  },
+  features: features.value ?? [],
+  currency: client.value?.currency ?? 'EUR',
+  plan: client.value?.plan ?? 'BASIC',
+  billingPlan: client.value?.billingPlan ?? 'MONTHLY',
+  pending: featurePending.value,
+}))
 const { invalidateClientFeatures } = useCacheInvalidation()
 const refreshPreferences = () => Promise.all([refresh(), invalidateClientFeatures()])
 

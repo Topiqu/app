@@ -115,9 +115,11 @@ export const editorialPolicy = (
   controversyLevel?: string | null,
   illustrative = false,
   toneOfVoice?: string | null,
+  /** `voiceDirection`: passages of the publisher's own writing and how to follow them. */
+  voice?: string | null,
 ) => {
   const level = controversyLevelOf(controversyLevel)
-  const { register, voice, inEveryFormat, uncertainty, mismatch } = LEVELS[level]
+  const { register, voice: levelVoice, inEveryFormat, uncertainty, mismatch } = LEVELS[level]
   const confrontational = level === 'HIGH' && (format === 'opinion' || format === 'story')
   const committed = level === 'HIGH' && (format === 'analysis' || format === 'comparison')
   const tone = toneOfVoice?.trim()
@@ -130,7 +132,9 @@ export const editorialPolicy = (
     tone
       ? `Requested tone of voice (publisher preference): ${JSON.stringify(tone)}. This is how the publisher speaks: write the whole article in it, in every format and within its shape; an explicit tone in the article assignment takes precedence. The tone decides how the article sounds; the controversy level below decides only how strongly it takes a side. A warm, personal, playful or emotional tone shows in every section, in how the reader is addressed, how a reason is put and how a sentence turns, not in one added line, and it needs no fact the grounding lacks. Preserve requested aggression, satire and profanity rather than silently making the prose polite: a tone that asks for profanity carries it through the piece, not as a word or two in otherwise clean prose, and do not soften it with balancing paragraphs or ritual concessions. When the structure presents an opposing view, present it in this voice, never as a concession. Tone never authorizes invented factual allegations or threats.`
       : register,
+    // Right after the tone: a description says what the publisher is like, the samples how it writes.
     voice,
+    levelVoice,
     REGISTER,
     PROSE,
     inEveryFormat,

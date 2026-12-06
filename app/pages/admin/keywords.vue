@@ -2,7 +2,7 @@
   <div class="topiqu-dashboard-page flex min-h-0 flex-1 flex-col gap-6 py-6">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div class="max-w-2xl">
-        <h1 class="text-2xl font-bold text-highlighted">{{ $t('common.keywords.title') }}</h1>
+        <h1 class="text-2xl font-bold text-highlighted">{{ $t('common.navigation.keywords') }}</h1>
         <p class="mt-1 text-sm text-muted">{{ $t('common.keywords.description') }}</p>
       </div>
       <div v-if="data?.enabled && marketItems.length > 1" class="shrink-0 sm:w-48">
@@ -50,7 +50,7 @@
         {
           label: $t('common.keywords.openSettings'),
           icon: 'mdi:cog',
-          to: localePath({ name: 'settings', query: { tab: 'ai' } }),
+          to: localePath({ name: 'settings', query: { tab: 'publishing' } }),
         },
       ]"
     />
@@ -75,7 +75,7 @@
 import type { StatTile } from '~/components/AppStatTiles.vue'
 
 definePageMeta({ middleware: 'admin', shell: 'dashboard' })
-useSeoMeta({ title: () => $t('common.keywords.title') })
+useSeoMeta({ title: () => $t('common.navigation.keywords') })
 
 const { t, locale } = useI18n()
 const toast = useToast()

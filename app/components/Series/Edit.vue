@@ -33,6 +33,8 @@
 </template>
 
 <script setup lang="ts">
+import type { InternalApi } from 'nitropack'
+
 const open = defineModel<boolean>('open', { default: false })
 const { series } = defineProps<{ series: { id: string; name: string; description?: string | null } | null }>()
 const emit = defineEmits<{ saved: [] }>()
@@ -56,10 +58,13 @@ const submit = async () => {
   saving.value = true
   submitError.value = ''
   try {
-    await $fetch(`/api/series/${series.id}` as '/api/series/:id', {
-      method: 'PATCH',
-      body: { name: name.value.trim(), description: description.value.trim() || null },
-    })
+    await $fetch<InternalApi['/api/series/:id']['patch'], '/api/series/:id'>(
+      `/api/series/${series.id}` as '/api/series/:id',
+      {
+        method: 'PATCH',
+        body: { name: name.value.trim(), description: description.value.trim() || null },
+      },
+    )
   } catch (error) {
     // A duplicate name answers 409 with its own message, which says more than a generic failure.
     submitError.value = fetchErrorMessage(error, $t('common.messages.saveFailed'))

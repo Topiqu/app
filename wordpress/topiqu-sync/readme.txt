@@ -4,7 +4,7 @@ Tags: content sync, articles, publishing, import, headless
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,7 +34,7 @@ This plugin connects to the Topiqu server URL entered by the site administrator.
 
 The plugin sends the configured API key in the `x-api-key` request header. It also sends the plugin name and version as the HTTP User-Agent. It does not send WordPress users, visitor activity, post edits, analytics, or the WordPress site URL to Topiqu.
 
-Imported article data and downloaded images are stored in the WordPress database and Media Library. Images inside article bodies, product images and links to polls and quizzes keep pointing to the Topiqu publication, so readers' browsers load those images from the Topiqu CDN, and following such a link opens the Topiqu blog. Please review the Topiqu [privacy policy](https://topiqu.com/en/privacy-policy) and [terms of service](https://topiqu.com/en/terms-of-service) before connecting a site.
+Imported article data and downloaded images are stored in the WordPress database and Media Library. Images inside article bodies, product images and links to polls and quizzes keep pointing to the Topiqu publication, so readers' browsers load those images from the Topiqu CDN, and following such a link opens the Topiqu blog. With **Product cards > Show the current price and availability** turned on (off by default), a reader's browser also asks the Topiqu publication for the current name, price, image and link of the products on the page, and reports a click on a product card with the article and product ID. These requests carry the reader's IP address and browser details, as any web request does; no cookie is set and no visitor identifier is stored. Please review the Topiqu [privacy policy](https://topiqu.com/en/privacy-policy) and [terms of service](https://topiqu.com/en/terms-of-service) before connecting a site.
 
 == Installation ==
 
@@ -80,9 +80,13 @@ Older imports have no trustworthy source metadata. The plugin never guesses from
 
 == Privacy ==
 
-Topiqu Sync does not track visitors and does not collect analytics. An administrator explicitly configures the external Topiqu service. See the **External services** section for the data sent during synchronization.
+Topiqu Sync does not track visitors and does not collect analytics. The optional live product cards count card clicks per article and product, without identifying the reader. An administrator explicitly configures the external Topiqu service. See the **External services** section for the data sent during synchronization.
 
 == Changelog ==
+
+= 1.2.0 =
+
+* Optional live product cards: imported cards can show the current price and availability and turn into a plain link when a product is no longer sold. Turn it on under **Settings > Topiqu Sync**.
 
 = 1.1.0 =
 
@@ -103,6 +107,10 @@ Topiqu Sync does not track visitors and does not collect analytics. An administr
 * Add complete-scan reconciliation, manual synchronization, WP-Cron scheduling, and concurrent-run locking.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+
+Adds optional live product cards. Nothing changes until you turn them on.
 
 = 1.1.0 =
 

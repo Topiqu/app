@@ -583,7 +583,7 @@
         "researchOff": "without research",
         "modulesLabel": "Article components",
         "elapsed": "Elapsed {seconds}s",
-        "reservedDuringRun": "Temporarily held: {count} credits",
+        "reservedDuringRun": "Temporarily held: {count} credit | Temporarily held: {count} credits",
         "writerIdleError": "Generation stopped: no text arrived for 45 seconds. Try again.",
         "writerDeadlineError": "Generation stopped: {minutes} minutes of writing produced no text that could be finished.",
         "writerThinkingError": "Generation stopped: the model had not started writing after {minutes} minutes of thinking. Try again.",
@@ -662,7 +662,7 @@
         },
         "youtubeHint": "A video is embedded only if research finds a verified YouTube URL.",
         "reservationLabel": "How articles are charged",
-        "reservationSummary": "{count} credits are reserved before generation. Review and one automatic revision are included.",
+        "reservationSummary": "{count} credit is reserved before generation. Review and one automatic revision are included. | {count} credits are reserved before generation. Review and one automatic revision are included.",
         "billingDetails": "Billing details",
         "billingExplanation": "Credits are charged for a completed article. A technical failure returns the full reservation. Stopped generation is charged only when usable text has been saved for recovery.",
         "reviewFailed": "The article did not pass editorial review after revision.",
@@ -841,6 +841,8 @@
             },
             "repeatedTableSubjects": "The table repeats rows for: {subjects}. Use one row per subject.",
             "storyList": "The story contains a list. Retell it as narration in which the protagonist weighs the options and acts.",
+            "voiceCopied": "The article repeats words from your sample (“{phrase}”). Say it differently.",
+            "voiceOveruse": "Your word “{word}” appears {count} times. Keep it to two at most.",
             "correctClaim": "Correct or remove this claim: {claim}",
             "verificationIncomplete": "Fact verification did not finish. Check the facts before publishing.",
             "reviewUnavailable": "The automated review did not finish.",
@@ -856,7 +858,7 @@
           "description": "Turn a topic into an article with research, sources, images and fact-checking.",
           "cta": "View plans"
         },
-        "insufficientCredits": "This article needs {required} credits. You have {available} available."
+        "insufficientCredits": "This article needs {required} credit. You have {available} available. | This article needs {required} credits. You have {available} available."
       },
       "drafts": {
         "loadDrafts": "Load Drafts",

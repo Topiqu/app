@@ -341,7 +341,7 @@
         },
         "branding": {
           "action": "Añadir una descripción del blog",
-          "description": "En Ajustes → Marca, describa lo que publica en su blog.",
+          "description": "En Ajustes → Blog, describa lo que publica en su blog.",
           "title": "Añadir una descripción del blog"
         },
         "domain": {

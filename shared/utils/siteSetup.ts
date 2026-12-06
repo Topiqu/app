@@ -1,7 +1,7 @@
 import type { WebsiteImportView } from './websiteImport'
 
-import { hasAiPlan } from './plans'
 import { isManagedDomain } from './domain'
+import { hasAiPlan, hasProPlan } from './plans'
 
 export interface SiteSetupInfo {
   name?: string | null
@@ -90,6 +90,15 @@ export type SetupRequirementId =
 /** `start` leads to the first published article; `later` is the fine-tuning nothing waits on. */
 export type SetupPhase = 'start' | 'later'
 
+/** The integrations catalog's dialog ids, so `?integration=<id>` opens each one directly. */
+export type SetupServiceId = 'analytics' | 'gsc' | 'linkedin' | 'shopify'
+export interface SetupService {
+  id: SetupServiceId
+  done: boolean
+  /** Needs a higher plan than the blog has. */
+  locked: boolean
+}
+
 export interface SetupChecklistStep {
   id: SetupChecklistStepId
   phase: SetupPhase
@@ -98,6 +107,8 @@ export interface SetupChecklistStep {
   requirements: { id: SetupRequirementId; done: boolean }[]
   optional?: boolean
   skipped?: boolean
+  /** Alternatives that each complete the step on their own. */
+  services?: SetupService[]
 }
 
 export type SetupStepId = 'branding' | 'voice' | 'domain' | 'article'
@@ -137,6 +148,11 @@ export const buildSetupChecklist = (
     const item = step(id, 'later', [requirement])
     return { ...item, optional: true, skipped: !item.done && !!choices?.skipped.includes(id) }
   }
+  const choice = (id: 'measurement' | 'channels', requirement: SetupRequirementId, services: SetupService[]) => ({
+    ...optional(id, { id: requirement, done: services.some((service) => service.done) }),
+    services,
+  })
+  const pro = hasProPlan(site.plan)
   const branding = step('branding', ai ? 'later' : 'start', [
     { id: 'name', done: filled(site.name) },
     { id: 'logo', done: filled(site.logoUrl) },
@@ -204,10 +220,10 @@ export const buildSetupChecklist = (
   }
   if (ai) {
     steps.push(
-      optional('measurement', {
-        id: 'measurement',
-        done: !!(site.setup?.measurement?.analytics || site.setup?.measurement?.searchConsole),
-      }),
+      choice('measurement', 'measurement', [
+        { id: 'analytics', done: !!site.setup?.measurement?.analytics, locked: false },
+        { id: 'gsc', done: !!site.setup?.measurement?.searchConsole, locked: !pro },
+      ]),
     )
   }
   steps.push(
@@ -218,10 +234,10 @@ export const buildSetupChecklist = (
   )
   if (ai) {
     steps.push(
-      optional('channels', {
-        id: 'channel',
-        done: !!(site.setup?.channels?.shopify || site.setup?.channels?.linkedin),
-      }),
+      choice('channels', 'channel', [
+        { id: 'linkedin', done: !!site.setup?.channels?.linkedin, locked: false },
+        { id: 'shopify', done: !!site.setup?.channels?.shopify, locked: !pro },
+      ]),
     )
   }
   return steps
