@@ -121,7 +121,7 @@
                 $t('common.members.seatInactive')
               }}</UBadge>
               <div class="mt-2 text-xs text-neutral-400">
-                {{ $t('common.members.joined') }} <NuxtTime :datetime="member.createdAt" dateStyle="medium" />
+                {{ $t('common.members.joined', { date: formatTime(member.createdAt, 'date') }) }}
               </div>
             </div>
           </div>
@@ -200,7 +200,7 @@
           <div class="min-w-0 flex-1">
             <div class="truncate text-sm font-medium">{{ item.email }}</div>
             <div class="text-xs text-neutral-500">
-              {{ $t('common.members.expires') }} <NuxtTime :datetime="item.expiresAt" dateStyle="medium" />
+              {{ $t('common.members.expires', { date: formatTime(item.expiresAt, 'date') }) }}
             </div>
           </div>
           <UButton
@@ -311,6 +311,7 @@ const page = shallowRef(1)
 const pageSize = 8
 const toast = useToast()
 const { t } = useI18n()
+const { formatTime } = useTime()
 const confirm = useConfirm()
 const optimisticStatus = useOptimisticStatus()
 const normalizedSearch = computed(() => search.value.trim().toLocaleLowerCase())

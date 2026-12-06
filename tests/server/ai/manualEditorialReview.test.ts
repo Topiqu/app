@@ -97,6 +97,8 @@ const { generateStructuredText, generatePlainText } = vi.hoisted(() => ({
   generatePlainText: vi.fn<(typeof import('ai'))['generateText']>(),
 }))
 
+// The config reads the publisher's own writing from the database; these tests have none.
+vi.mock('../../../server/utils/ai/voiceProfile', () => ({ voiceProfileFor: async () => null }))
 vi.mock('ai', async (importOriginal) => {
   const sdk = await importOriginal<typeof import('ai')>()
   return {

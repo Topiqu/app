@@ -3,7 +3,7 @@
     :items="items"
     orientation="vertical"
     class="w-full shrink-0 md:sticky md:top-6 md:w-52 md:self-start"
-    :aria-label="$t('common.preferences.title')"
+    :aria-label="label"
   />
 </template>
 
@@ -14,7 +14,7 @@ export interface TabItem {
   icon: string
 }
 
-const props = defineProps<{ tabs: TabItem[] }>()
+const props = defineProps<{ tabs: TabItem[]; label: string }>()
 const active = defineModel<string>({ required: true })
 const items = computed(() =>
   props.tabs.map((tab) => ({

@@ -3,6 +3,7 @@
     "title": "Backlinks",
     "description": "Découvrez qui renvoie vers votre site et où vous pourriez obtenir d’autres liens.",
     "refresh": "Relancer la recherche",
+    "search": "Rechercher",
     "running": "Recherche des pages…",
     "started": "La recherche est en cours. Les résultats apparaîtront ici d’ici quelques minutes.",
     "refreshedAt": "Dernière recherche le {date}",

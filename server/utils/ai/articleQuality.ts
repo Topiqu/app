@@ -1,10 +1,12 @@
 import type { Language } from '~~/generated/zenstack/models'
+import type { VoiceProfile } from '~~/shared/utils/voiceProfile'
 import type { GenerationReviewStage } from '~~/shared/utils/articleGeneration'
 
 import { z } from 'zod'
 import { load } from 'cheerio'
 import { fitText } from '~~/shared/utils/articleOptimization'
 import { isAiAllowanceError } from '~~/shared/utils/aiAllowanceError'
+import { OWN_WORD_USES, voiceFindings } from '~~/shared/utils/voiceProfile'
 import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output, type LanguageModelUsage } from 'ai'
 
 import { repairArticleHtml } from './articleHtml'
@@ -113,6 +115,8 @@ export type ReviewNoteKey =
   | `module.${string}`
   | 'repeatedTableSubjects'
   | 'storyList'
+  | 'voiceCopied'
+  | 'voiceOveruse'
   | 'correctClaim'
   | 'verificationIncomplete'
   | 'reviewUnavailable'
@@ -201,6 +205,8 @@ export type ReviewContext = {
   researchBrief: string | null
   knowledgeBrief?: string | null
   editorialDirection?: string
+  /** The publisher's own passages: code checks the article against them for lifted phrases. */
+  voice?: VoiceProfile | null
   format?: string
   modules?: readonly string[]
   abortSignal?: AbortSignal
@@ -683,10 +689,30 @@ const BLOCKABLE_CODES = new Set([
   'assignment_mismatch',
 ])
 
-/** Checked in code, so the same rules hold before and after a revision. Always blocking. */
-const structureIssues = (draft: ReviewDraft, context: Pick<ReviewContext, 'modules' | 'researchBrief' | 'format'>) => {
+const VOICE_NOTES = {
+  voiceCopied: (params: Record<string, string>) =>
+    `The article repeats a run of words from the publisher's own sample text ("${params.phrase}"). Say it in new words, in the same register.`,
+  voiceOveruse: (params: Record<string, string>) =>
+    `The publisher's own word "${params.word}" appears ${params.count} times. Keep it at most ${OWN_WORD_USES} times and use ordinary words in the same register elsewhere.`,
+}
+
+/** Checked in code, so the same rules hold before and after a revision. */
+const structureIssues = (
+  draft: ReviewDraft,
+  context: Pick<ReviewContext, 'modules' | 'researchBrief' | 'format' | 'voice'>,
+) => {
   const requested = new Set(context.modules ?? [])
   const requiredStructureIssues: ReviewIssue[] = []
+  // An imitation is a tone finding: it is revised, never a reason to hold the article.
+  for (const finding of context.voice ? voiceFindings(draft.content, context.voice) : [])
+    requiredStructureIssues.push({
+      code: 'tone_mismatch',
+      note: VOICE_NOTES[finding.key](finding.params),
+      key: finding.key,
+      params: finding.params,
+      passages: finding.passages,
+      blocking: false,
+    })
   const requireModule = (module: string, delivered: boolean, note: string, blocking = true) => {
     if (requested.has(module) && !delivered)
       requiredStructureIssues.push({ code: 'broken_structure', note, key: `module.${module}`, blocking })
@@ -742,7 +768,7 @@ const structureIssues = (draft: ReviewDraft, context: Pick<ReviewContext, 'modul
   }
   return requiredStructureIssues
 }
-const STRUCTURE_KEYS = /^(?:module\.|storyList$|repeatedTableSubjects$)/
+const STRUCTURE_KEYS = /^(?:module\.|storyList$|repeatedTableSubjects$|voiceCopied$|voiceOveruse$)/
 
 const normalText = (text: string) => text.replace(/\s+/g, ' ').trim().toLocaleLowerCase()
 

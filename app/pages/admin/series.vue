@@ -109,6 +109,8 @@
 </template>
 
 <script setup lang="ts">
+import type { InternalApi } from 'nitropack'
+
 definePageMeta({ middleware: 'admin', shell: 'dashboard' })
 useSeoMeta({ title: () => $t('series.overview') })
 const localePath = useLocalePath()
@@ -147,7 +149,12 @@ const deleteSeries = async (id: string) => {
   if (!accepted) return
   deletingId.value = id
   try {
-    await $fetch(`/api/series/${id}` as '/api/series/:id', { method: 'DELETE' })
+    await $fetch<InternalApi['/api/series/:id']['delete'], '/api/series/:id'>(
+      `/api/series/${id}` as '/api/series/:id',
+      {
+        method: 'DELETE',
+      },
+    )
     toast.add({ color: 'success', title: $t('common.messages.deleteSuccess') })
     await refresh()
     await invalidateArticles()

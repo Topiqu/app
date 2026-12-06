@@ -1,6 +1,5 @@
 {
   "knowledge": {
-    "title": "Knowledge",
     "description": "Your own facts, pricing and positioning. Topiqu picks the relevant parts automatically whenever it writes an article.",
     "add": "Add source",
     "addTitle": "Add a source",

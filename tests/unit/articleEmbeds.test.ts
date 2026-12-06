@@ -4,6 +4,7 @@ import { articleBlocks } from '../../server/utils/articleBlocks'
 import { stripContentSlots } from '../../shared/utils/contentSlots'
 import { contentToMarkdown } from '../../server/utils/articleMarkdown'
 import {
+  articleUtmUrl,
   ctaHtml,
   ctaUrl,
   findXPostUrls,
@@ -57,6 +58,15 @@ describe('product cards', () => {
 
   it('flattens to its link in Markdown exports', () => {
     expect(contentToMarkdown(productCardHtml({ ...card, name: 'Rýč' }))).toBe('[Rýč](https://shop.test/ryc?a=1&b=2)')
+  })
+
+  it("names the article in the shop's analytics and keeps a campaign the link already has", () => {
+    expect(articleUtmUrl(card.url, 'jak-ryt')).toBe(
+      'https://shop.test/ryc?a=1&b=2&utm_source=topiqu&utm_medium=article&utm_campaign=jak-ryt',
+    )
+    const own = 'https://shop.test/ryc?utm_source=newsletter'
+    expect(articleUtmUrl(own, 'jak-ryt')).toBe(own)
+    expect(articleUtmUrl('not a link', 'jak-ryt')).toBe('not a link')
   })
 })
 

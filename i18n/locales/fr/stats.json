@@ -21,6 +21,7 @@
       "export": "Télécharger le CSV"
     },
     "loading": "Chargement des données...",
+    "refresh": "Actualiser les statistiques",
     "noArticles": {
       "title": "Le blog ne contient pas encore d'articles",
       "description": "Les statistiques seront disponibles après l'ajout du premier article"
@@ -86,6 +87,10 @@
       "title": "Tag le plus populaire",
       "noTags": "Aucun tag utilisé pour le moment",
       "showAll": "Tout afficher"
+    },
+    "productClicks": {
+      "title": "Clics vers les produits",
+      "unit": "aucun clic | {count} clic | {count} clics"
     },
     "topLikedArticle": { "likes": "aucun J'aime | {count} J'aime | {count} J'aime" },
     "topCommentedArticle": {},

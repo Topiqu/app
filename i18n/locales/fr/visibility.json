@@ -24,7 +24,7 @@
       "note": "Les visites de robots IA et les lecteurs provenant de l’IA apparaîtront ici automatiquement dès leur enregistrement."
     },
     "upgrade": {
-      "description": "Les vérifications de citations sont incluses dans les offres Premium et Custom.",
+      "description": "Les vérifications de citations sont incluses dans les offres Pro, Premium et Custom.",
       "cta": "Voir les offres"
     },
     "prompts": {
@@ -46,7 +46,8 @@
         "GENERATED": "D'après votre thème",
         "SEARCH_CONSOLE": "Depuis Google",
         "ARTICLE": "Depuis un article",
-        "COMMENT": "Des lecteurs"
+        "COMMENT": "Des lecteurs",
+        "PRODUCT": "De l’offre de la boutique"
       },
       "schedule": "Vérifié chaque semaine",
       "showAll": "Tout afficher ({count})"
@@ -64,14 +65,16 @@
       "RUNNING": "En cours",
       "FAILED": "Échec",
       "citations": "Sources citées",
-      "response": "Réponse"
+      "response": "Réponse",
+      "product": "Votre produit : {name}"
     },
     "opportunities": {
       "enableAi": "Activer la génération par IA",
       "update": "Améliorer l’article",
       "create": "Créer un article",
       "dismiss": "Ignorer la suggestion",
-      "citing": "L’IA cite :"
+      "citing": "L’IA cite :",
+      "effect": "Depuis l’article « {title} » : cité dans {after} réponses sur {afterTotal}, auparavant dans {before} sur {beforeTotal}"
     },
     "domains": {
       "title": "Qui est cité à votre place",

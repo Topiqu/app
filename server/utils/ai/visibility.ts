@@ -1,8 +1,41 @@
 const SAMPLE_SIZE = 6
 
+/**
+ * Hosts the tenant's feeds sell on, most products first. Only a stand-in for a blog that never gave
+ * its website: a feed of someone else's shop would count as the tenant's own, which is why stored
+ * citations were not rewritten by it.
+ */
+const shopHosts = async (clientSiteId: string) =>
+  (
+    await prisma.$queryRaw<{ host: string }[]>`
+      SELECT lower(split_part(split_part("url", '://', 2), '/', 1)) AS host
+      FROM "KnowledgeProduct" WHERE "clientSiteId" = ${clientSiteId}
+      GROUP BY 1 ORDER BY count(*) DESC LIMIT 5
+    `
+  ).flatMap((row) => toHostname(row.host) || [])
+
+/** Cited pages that are a product of the shop, by the address the feed gives them. */
+const citedProducts = async (clientSiteId: string, rows: readonly { normalizedUrl: string; owned: boolean }[]) => {
+  // The shop's front page is in every product address, so it would match the whole catalog.
+  const urls = rows
+    .filter((row) => row.owned && new URL(row.normalizedUrl).pathname !== '/')
+    .map((row) => row.normalizedUrl)
+  if (!urls.length) return new Map<string, string>()
+  const products = await prisma.knowledgeProduct.findMany({
+    // Feeds write the address with or without `www` and a trailing slash; the citation is normalised.
+    where: {
+      clientSiteId,
+      OR: urls.map((url) => ({ url: { contains: url.slice('https://'.length), mode: 'insensitive' as const } })),
+    },
+    select: { name: true, url: true },
+    take: 50,
+  })
+  return new Map(products.map((product): [string, string] => [normalizeCitationUrl(product.url) ?? '', product.name]))
+}
+
 const citationRows = (
   sources: readonly { sourceType: string; url?: string; title?: string }[],
-  ownedDomain: string,
+  ownedDomains: readonly string[],
 ) => {
   const seen = new Set<string>()
   return sources.flatMap((source, position) => {
@@ -17,7 +50,7 @@ const citationRows = (
         normalizedUrl,
         domain,
         title: source.title?.slice(0, 500),
-        owned: isOwnedDomain(domain, ownedDomain),
+        owned: isOwnedHost(domain, ownedDomains),
         position,
       },
     ]
@@ -112,8 +145,8 @@ const syncOpportunity = async (promptId: string, clientSiteId: string) => {
 }
 
 export const runVisibilityPrompt = async (promptId: string, actorId?: string) => {
-  const providers = configuredVisibilityProviderRuns()
-  if (!providers.length) return { status: 'skipped' as const, reason: 'no_configured_providers' as const }
+  const configured = configuredVisibilityProviderRuns()
+  if (!configured.length) return { status: 'skipped' as const, reason: 'no_configured_providers' as const }
 
   const claimed = await prisma.$transaction(async (tx) => {
     const locks = await tx.$queryRaw<Array<{ locked: boolean }>>`
@@ -128,9 +161,16 @@ export const runVisibilityPrompt = async (promptId: string, actorId?: string) =>
 
     const prompt = await tx.aiVisibilityPrompt.findUnique({
       where: { id: promptId },
-      include: { clientSite: { select: { id: true, name: true, domain: true, focus: true, audience: true } } },
+      include: {
+        clientSite: {
+          select: { id: true, name: true, domain: true, websiteUrl: true, focus: true, audience: true, plan: true },
+        },
+      },
     })
     if (!prompt?.active) return null
+    const engines = visibilityPlan(prompt.clientSite.plan)?.providers
+    const providers = engines ? configured.filter((provider) => engines.includes(provider.provider)) : configured
+    if (!providers.length) return null
     const running = await tx.aiVisibilityRun.findFirst({
       where: { promptId, status: 'RUNNING', executedAt: { gte: new Date(Date.now() - 10 * 60_000) } },
       select: { id: true },
@@ -155,7 +195,19 @@ export const runVisibilityPrompt = async (promptId: string, actorId?: string) =>
     where: { clientSiteId: prompt.clientSiteId, status: 'published' },
     select: { id: true, slug: true, translations: { select: { slug: true }, where: { status: 'PUBLISHED' } } },
   })
-  const aliases = [prompt.clientSite.name, toHostname(prompt.clientSite.domain).split('.')[0] ?? '']
+  // A blog on blog.shop.cz does not cover shop.cz, so the company website counts as the tenant's own.
+  // A "website" that is a profile on a shared platform (facebook.com/…) does not make the platform theirs.
+  const blogHost = toHostname(prompt.clientSite.domain)
+  const shopDomains = (
+    prompt.clientSite.websiteUrl ? [urlHost(prompt.clientSite.websiteUrl)] : await shopHosts(prompt.clientSiteId)
+  ).filter((host): host is string => !!host && !isReferenceDomain(host))
+  const ownedDomains = [...new Set([blogHost, ...shopDomains])]
+  // The label before the suffix: the first one of shop.kava.cz is "shop", which every shopping answer contains.
+  const aliases = [
+    prompt.clientSite.name,
+    blogHost.split('.')[0] ?? '',
+    ...shopDomains.map((host) => host.split('.').at(-2) ?? '').filter((label) => label.length >= 4),
+  ]
 
   const outcomes = await Promise.all(
     runs.map(async ({ runId, ...provider }) => {
@@ -163,7 +215,8 @@ export const runVisibilityPrompt = async (promptId: string, actorId?: string) =>
         const result = await withAiAllowance(prompt.clientSiteId, 'VISIBILITY', () =>
           withAiSpend(prompt.clientSiteId, () => runVisibilityProvider(provider, prompt.text, prompt.clientSiteId)),
         )
-        const rows = citationRows(result.sources, prompt.clientSite.domain)
+        const rows = citationRows(result.sources, ownedDomains)
+        const products = await citedProducts(prompt.clientSiteId, rows)
         await prisma.$transaction(async (tx) => {
           await tx.aiVisibilityRun.update({
             where: { id: runId },
@@ -183,6 +236,7 @@ export const runVisibilityPrompt = async (promptId: string, actorId?: string) =>
                 clientSiteId: prompt.clientSiteId,
                 runId,
                 articleId: citedArticle(citation, articles),
+                productName: products.get(citation.normalizedUrl),
               })),
               skipDuplicates: true,
             })

@@ -16,12 +16,20 @@ vi.mock('ai', async (importOriginal) => ({
   generateText: vi.fn(),
 }))
 
-const site = { name: 'Blog', domain: 'blog.cz', focus: 'kávovary', audience: 'baristé', language: 'cs' }
+const site = {
+  name: 'Blog',
+  domain: 'blog.cz',
+  focus: 'kávovary',
+  audience: 'baristé',
+  language: 'cs',
+  plan: 'PREMIUM',
+}
 let db: ReturnType<typeof database>
 const recordAiUsage = vi.fn()
 
-const database = (active = 0) => ({
-  clientSite: { findUniqueOrThrow: vi.fn().mockResolvedValue(site), update: vi.fn() },
+const database = (active = 0, products: { name: string; brand: string | null }[] = [], plan = 'PREMIUM') => ({
+  $queryRaw: vi.fn().mockResolvedValue(products),
+  clientSite: { findUniqueOrThrow: vi.fn().mockResolvedValue({ ...site, plan }), update: vi.fn() },
   aiVisibilityPrompt: {
     count: vi.fn().mockResolvedValue(active),
     findMany: vi.fn().mockResolvedValue([{ text: 'Jak vybrat kávovar?' }]),
@@ -88,6 +96,37 @@ describe('visibility prompt seeding', () => {
     } as never)
     expect(await seedVisibilityPrompts('site')).toEqual({ created: 2 })
     expect(vi.mocked(generateText).mock.calls[0]![0].prompt).toContain('Write up to 2 distinct questions')
+  })
+
+  it('tracks fewer questions on a plan with a smaller count and none without monitoring', async () => {
+    db = database(3, [], 'PRO')
+    vi.stubGlobal('prisma', db)
+    vi.mocked(generateText).mockResolvedValue({ output: { prompts: [] }, usage: { totalTokens: 1 } } as never)
+    await seedVisibilityPrompts('site')
+    expect(vi.mocked(generateText).mock.calls[0]![0].prompt).toContain('Write up to 2 distinct questions')
+
+    vi.mocked(generateText).mockClear()
+    db = database(0, [], 'STARTER')
+    vi.stubGlobal('prisma', db)
+    expect(await seedVisibilityPrompts('site')).toEqual({ created: 0 })
+    expect(generateText).not.toHaveBeenCalled()
+  })
+
+  it('asks what a shopper asks about the kind of goods the shop sells', async () => {
+    db = database(0, [{ name: 'Pákový kávovar Barista 2', brand: 'Kafemlejn' }])
+    vi.stubGlobal('prisma', db)
+    vi.mocked(generateText).mockResolvedValue({
+      output: { prompts: [{ text: 'Jaký pákový kávovar se hodí do malé kuchyně?', ref: 'P1' }] },
+      usage: { totalTokens: 1 },
+    } as never)
+
+    expect(await seedVisibilityPrompts('site')).toEqual({ created: 1 })
+    const { prompt } = vi.mocked(generateText).mock.calls[0]![0] as { prompt: string }
+    expect(prompt).toContain('P1: "Kafemlejn Pákový kávovar Barista 2"')
+    expect(prompt).toContain('never a product or brand by name')
+    expect(db.aiVisibilityPrompt.createMany.mock.calls[0]![0].data).toEqual([
+      expect.objectContaining({ source: 'PRODUCT', articleId: undefined }),
+    ])
   })
 })
 

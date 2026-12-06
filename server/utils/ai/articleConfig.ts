@@ -2,10 +2,11 @@ import type { Language } from '~~/generated/zenstack/models'
 
 import { z } from 'zod'
 import { Output } from 'ai'
+import { voiceDirection } from '~~/shared/utils/voiceProfile'
 import { urlHost, ownedHosts, isOwnedHost } from '~~/shared/utils/backlinks'
 
+import { voiceProfileFor } from './voiceProfile'
 import { articleWriterId } from './modelRegistry'
-import { loadVoiceSamples } from '../knowledge/voice'
 
 const imageInstruction = z.object({
   type: z
@@ -240,6 +241,8 @@ export const buildArticleConfig = async (
     name: publisherName,
     domain: publisherDomain,
     websiteUrl,
+    voiceProfile,
+    voiceProfileAt,
   } = await auditArticleStep(audit, 'configuration', () =>
     prisma.clientSite.findFirstOrThrow({
       select: {
@@ -257,6 +260,8 @@ export const buildArticleConfig = async (
         aiControversyLevel: true,
         articleQuality: true,
         communityInsight: true,
+        voiceProfile: true,
+        voiceProfileAt: true,
       },
       where: { id: clientSiteId },
     }),
@@ -264,15 +269,16 @@ export const buildArticleConfig = async (
   const articleLanguage = requestedLanguage ?? language
   const writingQuality = requestedQuality ?? articleQualityOf(articleQuality)
 
-  // The site's pages are in its own language; an article in another one keeps only the described tone.
-  const voiceSamples =
-    articleLanguage === language
-      ? await loadVoiceSamples(clientSiteId, articleLanguage).catch(async (error: unknown) => {
-          await reportCaughtError('Voice samples failed, writing from the described tone', error, { clientSiteId })
-          return []
-        })
-      : []
-  const editorialDirection = editorialPolicy(format, aiControversyLevel, illustrative, aiToneOfVoice, voiceSamples)
+  // The samples are in the blog's language; an article in another one keeps only the tone description.
+  const voice =
+    articleLanguage === language ? await voiceProfileFor({ id: clientSiteId, voiceProfile, voiceProfileAt }) : null
+  const editorialDirection = editorialPolicy(
+    format,
+    aiControversyLevel,
+    illustrative,
+    aiToneOfVoice,
+    voice && voiceDirection(voice, prompt),
+  )
 
   const researchQuery = researchOption === undefined ? prompt : researchOption ? researchOption.query : null
   const knowledgeQuery = knowledgeQueryOption === undefined ? researchQuery : knowledgeQueryOption
@@ -363,7 +369,7 @@ For our own products the first-party entry is the specification: state its figur
 
   const instructions = `
       ${
-        aiToneOfVoice?.trim() || voiceSamples.length
+        aiToneOfVoice?.trim() || voice
           ? `You write for ${publisherName} in its own voice${aiToneOfVoice?.trim() ? `: ${JSON.stringify(aiToneOfVoice.trim())}` : ', shown in its quoted writing below'}. A reader hears that voice in every section. The rules below decide what the article may claim and how it is built, never how alive it may sound. The publication focuses on ${focus || 'common topics'}.`
           : `You are a professional content writer focusing on ${focus || 'common topics'}.`
       }
@@ -499,6 +505,7 @@ For our own products the first-party entry is the specification: state its figur
     researchBrief: brief,
     knowledgeBrief,
     editorialDirection,
+    voice,
     // Citable first-party URLs join the citation allowlist; internal entries never had a URL to leak.
     citationAllowlist: [brief, ...(knowledge?.publicUrls ?? [])].filter(Boolean).join('\n') || null,
     knowledge: knowledge?.used ?? [],

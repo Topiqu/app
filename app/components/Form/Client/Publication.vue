@@ -21,7 +21,7 @@
         <USwitch
           :modelValue="autoRelease"
           :aria-label="$t('common.preferences.autoRelease.title')"
-          @update:modelValue="emit('update:autoRelease', $event as boolean)"
+          @update:modelValue="setAutoRelease($event as boolean)"
         />
       </div>
 
@@ -52,31 +52,45 @@
           </div>
           <p class="mt-0.5 text-sm leading-5 text-muted">{{ $t('common.preferences.aiSeries.summary') }}</p>
         </div>
-        <USwitch
-          :modelValue="aiSeriesEnabled"
-          :aria-label="$t('common.preferences.aiSeries.title')"
-          @update:modelValue="emit('update:aiSeriesEnabled', $event as boolean)"
-        />
+        <USwitch v-model="aiSeriesEnabled" :aria-label="$t('common.preferences.aiSeries.title')" />
       </div>
     </div>
+
+    <AppConfirmDialog
+      v-model:open="confirmingAutoRelease"
+      :title="$t('common.preferences.autoRelease.confirmTitle')"
+      :message="$t('common.preferences.autoRelease.confirmMessage')"
+      icon="mdi:alert-rhombus-outline"
+      :confirmText="$t('common.actions.enable')"
+      :cancelText="$t('common.actions.cancel')"
+      @confirm="confirmAutoRelease"
+    />
   </section>
 </template>
 
 <script setup lang="ts">
 import type { ArticleQuality } from '~~/shared/utils/articleQuality'
-import type { ReleaseFrequency, ReleaseScheduleSettings } from '~~/shared/utils/releaseSchedule'
+import type { GenerationFrequency } from '~~/generated/zenstack/models'
+import type { ReleaseScheduleSettings } from '~~/shared/utils/releaseSchedule'
 
 defineProps<{
-  autoRelease: boolean
-  aiSeriesEnabled: boolean
   articlesRemaining?: number | null
   articleQuality?: ArticleQuality
   nextReleaseAt?: string | null
 }>()
-const emit = defineEmits<{
-  'update:autoRelease': [boolean]
-  'update:aiSeriesEnabled': [boolean]
-}>()
-const frequency = defineModel<ReleaseFrequency>('frequency', { required: true })
+const frequency = defineModel<GenerationFrequency>('frequency', { required: true })
 const schedule = defineModel<ReleaseScheduleSettings>('schedule', { required: true })
+const autoRelease = defineModel<boolean>('autoRelease', { required: true })
+const aiSeriesEnabled = defineModel<boolean>('aiSeriesEnabled', { required: true })
+
+const confirmingAutoRelease = shallowRef(false)
+// Releasing without a review is the risky direction, so only turning it on asks first.
+const setAutoRelease = (value: boolean) => {
+  if (value) confirmingAutoRelease.value = true
+  else autoRelease.value = false
+}
+const confirmAutoRelease = () => {
+  autoRelease.value = true
+  confirmingAutoRelease.value = false
+}
 </script>

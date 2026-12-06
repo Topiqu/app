@@ -118,10 +118,11 @@
 
     <p v-if="!aiGenerating && insufficientCredits" role="status" class="text-sm text-warning">
       {{
-        $t('articles.editor.ai.insufficientCredits', {
-          required: creditCost,
-          available: status?.articlesRemaining ?? 0,
-        })
+        $t(
+          'articles.editor.ai.insufficientCredits',
+          { required: creditCost, available: status?.articlesRemaining ?? 0 },
+          creditCost,
+        )
       }}
     </p>
     <div class="flex items-center gap-2 pt-2">
@@ -145,7 +146,7 @@
         />
         <template #content>
           <div class="max-w-72 space-y-1 p-3 text-xs leading-5 text-muted">
-            <p>{{ $t('articles.editor.ai.reservationSummary', { count: creditCost }) }}</p>
+            <p>{{ $t('articles.editor.ai.reservationSummary', creditCost) }}</p>
             <p>{{ $t('articles.editor.ai.billingExplanation') }}</p>
           </div>
         </template>

@@ -343,7 +343,7 @@
         v-if="running && run.reserved"
         class="border-t border-default/70 px-4 py-2.5 text-[11px] tabular-nums text-muted"
       >
-        {{ $t('articles.editor.ai.reservedDuringRun', { count: run.reserved.toLocaleString() }) }}
+        {{ $t('articles.editor.ai.reservedDuringRun', { count: run.reserved.toLocaleString() }, run.reserved) }}
       </p>
     </template>
 

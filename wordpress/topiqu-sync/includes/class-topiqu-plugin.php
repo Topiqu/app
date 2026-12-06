@@ -34,6 +34,7 @@ final class Topiqu_Plugin {
             'update_mode' => 'safe',
             'missing_action' => 'draft',
             'download_images' => 1,
+            'live_cards' => 0,
         );
         add_option('topiqu_sync_settings', $defaults, '', false);
         self::schedule();

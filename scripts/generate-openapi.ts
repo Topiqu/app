@@ -97,6 +97,7 @@ const apiKeyScopes = {
   PUBLISH: 'Publish, unpublish and schedule articles.',
   GENERATE: 'Request AI-written articles and translations; uses article credits and the translation allowance.',
   WEBHOOKS: 'Create, list and delete webhooks, e.g. as REST hooks of Zapier, Make or n8n.',
+  ANALYTICS: 'Read product clicks and AI visibility of the site.',
 }
 const publishScope = {
   scope: 'PUBLISH',
@@ -164,7 +165,7 @@ const document = {
     title: 'Topiqu External API',
     version: '1.0.0',
     description:
-      'API for reading published Topiqu articles and, with write scopes, creating, editing, publishing, translating and generating them. Each key has scopes (READ, WRITE, PUBLISH, GENERATE, WEBHOOKS) and acts for the member who created it, never with more rights than that member has. Requests are limited to 120 per minute per key. Changes are pushed by webhooks and kept for 90 days in the event feed (GET /events), so a consumer that missed webhooks catches up from its last event id. Clients must ignore unknown response fields and event types so v1 can evolve compatibly.',
+      'API for reading published Topiqu articles and, with write scopes, creating, editing, publishing, translating and generating them. Each key has scopes (READ, WRITE, PUBLISH, GENERATE, WEBHOOKS, ANALYTICS) and acts for the member who created it, never with more rights than that member has. Requests are limited to 120 per minute per key. Changes are pushed by webhooks and kept for 90 days in the event feed (GET /events), so a consumer that missed webhooks catches up from its last event id. Clients must ignore unknown response fields and event types so v1 can evolve compatibly. AI agents can use the same operations as MCP tools at https://app.topiqu.com/api/v1/mcp (Streamable HTTP, the key as a bearer token); the tools offered follow the key’s scopes.',
     contact: { name: 'Topiqu support', url: 'https://topiqu.com' },
   },
   servers: [{ url: 'https://app.topiqu.com/api/v1', description: 'Production' }],
@@ -175,10 +176,88 @@ const document = {
     { name: 'Media', description: 'Images in the site media library.' },
     { name: 'Events', description: 'The change feed behind webhooks.' },
     { name: 'Webhooks', description: 'Endpoints that receive events.' },
+    {
+      name: 'Agents',
+      description: 'What an AI agent needs to write for the site: its voice, its knowledge and its results.',
+    },
   ],
-  security: [{ ApiKeyAuth: [] }],
+  security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }],
   'x-api-key-scopes': apiKeyScopes,
   paths: {
+    '/context': {
+      get: {
+        operationId: 'getContext',
+        'x-required-scopes': ['GENERATE'],
+        summary: 'Get the brand context',
+        description:
+          'Needs the GENERATE scope. What Topiqu’s writer knows about the publisher before it writes: focus, audience, tone of voice and, when its pages have one, its voice: passages it published itself, copied verbatim, with the form of address, register and own words they show. Use the passages to match the manner, never to reuse their sentences.',
+        tags: ['Agents'],
+        responses: {
+          '200': {
+            description: 'The brand context.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ContextResponse' } } },
+          },
+          ...errorResponses,
+        },
+      },
+    },
+    '/knowledge': {
+      get: {
+        operationId: 'searchKnowledge',
+        'x-required-scopes': ['GENERATE'],
+        summary: 'Search the publisher’s knowledge',
+        description:
+          'Needs the GENERATE scope. The grounding Topiqu’s writer gets for a topic: passages of the publisher’s own pages and its products with current prices and availability, and the pages an article may link. At most 300 searches per site and hour.',
+        tags: ['Agents'],
+        parameters: [
+          {
+            name: 'query',
+            in: 'query',
+            required: true,
+            schema: { type: 'string', minLength: 3, maxLength: 500 },
+            description: 'The topic or question.',
+          },
+          {
+            name: 'language',
+            in: 'query',
+            schema: { type: 'string' },
+            description: 'Language of the article; it picks the product feed. The site language when omitted.',
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'What the publisher says about the topic.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/KnowledgeResponse' } } },
+          },
+          ...errorResponses,
+        },
+      },
+    },
+    '/results': {
+      get: {
+        operationId: 'getResults',
+        'x-required-scopes': ['ANALYTICS'],
+        summary: 'Get the results of the content',
+        description:
+          'Needs the ANALYTICS scope. Clicks from articles to products, by product (the first 20) and by article, and for each monitored question the latest answer of every AI assistant: whether it cites the site. `aiVisibility` is null on a plan without AI visibility monitoring.',
+        tags: ['Agents'],
+        parameters: [
+          {
+            name: 'days',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 365, default: 30 },
+            description: 'Period of the click counts.',
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'The results.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/ResultsResponse' } } },
+          },
+          ...errorResponses,
+        },
+      },
+    },
     '/articles': {
       get: {
         operationId: 'listArticles',
@@ -260,7 +339,7 @@ const document = {
             required: false,
             schema: { type: 'string', enum: ['stored', 'html', 'markdown', 'wordpress'], default: 'stored' },
             description:
-              'Format of `content`. `stored`: the body as saved, with Topiqu block markup (polls, quizzes, calls to action and product cards keep their data in attributes). `html`: ready for any website: inline styles, polls and quizzes as their question with a link to answer on the blog, absolute links, current product prices. `markdown`: the same as Markdown. `wordpress`: what the Topiqu Sync plugin stores. All but `stored` include the summary, key takeaways, FAQ, sources and cover credit in the body.',
+              'Format of `content`. `stored`: the body as saved, with Topiqu block markup (polls, quizzes, calls to action and product cards keep their data in attributes). `html`: ready for any website: inline styles, polls and quizzes as their question with a link to answer on the blog, absolute links, current product prices. A product card carries `data-topiqu-*` markers; add `<script async src="https://<your blog>/embed/cards.js"></script>` to the page and each card shows today\'s price and turns into a plain link once the product is no longer sold. `markdown`: the same as Markdown. `wordpress`: what the Topiqu Sync plugin stores. All but `stored` include the summary, key takeaways, FAQ, sources and cover credit in the body.',
           },
         ],
         responses: {
@@ -550,6 +629,11 @@ const document = {
         description:
           'API key created in Topiqu settings (Integrations). It is shown once; Topiqu stores only its SHA-256 hash.',
       },
+      BearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        description: 'The same API key as `Authorization: Bearer sk_…`, for clients that can only send a bearer token.',
+      },
     },
     schemas: {
       ArticleSummary: {
@@ -719,6 +803,174 @@ const document = {
         type: 'object',
         required: ['data'],
         properties: { data: { $ref: '#/components/schemas/Generation' } },
+      },
+      ContextResponse: {
+        type: 'object',
+        required: ['data'],
+        properties: {
+          data: {
+            type: 'object',
+            required: [
+              'name',
+              'domain',
+              'websiteUrl',
+              'language',
+              'focus',
+              'audience',
+              'keywords',
+              'toneOfVoice',
+              'voice',
+            ],
+            properties: {
+              name: { type: 'string' },
+              domain: nullableString,
+              websiteUrl: nullableString,
+              language: { type: 'string' },
+              focus: nullableString,
+              audience: nullableString,
+              keywords: { type: 'array', items: { type: 'string' } },
+              toneOfVoice: { ...nullableString, description: 'The tone the publisher described in its settings.' },
+              voice: {
+                oneOf: [
+                  {
+                    type: 'object',
+                    required: ['samples', 'address', 'register', 'speaker', 'ownWords'],
+                    properties: {
+                      samples: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          required: ['text', 'source'],
+                          properties: {
+                            text: { type: 'string', description: 'Copied verbatim from the page.' },
+                            source: { type: 'string', description: 'Title of the page.' },
+                          },
+                        },
+                      },
+                      address: { type: ['string', 'null'], enum: ['INFORMAL', 'FORMAL', null] },
+                      register: { type: ['string', 'null'], enum: ['STANDARD', 'COLLOQUIAL', null] },
+                      speaker: { type: ['string', 'null'], enum: ['WE', 'I', null] },
+                      ownWords: {
+                        type: 'array',
+                        items: { type: 'string' },
+                        description: 'Coinages of the brand. Use each at most twice in an article.',
+                      },
+                    },
+                  },
+                  { type: 'null' },
+                ],
+                description: 'Null when the publisher’s pages have no recognisable voice of their own.',
+              },
+            },
+          },
+        },
+      },
+      KnowledgeResponse: {
+        type: 'object',
+        required: ['data'],
+        properties: {
+          data: {
+            type: 'object',
+            required: ['brief', 'links', 'sources'],
+            properties: {
+              brief: {
+                ...nullableString,
+                description: 'The passages and product data found; null when the site has no matching knowledge.',
+              },
+              links: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  required: ['url', 'title', 'product'],
+                  properties: { url: { type: 'string' }, title: { type: 'string' }, product: { type: 'boolean' } },
+                },
+              },
+              sources: { type: 'array', items: { type: 'string' }, description: 'Names of the entries used.' },
+            },
+          },
+        },
+      },
+      ResultsResponse: {
+        type: 'object',
+        required: ['data'],
+        properties: {
+          data: {
+            type: 'object',
+            required: ['days', 'productClicks', 'aiVisibility'],
+            properties: {
+              days: { type: 'integer' },
+              productClicks: {
+                type: 'object',
+                required: ['total', 'products', 'articles'],
+                properties: {
+                  total: { type: 'integer', minimum: 0 },
+                  products: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      required: ['id', 'name', 'clicks'],
+                      properties: { id: { type: 'string' }, name: { type: 'string' }, clicks: { type: 'integer' } },
+                    },
+                  },
+                  articles: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      required: ['id', 'title', 'clicks'],
+                      properties: { id: { type: 'string' }, title: { type: 'string' }, clicks: { type: 'integer' } },
+                    },
+                  },
+                },
+              },
+              aiVisibility: {
+                oneOf: [
+                  {
+                    type: 'object',
+                    required: ['questions'],
+                    properties: {
+                      questions: {
+                        type: 'array',
+                        items: {
+                          type: 'object',
+                          required: ['id', 'question', 'language', 'source', 'articleId', 'checkedAt', 'answers'],
+                          properties: {
+                            id: { type: 'string' },
+                            question: { type: 'string' },
+                            language: { type: 'string' },
+                            source: {
+                              type: 'string',
+                              enum: ['MANUAL', 'GENERATED', 'SEARCH_CONSOLE', 'ARTICLE', 'COMMENT', 'PRODUCT'],
+                            },
+                            articleId: { ...nullableString, description: 'The article written for the question.' },
+                            checkedAt: { oneOf: [dateTime, { type: 'null' }] },
+                            answers: {
+                              type: 'array',
+                              items: {
+                                type: 'object',
+                                required: ['assistant', 'checkedAt', 'cited', 'citedUrls', 'brandMentioned'],
+                                properties: {
+                                  assistant: {
+                                    type: 'string',
+                                    enum: ['OPENAI', 'ANTHROPIC', 'XAI', 'GOOGLE', 'META', 'MISTRAL'],
+                                  },
+                                  checkedAt: dateTime,
+                                  cited: { type: 'boolean', description: 'The answer cites a page of the site.' },
+                                  citedUrls: { type: 'array', items: { type: 'string' } },
+                                  brandMentioned: { type: 'boolean' },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  { type: 'null' },
+                ],
+              },
+            },
+          },
+        },
       },
       TranslationListResponse: {
         type: 'object',

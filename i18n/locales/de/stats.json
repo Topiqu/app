@@ -21,6 +21,7 @@
       "export": "CSV herunterladen"
     },
     "loading": "Daten werden geladen...",
+    "refresh": "Statistiken aktualisieren",
     "noArticles": {
       "title": "Der Blog enthält noch keine Artikel",
       "description": "Statistiken sind verfügbar, sobald der erste Artikel hinzugefügt wurde"
@@ -83,6 +84,7 @@
     "totalShares": { "title": "Geteilte Inhalte insgesamt" },
     "topArticle": { "pluralTitle": "Meistgelesene Artikel", "noViews": "Noch kein Artikel wurde gelesen" },
     "topTag": { "title": "Beliebtester Tag", "noTags": "Noch keine Tags verwendet", "showAll": "Alle anzeigen" },
+    "productClicks": { "title": "Klicks auf Produkte", "unit": "keine Klicks | {count} Klick | {count} Klicks" },
     "topLikedArticle": { "likes": "keine Likes | {count} Like | {count} Likes" },
     "topCommentedArticle": {},
     "followerCount": "Aktuelle Follower",

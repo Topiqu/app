@@ -258,4 +258,27 @@ describe('dashboard setup status', () => {
       scheduleValid: false,
     })
   })
+
+  it('does not count a schedule switched off in settings as scheduled, even with the cron feature on', async () => {
+    db.clientSite.findUnique.mockResolvedValueOnce({
+      id: 'own-site',
+      plan: 'PRO',
+      users: [],
+      features: [{ feature: { code: 'AI' } }, { feature: { code: 'ARTICLE_CRONS' } }],
+      autoRelease: true,
+      generationFrequency: 'NONE',
+      timeZone: 'Europe/Prague',
+      releaseHour: 16,
+      releaseWindowStart: 7,
+      releaseWindowEnd: 21,
+      releaseDays: [],
+      intervalMinHours: 24,
+      intervalMaxHours: 72,
+    })
+    expect((await handler(event()))?.setup.publishing).toEqual({
+      automatic: true,
+      scheduled: false,
+      scheduleValid: true,
+    })
+  })
 })

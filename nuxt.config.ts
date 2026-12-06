@@ -502,6 +502,8 @@ export default defineNuxtConfig({
     '/indexnow.txt': { security: { rateLimiter: CRAWL_LIMIT } },
     // HTML widget frames set their own sandboxing CSP; the global policy would block the tenant's scripts.
     '/widgets/**': { security: { headers: false, xssValidator: false } },
+    // Read by `public/embed/cards.js` from whichever site shows a copy of an article.
+    '/embed/**': { security: { corsHandler: { origin: '*', methods: ['GET', 'POST', 'OPTIONS'] } } },
     '/api/onboarding/send-code': {
       security: { rateLimiter: { tokensPerInterval: 5, interval: 60 * 60 * 1000 } },
     },

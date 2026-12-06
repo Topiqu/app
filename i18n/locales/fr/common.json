@@ -199,7 +199,6 @@
         "collapse": "Réduire le guide de configuration du blog",
         "processing": "En cours de traitement",
         "attention": "À vérifier",
-        "saved": "Les modifications enregistrées mettent automatiquement cette liste à jour.",
         "permission": "Un membre de l’équipe disposant de l’autorisation nécessaire doit terminer cette étape.",
         "resumeDraft": "Ouvrir le brouillon",
         "resumeDescription": "Vous avez déjà un brouillon. Ouvrez-le, vérifiez l’aperçu et publiez-le.",
@@ -229,14 +228,13 @@
           "article": "Article publié",
           "publishingMode": "Mode de publication choisi",
           "schedule": "Calendrier de création valide",
-          "measurement": "Analytics activé ou Search Console connectée",
           "teammate": "Autre membre de l’équipe ou invitation valide",
-          "channel": "Blog Shopify ou profil LinkedIn connecté et activé",
           "design": "Couleur, police ou sous-titre personnalisés",
           "plan": "Offre choisie"
         },
         "steps": {
           "website": {
+            "startTitle": "Commencez par votre site",
             "title": "Vérifiez ce que nous avons trouvé sur votre site",
             "description": "Nous préparons depuis votre site la thématique, le public, le style d’écriture et les sources IA de votre blog.",
             "readyDescription": "Nous avons lu votre site et préparé ces réglages. Acceptez-les, ou vérifiez-les d’abord un par un.",
@@ -253,7 +251,7 @@
           "branding": {
             "title": "Complétez le profil du blog",
             "description": "Ajoutez un logo et une courte description pour que les lecteurs sachent à qui appartient le blog et ce qu’ils y trouveront.",
-            "action": "Modifier l’identité visuelle"
+            "action": "Compléter le profil"
           },
           "author": {
             "title": "Présentez votre auteur IA",
@@ -287,8 +285,7 @@
           },
           "measurement": {
             "title": "Configurez les mesures",
-            "description": "Activez Google Analytics avec un identifiant de mesure ou connectez Search Console et sélectionnez une propriété. La disponibilité dépend de votre offre.",
-            "action": "Configurer les mesures"
+            "description": "Activez Google Analytics avec un identifiant de mesure ou connectez Search Console et sélectionnez une propriété."
           },
           "team": {
             "title": "Invitez un collègue",
@@ -297,8 +294,7 @@
           },
           "channels": {
             "title": "Connectez un canal de publication",
-            "description": "Connectez Shopify et choisissez un blog de destination ou liez un profil LinkedIn. La publication doit être activée pour le canal connecté.",
-            "action": "Connecter un canal"
+            "description": "Connectez Shopify et choisissez un blog de destination ou liez un profil LinkedIn. La publication doit être activée pour le canal connecté."
           },
           "design": {
             "title": "Personnalisez l’apparence du blog",
@@ -337,7 +333,7 @@
       "steps": {
         "branding": {
           "title": "Ajoutez une description du blog",
-          "description": "Dans Réglages → Identité visuelle, décrivez ce que vous publiez sur le blog.",
+          "description": "Dans Paramètres → Blog, décrivez ce que vous publiez sur le blog.",
           "action": "Ajouter une description"
         },
         "voice": {
@@ -608,12 +604,11 @@
       "resultAfter": "Position après la mise à jour : {after}"
     },
     "keywords": {
-      "title": "Sujets",
       "description": "Ce que les gens recherchent vraiment dans votre domaine. Les articles automatiques couvrent ces sujets peu à peu, et nous mesurons leur position sur Google.",
       "waiting": "Nous mesurons les positions Google 7 jours après la publication du premier article du plan ; les suggestions de mise à jour arrivent après un mois dans les résultats.",
       "disabledTitle": "Activez les articles automatiques",
       "disabledDescription": "Le plan de sujets choisit quoi écrire selon la demande de recherche réelle, puis suit les positions sur Google. Il fonctionne avec les articles automatiques.",
-      "openSettings": "Ouvrir les réglages IA",
+      "openSettings": "Ouvrir les réglages de publication",
       "stats": {
         "demand": {
           "label": "Demande de recherche couverte",
@@ -740,6 +735,7 @@
       "starterDescription": "Disponibles avec toutes les offres payantes.",
       "proTitle": "Intégrations de l'offre Pro",
       "proDescription": "Disponibles avec les offres Pro et Premium.",
+      "developers": "Pour les développeurs",
       "gscDescription": "Transformez les performances de recherche en opportunités de contenu concrètes.",
       "gscBenefitOne": "Consultez les requêtes, clics, taux de clic et positions moyennes de vos articles.",
       "gscBenefitTwo": "Topiqu repère les contenus juste sous les premières positions et les articles peu cliqués dans les résultats.",
@@ -1403,23 +1399,28 @@
         "invalidUrl": "Utilisez une URL HTTPS ou un chemin local commençant par /.",
         "addLink": "Ajouter un lien"
       },
-      "title": "Vos préférences",
+      "title": "Paramètres du blog",
       "unsaved": "Modifications non enregistrées",
       "unsavedDescription": "Vos modifications n'ont pas encore été enregistrées.",
       "tabs": {
-        "branding": "Identité visuelle",
+        "blog": "Blog",
+        "branding": "Apparence",
+        "domain": "Domaine",
         "content": "Contenu",
+        "publishing": "Publication",
+        "ai": "Auteur IA",
         "integrations": "Intégrations",
-        "ai": "IA",
-        "billing": "Facturation",
-        "members": "Membres",
-        "widgets": "Widgets"
+        "widgets": "Widgets",
+        "members": "Équipe",
+        "billing": "Facturation"
       },
       "softGate": {
         "contentTitle": "Vous pouvez déjà préparer votre stratégie de contenu",
         "contentDescription": "Ces paramètres sont enregistrés avec l'offre Basic. Lorsque vous voudrez générer des articles avec l'IA, passez à une offre payante.",
         "aiTitle": "Préparez votre auteur IA",
-        "aiDescription": "Configurez et enregistrez dès maintenant son profil, son style d'écriture et les traductions. La génération et l'automatisation sont disponibles avec les offres payantes.",
+        "aiDescription": "Configurez et enregistrez dès maintenant son profil et son style d'écriture. La génération est disponible avec les offres payantes.",
+        "publishingTitle": "Les articles planifiés sont inclus dans les offres payantes",
+        "publishingDescription": "Avec une offre payante, vous définissez ici à quelle fréquence l'IA rédige de nouveaux articles et s'ils sont publiés automatiquement.",
         "action": "Comparer les offres"
       },
       "currentPlan": "Offre actuelle",
@@ -1521,6 +1522,10 @@
           "WEBHOOKS": {
             "label": "Webhooks",
             "description": "Créer et supprimer des webhooks, par exemple pour des déclencheurs Zapier, Make ou n8n."
+          },
+          "ANALYTICS": {
+            "label": "Résultats",
+            "description": "Clics sur les produits et visibilité du site dans les IA."
           }
         },
         "empty": "Aucune clé API pour le moment.",
@@ -1731,6 +1736,7 @@
         "label": "Fréquence des articles",
         "description": "Fréquence à laquelle l'auteur IA doit préparer un nouvel article.",
         "options": {
+          "NONE": "Désactivé",
           "DAILY": "Chaque jour",
           "WEEKLY": "Par semaine",
           "INTERVAL": "Variable"
@@ -1791,8 +1797,8 @@
         "desc": "Indique publiquement le niveau de participation de l'IA dans un article et signale les images générées par IA."
       },
       "aiPage": {
-        "title": "IA et automatisation",
-        "description": "Configurez l'auteur, le style d'écriture et la manière dont les contenus sont préparés et publiés.",
+        "title": "Auteur IA et fonctionnalités",
+        "description": "Configurez l'auteur, le style d'écriture et les fonctionnalités utilisées par l'IA.",
         "capabilities": "Fonctionnalités disponibles",
         "capabilitiesDescription": "Activez les fonctionnalités que l'IA peut utiliser pour gérer vos contenus.",
         "automation": "Publication planifiée",
@@ -1861,6 +1867,26 @@
             "technical": "Technique",
             "inspiring": "Inspirant"
           }
+        },
+        "voice": {
+          "title": "Extraits de votre écriture",
+          "description": "Des passages de votre site d’après lesquels l’IA écrit.",
+          "remove": "Retirer l’extrait",
+          "address": {
+            "label": "Adresse au lecteur",
+            "INFORMAL": "Tutoiement",
+            "FORMAL": "Vouvoiement",
+            "NONE": "Non défini"
+          },
+          "register": {
+            "label": "Langue",
+            "STANDARD": "Standard",
+            "COLLOQUIAL": "Familière",
+            "NONE": "Non défini"
+          },
+          "reread": "Relire le site",
+          "saved": "Extraits enregistrés",
+          "failed": "Les extraits n’ont pas pu être enregistrés"
         },
         "controversyLevel": {
           "label": "Force du point de vue",

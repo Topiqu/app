@@ -47,6 +47,17 @@
               </UBadge>
               <span v-if="citingRest > 0" class="tabular-nums">+{{ citingRest }}</span>
             </span>
+            <span v-if="prompt.effect" class="mt-1 block whitespace-normal text-xs text-muted">
+              {{
+                $t('visibility.opportunities.effect', {
+                  title: prompt.effect.article.title,
+                  after: prompt.effect.after.cited,
+                  afterTotal: prompt.effect.after.checked,
+                  before: prompt.effect.before.cited,
+                  beforeTotal: prompt.effect.before.checked,
+                })
+              }}
+            </span>
           </span>
         </span>
       </UButton>
@@ -115,6 +126,9 @@
                         >
                           {{ citation.title || citation.domain }}
                         </a>
+                        <span v-if="citation.productName" class="shrink-0 text-xs text-muted">
+                          {{ $t('visibility.runs.product', { name: citation.productName }) }}
+                        </span>
                       </li>
                     </ul>
                   </div>

@@ -73,6 +73,8 @@ const { findStockImage } = await import('../../../server/utils/images/chain')
 const { finalizeArticle, imageSlotAnchors, stockOrigin } = await import('../../../server/utils/ai/articleMedia')
 const { createArticleGenerationAudit } = await import('../../../server/utils/articleGenerationAudit')
 
+// The config reads the publisher's own writing from the database; these tests have none.
+vi.mock('../../../server/utils/ai/voiceProfile', () => ({ voiceProfileFor: async () => null }))
 vi.mock('../../../server/utils/images/chain', () => ({
   findStockImage: vi.fn(),
 }))

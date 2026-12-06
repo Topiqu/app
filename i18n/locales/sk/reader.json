@@ -341,7 +341,7 @@
         },
         "branding": {
           "action": "Doplniť popis blogu",
-          "description": "V časti Nastavenia → Branding vyplňte popis toho, čo na blogu publikujete.",
+          "description": "V časti Nastavenia → Blog vyplňte popis toho, čo na blogu publikujete.",
           "title": "Doplňte popis blogu"
         },
         "domain": {

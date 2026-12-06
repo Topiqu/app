@@ -48,6 +48,7 @@ final class Topiqu_Admin {
             'update_mode' => in_array($input['update_mode'] ?? '', $modes, true) ? $input['update_mode'] : 'safe',
             'missing_action' => 'keep' === ($input['missing_action'] ?? '') ? 'keep' : 'draft',
             'download_images' => empty($input['download_images']) ? 0 : 1,
+            'live_cards' => empty($input['live_cards']) ? 0 : 1,
         );
     }
 
@@ -130,7 +131,7 @@ final class Topiqu_Admin {
         }
         $settings = wp_parse_args(get_option('topiqu_sync_settings', array()), array(
             'api_url' => '', 'api_key' => '', 'interval' => 'topiqu_15_minutes', 'author_id' => 0,
-            'update_mode' => 'safe', 'missing_action' => 'draft', 'download_images' => 1,
+            'update_mode' => 'safe', 'missing_action' => 'draft', 'download_images' => 1, 'live_cards' => 0,
         ));
         $last = get_option('topiqu_sync_last_run', array());
         $source = get_option(Topiqu_Source::OPTION, array());
@@ -158,6 +159,7 @@ final class Topiqu_Admin {
                     <tr><th><label for="topiqu-mode"><?php esc_html_e('Existing posts', 'topiqu-sync'); ?></label></th><td><select id="topiqu-mode" name="topiqu_sync_settings[update_mode]"><?php $this->options(array('safe' => __('Update unless edited in WordPress', 'topiqu-sync'), 'overwrite' => __('Always overwrite from Topiqu', 'topiqu-sync'), 'new_only' => __('Import new posts only', 'topiqu-sync')), $settings['update_mode']); ?></select></td></tr>
                     <tr><th><?php esc_html_e('Missing articles', 'topiqu-sync'); ?></th><td><label><input type="radio" name="topiqu_sync_settings[missing_action]" value="draft" <?php checked($settings['missing_action'], 'draft'); ?>> <?php esc_html_e('Move to draft', 'topiqu-sync'); ?></label><br><label><input type="radio" name="topiqu_sync_settings[missing_action]" value="keep" <?php checked($settings['missing_action'], 'keep'); ?>> <?php esc_html_e('Keep published', 'topiqu-sync'); ?></label></td></tr>
                     <tr><th><?php esc_html_e('Featured images', 'topiqu-sync'); ?></th><td><label><input type="checkbox" name="topiqu_sync_settings[download_images]" value="1" <?php checked($settings['download_images']); ?>> <?php esc_html_e('Download into the Media Library', 'topiqu-sync'); ?></label></td></tr>
+                    <tr><th><?php esc_html_e('Product cards', 'topiqu-sync'); ?></th><td><label><input type="checkbox" name="topiqu_sync_settings[live_cards]" value="1" <?php checked($settings['live_cards']); ?>> <?php esc_html_e('Show the current price and availability', 'topiqu-sync'); ?></label><p class="description"><?php esc_html_e('Readers\' browsers ask the Topiqu publication for product details and report clicks on a product card. No cookies are set.', 'topiqu-sync'); ?></p></td></tr>
                 </table>
                 <?php submit_button(); ?>
             </form>

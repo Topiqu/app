@@ -32,7 +32,7 @@
       class="flex flex-col items-start gap-2 border-t border-default bg-elevated/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
     >
       <UButton icon="mdi:magnify" :loading="busy || running" :disabled="!canRefresh" @click="emit('search')">
-        {{ $t(running ? 'backlinks.running' : 'backlinks.refresh') }}
+        {{ $t(running ? 'backlinks.running' : searched ? 'backlinks.refresh' : 'backlinks.search') }}
       </UButton>
       <p class="text-xs leading-5 text-muted" role="status">{{ refreshNote }}</p>
     </div>
@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ canRefresh: boolean; busy: boolean; running: boolean; refreshNote: string }>()
+defineProps<{ canRefresh: boolean; busy: boolean; running: boolean; searched: boolean; refreshNote: string }>()
 const emit = defineEmits<{ search: [] }>()
 const steps = ['discover', 'contact', 'verify'] as const
 </script>

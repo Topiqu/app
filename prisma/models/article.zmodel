@@ -114,6 +114,7 @@ model Article with Base, Ownable {
     reactions        ArticleReaction[]
     shares           ArticleShare[]
     viewEvents       ArticleView[]
+    productClicks    ProductClickDaily[]
     feedbacks        ArticleFeedback[]
     aiReferralVisits AiReferralVisit[]
     aiCitations      AiCitation[]
@@ -278,6 +279,24 @@ model ArticleView with Base {
     @@index([clientSiteId, viewedOn])
     @@allow('read', auth().role == 'admin' && clientSiteId == auth().clientSiteId)
     @@allow('read', auth() != null && auth().id == userId)
+}
+
+/// Clicks from a product card to the shop, one counter per day. No visitor identity is stored,
+/// so a copy on another site can report its clicks too. `productId` is not a relation: a product
+/// leaves with its feed and the count stays.
+model ProductClickDaily with Base {
+    clientSiteId String
+    clientSite   ClientSite @relation(fields: [clientSiteId], references: [id], onDelete: Cascade)
+    articleId    String
+    article      Article    @relation(fields: [articleId], references: [id], onDelete: Cascade)
+    productId    String
+    productName  String
+    date         DateTime   @db.Date
+    embedded     Boolean    @default(false)
+    count        Int        @default(0)
+    @@unique([articleId, productId, date, embedded])
+    @@index([clientSiteId, date])
+    @@allow('read', auth().role == 'superadmin' || (auth().role == 'admin' && clientSiteId == auth().clientSiteId))
 }
 
 model ArticleShare with Base {

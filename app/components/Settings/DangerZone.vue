@@ -35,6 +35,8 @@
 </template>
 
 <script setup lang="ts">
+import type { InternalApi } from 'nitropack'
+
 const { clientId, domain } = defineProps<{ clientId: string; domain: string }>()
 const confirmation = shallowRef('')
 const busy = shallowRef(false)
@@ -55,7 +57,13 @@ const deactivate = async () => {
   if (!accepted) return
   busy.value = true
   try {
-    await $fetch(`/api/clients/${clientId}`, { method: 'DELETE', body: { confirmation: confirmation.value } })
+    await $fetch<InternalApi['/api/clients/:id']['delete'], '/api/clients/:id'>(
+      `/api/clients/${clientId}` as '/api/clients/:id',
+      {
+        method: 'DELETE',
+        body: { confirmation: confirmation.value },
+      },
+    )
     await getSession()
     toast.add({ color: 'success', title: $t('common.preferences.danger.deactivated') })
     await navigateTo(localePath({ name: 'index' }), { external: true })

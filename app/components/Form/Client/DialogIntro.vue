@@ -50,7 +50,7 @@ defineProps<{
   description: string
   benefits: string[]
   steps: string[]
-  plan: 'pro' | 'premium'
+  plan: 'starter' | 'pro' | 'premium'
   planLabel: string
 }>()
 </script>

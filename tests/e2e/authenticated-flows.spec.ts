@@ -112,10 +112,10 @@ test.describe('admin', () => {
 
   test('settings preserve tab state and only show save feedback when dirty', async ({ page }, testInfo) => {
     await preparePage(page)
-    await page.goto(`/${localeFor(testInfo.project.name)}/settings?tab=branding`)
+    await page.goto(`/${localeFor(testInfo.project.name)}/settings?tab=blog`)
     await page.locator('html[data-topiqu-hydrated="true"]').waitFor()
     await expect(page.locator('main')).toBeVisible()
-    await expect(page).toHaveURL(/tab=branding/)
+    await expect(page).toHaveURL(/tab=blog/)
     await expect(page.getByText(/unsaved|neuložen/i)).toHaveCount(0)
     const description = page.getByLabel(/Description|Popis/i).first()
     await description.fill(`${await description.inputValue()} updated`)
@@ -166,7 +166,7 @@ test.describe('admin', () => {
 
     const notifications = page.getByRole('button', { name: /Open notifications|Otevřít oznámení/i })
     await notifications.click()
-    await expect(page.getByText(/No new notifications|Žádné nové notifikace/i)).toBeVisible()
+    await expect(page.getByText(/No new notifications|Žádná nová oznámení/i)).toBeVisible()
     await expectAccessible(page)
     await page.keyboard.press('Escape')
     await expect(notifications).toBeFocused()

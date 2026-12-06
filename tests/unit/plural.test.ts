@@ -78,3 +78,43 @@ describe('articles.articlesCount', () => {
     expect(t('fr', 7)).toBe('7 articles')
   })
 })
+
+// The editor passes the article's credit cost as the plural count, as GenerationForm/GenerationRun do.
+describe('editor credit messages', () => {
+  const credits = (locale: 'en' | 'cs' | 'de' | 'fr', required: number) => {
+    i18n.global.locale.value = locale
+    const { t } = i18n.global
+    return [
+      t('articles.editor.ai.insufficientCredits', { required, available: 0 }, required),
+      t('articles.editor.ai.reservationSummary', required),
+      t('articles.editor.ai.reservedDuringRun', { count: required.toLocaleString() }, required),
+    ]
+  }
+
+  it('declines every Czech count', () => {
+    expect(credits('cs', 1)).toEqual([
+      'Tento článek potřebuje 1 kredit. K dispozici máte 0.',
+      'Před spuštěním se rezervuje 1 kredit. Kontrola i jedna automatická oprava jsou v ceně.',
+      'Dočasně rezervován: 1 kredit',
+    ])
+    expect(credits('cs', 3)).toEqual([
+      'Tento článek potřebuje 3 kredity. K dispozici máte 0.',
+      'Před spuštěním se rezervují 3 kredity. Kontrola i jedna automatická oprava jsou v ceně.',
+      'Dočasně rezervovány: 3 kredity',
+    ])
+    expect(credits('cs', 5)).toEqual([
+      'Tento článek potřebuje 5 kreditů. K dispozici máte 0.',
+      'Před spuštěním se rezervuje 5 kreditů. Kontrola i jedna automatická oprava jsou v ceně.',
+      'Dočasně rezervováno: 5 kreditů',
+    ])
+  })
+
+  it('uses the singular for one credit in English, German and French', () => {
+    expect(credits('en', 1)[0]).toBe('This article needs 1 credit. You have 0 available.')
+    expect(credits('en', 2)[0]).toBe('This article needs 2 credits. You have 0 available.')
+    expect(credits('de', 1)[1]).toMatch(/^Vor dem Start wird 1 Credit reserviert\./)
+    expect(credits('de', 3)[2]).toBe('Vorübergehend reserviert: 3 Credits')
+    expect(credits('fr', 1)[2]).toBe('Réservé temporairement : 1 crédit')
+    expect(credits('fr', 2)[0]).toBe('Cet article nécessite 2 crédits. Vous en avez 0.')
+  })
+})

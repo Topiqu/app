@@ -54,7 +54,10 @@ const submit = async () => {
   pending.value = true
   error.value = ''
   try {
-    emit('insert', await $fetch<XPostData>('/api/embeds/x-post', { method: 'POST', body: { url: url.value } }))
+    emit(
+      'insert',
+      await $fetch<XPostData, '/api/embeds/x-post'>('/api/embeds/x-post', { method: 'POST', body: { url: url.value } }),
+    )
     open.value = false
   } catch (failure) {
     error.value = fetchErrorMessage(failure, $t('articles.editor.xPost.errors.unavailable'))

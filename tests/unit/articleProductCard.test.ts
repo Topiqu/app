@@ -21,7 +21,7 @@ const product = {
 
 describe('ArticleProductCard', () => {
   it('names the shop, the product and its price, with one link covering the card', async () => {
-    const card = await mountSuspended(ProductCard, { props: { product } })
+    const card = await mountSuspended(ProductCard, { props: { product, articleId: 'article-1' } })
     expect(card.text()).toContain('shop.test')
     expect(card.text()).not.toContain('www.shop.test')
     expect(card.text()).toContain(product.name)

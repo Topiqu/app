@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   aiReferrer,
+  articleEffect,
   closestArticle,
   crawlerSurface,
   isOwnedDomain,
@@ -9,6 +10,8 @@ import {
   promptIntent,
   promptOutcome,
   runOutcome,
+  MONITORED_PLANS,
+  visibilityPlan,
 } from '../../shared/utils/aiVisibility'
 
 describe('AI visibility signals', () => {
@@ -37,6 +40,24 @@ describe('AI visibility signals', () => {
     )
     expect(isOwnedDomain('news.example.com', 'example.com')).toBe(true)
     expect(isOwnedDomain('notexample.com', 'example.com')).toBe(false)
+  })
+
+  it('offers monitoring from Pro, with fewer questions and engines than Premium', () => {
+    expect(visibilityPlan('STARTER')).toBeNull()
+    expect(visibilityPlan('PRO')).toEqual({ prompts: 5, providers: ['OPENAI', 'GOOGLE'] })
+    expect(visibilityPlan('PREMIUM')).toEqual({ prompts: 10, providers: null })
+    expect(MONITORED_PLANS).toEqual(['PRO', 'PREMIUM', 'CUSTOM'])
+  })
+
+  it('compares answers before and after an article, only once both sides have one', () => {
+    const published = '2026-11-10T00:00:00Z'
+    const run = (day: string, cited: boolean) => ({ executedAt: `2026-11-${day}T08:00:00Z`, cited })
+    expect(articleEffect([run('03', false), run('05', false), run('12', true), run('19', false)], published)).toEqual({
+      before: { cited: 0, checked: 2 },
+      after: { cited: 1, checked: 2 },
+    })
+    expect(articleEffect([run('12', true)], published)).toBeNull()
+    expect(articleEffect([run('03', false)], published)).toBeNull()
   })
 
   it('classifies prompt intent and finds only a meaningful article match', () => {
