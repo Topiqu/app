@@ -1,9 +1,13 @@
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { expectNoHorizontalOverflow, expectOverlayWithinViewport, preparePage, waitForPageReady } from './helpers'
 
 test.use({ storageState: join(process.cwd(), 'tests/e2e/.auth/admin.json') })
+
+// Settings open on the Blog tab; the domain has its own.
+const openDomainTab = (page: Page) =>
+  page.getByRole('navigation', { name: 'Blog settings', exact: true }).getByText('Domain', { exact: true }).click()
 
 test('domain setup exposes provider records and clears private certificate material', async ({ page }) => {
   await preparePage(page, { allowCancelledRequests: true })
@@ -59,6 +63,7 @@ test('domain setup exposes provider records and clears private certificate mater
       .click()
   }
   await settings.click()
+  await openDomainTab(page)
   const connection = page.getByRole('region', { name: host, exact: true })
   await expect(connection).toBeVisible()
   await expect(connection.getByText('Preparing HTTPS', { exact: true })).toBeVisible()
@@ -127,6 +132,7 @@ test('a legacy disconnect can be completed without stale adoption errors', async
       .first()
       .click()
   await settings.click()
+  await openDomainTab(page)
   const connection = page.getByRole('region', { name: 'old.example.com', exact: true })
   await expect(connection).toBeVisible()
   await expect(
@@ -211,6 +217,7 @@ test('domain progress preserves DNS history and separates activation from addres
       .first()
       .click()
   await settings.click()
+  await openDomainTab(page)
   const connection = page.getByRole('region', { name: host, exact: true })
   await expect(connection.getByRole('list', { name: 'Connection progress' })).toBeVisible()
   await expect(connection.getByText('new-challenge', { exact: true })).toBeVisible()
