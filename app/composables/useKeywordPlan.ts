@@ -8,6 +8,7 @@ export interface KeywordPlanCluster {
   pillar: string | null
   status: KeywordPlanStatus
   reason: string | null
+  externalPublication?: { title: string; url: string } | null
 }
 
 export interface KeywordPlanResult {

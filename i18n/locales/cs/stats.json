@@ -1,6 +1,25 @@
 {
   "stats": {
     "title": "Statistiky blogu",
+    "monthlyReport": {
+      "firstPublished": "Poprvé publikované články",
+      "decisions": "Rozhodnutí o schválení",
+      "minutes": "Odhad ušetřeného času (min)",
+      "amount": "Odhad úspory (USD)",
+      "pending": "Aktuálně čeká na schválení: {count}",
+      "incompleteWriting": "Odhad vychází jen z doložených slov; u části dokončené práce údaj chybí.",
+      "title": "Přehled za 30 dní",
+      "description": "Srovnání dvou stejně dlouhých období dokončených dnů (UTC).",
+      "metric": "Ukazatel",
+      "created": "Vytvořené články",
+      "generations": "Dokončená AI generování",
+      "spent": "Spotřebované články",
+      "clicks": "Kliknutí ze Search Console",
+      "impressions": "Zobrazení v Search Console",
+      "coverage": "Pomlčka označuje nedostupná data. Počty vytvořených a publikovaných článků vycházejí z aktuálního obsahu.",
+      "searchCoverage": "Search Console zahrnuje dostupná data dotazů za tyto dny:",
+      "export": "Stáhnout CSV"
+    },
     "loading": "Načítání dat...",
     "refresh": "Obnovit statistiky",
     "noArticles": {

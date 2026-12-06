@@ -1,5 +1,23 @@
 {
   "articles": {
+    "approval": {
+      "title": "Validation client",
+      "description": "La validation concerne uniquement cette version enregistrée. Elle ne publie ni ne bloque la publication.",
+      "request": "Demander une validation",
+      "approve": "Valider",
+      "return": "Renvoyer pour modification",
+      "note": "Note pour la rédaction (obligatoire en cas de retour)",
+      "copyLink": "Copier le lien de validation",
+      "copied": "Lien copié",
+      "revision": "Version {version}",
+      "status": {
+        "NONE": "Validation non demandée",
+        "PENDING": "En attente de validation",
+        "APPROVED": "Validé",
+        "RETURNED": "Renvoyé pour modification",
+        "STALE": "Version modifiée ; validation non actuelle"
+      }
+    },
     "comments": {
       "reportDescription": "Expliquez aux modérateurs du blog le problème avec ce commentaire. Son auteur ne verra pas votre signalement.",
       "reportReason": "Motif du signalement",
@@ -864,6 +882,23 @@
         "untitled": "Brouillon sans titre nº {0}"
       },
       "factCheck": {
+        "historyTitle": "Historique des vérifications",
+        "historyHelp": "50 dernières vérifications enregistrées par version.",
+        "historyEmpty": "Les vérifications des versions enregistrées apparaissent dans l’historique.",
+        "selectHistory": "Choisir une vérification",
+        "historyEntry": "Version {version} · {date}",
+        "savedRevision": "Enregistré pour la version {version}",
+        "notSaved": "Cette vérification n’est pas enregistrée. Enregistrez d’abord l’article pour conserver la preuve.",
+        "catalogThen": "Catalogue lors de la vérification",
+        "catalogNow": "Catalogue actuel",
+        "outOfStock": "Rupture de stock",
+        "companyDescription": "La vérification utilise aussi les connaissances de l’entreprise et les données actuelles du catalogue.",
+        "checkedAt": "Vérifié le {date}",
+        "checkFreshness": "Vérifier les modifications des sources",
+        "companyChanged": "Une source a changé depuis la vérification. Relancez la vérification.",
+        "companyUnchanged": "Aucune modification des sources détectée depuis la vérification.",
+        "companySource": "Source de l’entreprise",
+        "sourceVersion": "version {version}",
         "title": "Vérification des faits",
         "description": "Compare les affirmations vérifiables de l'article actuel au contenu des sources ajoutées.",
         "run": "Vérifier les affirmations",

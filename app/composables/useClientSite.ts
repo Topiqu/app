@@ -18,9 +18,9 @@ export interface ClientSiteStatus {
     grants: { id: string; remaining: number; expiresAt: string | null; periodEnd: string | null; source: string }[]
     /** An agency blog's own credits from before it joined, spent before the pool. */
     own?: number
-  }
+  } | null
   /** Available article credits; retained under the original API field name. */
-  articlesRemaining: number
+  articlesRemaining: number | null
   knowledgeSources: number
   setup: SiteSetupStatus
   websiteUrl: string | null
@@ -122,7 +122,7 @@ export const refreshClientSiteStatus = () => refreshNuxtData('clientsite-status'
 /** Replaces the shared shallow status value so every mounted balance surface reacts immediately. */
 export const patchClientSiteArticleWallet = (patch: { available: number; reserved?: number; balance?: number }) => {
   const status = useNuxtData<ClientSiteStatus | null>('clientsite-status')
-  if (!status.data.value) return
+  if (!status.data.value?.articleWallet) return
   status.data.value = {
     ...status.data.value,
     articlesRemaining: patch.available,
@@ -141,7 +141,7 @@ export const refreshClientSiteStatusAfterStop = async (reservedBefore: number) =
   for (let attempt = 0; attempt < 12; attempt++) {
     await refreshClientSiteStatus()
     const status = useNuxtData<ClientSiteStatus | null>('clientsite-status').data.value
-    if (!status || status.articleWallet.reserved <= reservedBefore) return
+    if (!status?.articleWallet || status.articleWallet.reserved <= reservedBefore) return
     await new Promise((resolve) => setTimeout(resolve, 250 * Math.min(attempt + 1, 4)))
   }
 }

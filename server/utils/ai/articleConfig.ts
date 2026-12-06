@@ -369,8 +369,8 @@ For our own products the first-party entry is the specification: state its figur
 
   const instructions = `
       ${
-        aiToneOfVoice?.trim()
-          ? `You write for ${publisherName} in its own voice: ${JSON.stringify(aiToneOfVoice.trim())}. A reader hears that voice in every section. The rules below decide what the article may claim and how it is built, never how alive it may sound. The publication focuses on ${focus || 'common topics'}.`
+        aiToneOfVoice?.trim() || voice
+          ? `You write for ${publisherName} in its own voice${aiToneOfVoice?.trim() ? `: ${JSON.stringify(aiToneOfVoice.trim())}` : ', shown in its quoted writing below'}. A reader hears that voice in every section. The rules below decide what the article may claim and how it is built, never how alive it may sound. The publication focuses on ${focus || 'common topics'}.`
           : `You are a professional content writer focusing on ${focus || 'common topics'}.`
       }
       The current date and time is ${currentDateTime}. This is authoritative and more important than dates implied by the user prompt or older sources.

@@ -168,7 +168,14 @@ export default defineNuxtConfig({
     scheduledTasks:
       IS_PROD && !IS_BROWSER_TEST
         ? {
-            '* * * * *': ['webhook-deliver', 'website-import', 'domain-cleanup', 'api-generations', 'article-batches'],
+            '* * * * *': [
+              'webhook-deliver',
+              'website-import',
+              'external-publication-import',
+              'domain-cleanup',
+              'api-generations',
+              'article-batches',
+            ],
             '*/15 * * * *': ['generate-article'],
             '*/30 * * * *': ['sentiment-analysis'],
             '0 * * * *': ['community-insights'],
@@ -343,6 +350,9 @@ export default defineNuxtConfig({
         'mdi:arrow-down',
         'mdi:arrow-up',
         'mdi:check-all',
+        'mdi:calendar-month-outline',
+        'mdi:database-search-outline',
+        'mdi:clipboard-check-outline',
         'mdi:chevron-down',
         'mdi:chevron-double-left',
         'mdi:chevron-double-right',

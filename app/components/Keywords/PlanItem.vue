@@ -29,6 +29,17 @@
           </template>
         </UPopover>
       </div>
+      <p v-if="cluster.externalPublication" class="mt-1 text-xs text-muted">
+        {{ $t('common.externalPublications.covered') }}
+        <a
+          :href="cluster.externalPublication.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-primary hover:underline"
+        >
+          {{ cluster.externalPublication.title }}
+        </a>
+      </p>
       <p
         v-if="cluster.pillar || (showDifficulty && level)"
         class="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted"
@@ -69,7 +80,7 @@
         :icon="cluster.status === 'PINNED' ? 'mdi:pin' : 'mdi:pin-outline'"
         :aria-label="pinLabel"
         :aria-pressed="cluster.status === 'PINNED'"
-        :disabled="busy"
+        :disabled="busy || (!!cluster.externalPublication && cluster.status !== 'PINNED')"
         @click="emit('toggle', 'PINNED')"
       />
     </UTooltip>

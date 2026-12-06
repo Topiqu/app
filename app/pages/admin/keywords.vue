@@ -67,6 +67,7 @@
         {{ waitingNote }}
       </p>
       <KeywordsPlan />
+      <KeywordsExternalPublications v-if="can('TENANT_SETTINGS')" />
     </template>
   </div>
 </template>
@@ -79,6 +80,7 @@ useSeoMeta({ title: () => $t('common.navigation.keywords') })
 
 const { t, locale } = useI18n()
 const toast = useToast()
+const can = useTenantScope()
 const localePath = useLocalePath()
 const marketId = useId()
 const savingMarket = shallowRef(false)
@@ -109,7 +111,9 @@ const stats = computed((): StatTile[] => {
   const written = data.value?.written ?? { topics: 0, volume: 0 }
   const results = data.value?.results ?? []
   const top10 = results.filter((result) => result.position != null && result.position <= 10).length
-  const queued = (data.value?.clusters ?? []).filter((cluster) => cluster.status !== 'SKIPPED').length
+  const queued = (data.value?.clusters ?? []).filter(
+    (cluster) => cluster.status !== 'SKIPPED' && !cluster.externalPublication,
+  ).length
   const label = (key: string) => t(`common.keywords.stats.${key}.label`)
   const info = (key: string) => t(`common.keywords.stats.${key}.info`)
   return [

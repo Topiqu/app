@@ -16,7 +16,9 @@
           <span
             v-else-if="result"
             class="text-sm font-semibold tabular-nums"
-            :class="result.counts.problematic ? 'text-warning' : 'text-success'"
+            :class="
+              result.counts.problematic || state === 'stale' || changedSources?.size ? 'text-warning' : 'text-success'
+            "
           >
             {{ result.counts.supported }}/{{ result.counts.total }}
           </span>
@@ -25,6 +27,41 @@
       <template #content>
         <div class="mt-2 border-l-2 border-primary/35 pl-4">
           <p class="text-xs leading-5 text-muted">{{ $t('articles.editor.factCheck.description') }}</p>
+
+          <p v-if="!locked && can('TENANT_SETTINGS')" class="mt-2 text-xs leading-5 text-muted">
+            <UIcon name="mdi:database-search-outline" class="mr-1 inline size-4 align-text-bottom" />
+            {{ $t('articles.editor.factCheck.companyDescription') }}
+          </p>
+
+          <div v-if="!locked" class="mt-3 space-y-2 border-t border-default pt-3">
+            <UFormField
+              v-if="history.length"
+              :label="$t('articles.editor.factCheck.historyTitle')"
+              :help="$t('articles.editor.factCheck.historyHelp')"
+            >
+              <USelect
+                :modelValue="result?.saved?.id"
+                :items="historyItems"
+                :placeholder="$t('articles.editor.factCheck.selectHistory')"
+                :disabled="historyPending || state === 'running'"
+                class="w-full"
+                size="sm"
+                @update:modelValue="$emit('loadHistory', $event)"
+              />
+            </UFormField>
+            <p v-else-if="historyPending" class="text-xs text-muted">{{ $t('common.loading') }}</p>
+            <p v-else class="text-xs text-muted">{{ $t('articles.editor.factCheck.historyEmpty') }}</p>
+            <UButton
+              v-if="historyError"
+              color="neutral"
+              variant="link"
+              size="xs"
+              icon="mdi:refresh"
+              @click="$emit('loadHistory')"
+            >
+              {{ $t('common.messages.retry') }}
+            </UButton>
+          </div>
 
           <UButton
             v-if="locked"
@@ -58,11 +95,47 @@
                 <p class="text-2xl font-bold tabular-nums text-highlighted">{{ result.counts.total }}</p>
                 <p class="text-xs text-muted">{{ $t('articles.editor.factCheck.claimsFound') }}</p>
               </div>
-              <UBadge v-if="state === 'stale'" color="warning" variant="soft">
+              <UBadge v-if="state === 'stale' || changedSources?.size" color="warning" variant="soft">
                 {{ $t('articles.editor.factCheck.stale') }}
               </UBadge>
             </div>
 
+            <p class="mt-2 text-xs text-muted">
+              {{ $t('articles.editor.factCheck.checkedAt', { date: formatDate(result.analyzedAt) }) }}
+            </p>
+            <p class="mt-1 text-xs" :class="result.saved ? 'text-muted' : 'text-warning'">
+              {{
+                result.saved
+                  ? $t('articles.editor.factCheck.savedRevision', { version: result.saved.editVersion })
+                  : $t('articles.editor.factCheck.notSaved')
+              }}
+            </p>
+            <div v-if="companySources.length" class="mt-3 space-y-2">
+              <UButton
+                color="neutral"
+                variant="outline"
+                size="xs"
+                icon="mdi:refresh"
+                :loading="checkingFreshness"
+                @click="checkFreshness"
+              >
+                {{ $t('articles.editor.factCheck.checkFreshness') }}
+              </UButton>
+              <p v-if="freshnessError" class="text-xs text-error">{{ $t('common.messages.loadFailedTitle') }}</p>
+              <p
+                v-else-if="changedSources !== null"
+                class="text-xs"
+                :class="changedSources.size ? 'text-warning' : 'text-muted'"
+              >
+                {{
+                  $t(
+                    changedSources.size
+                      ? 'articles.editor.factCheck.companyChanged'
+                      : 'articles.editor.factCheck.companyUnchanged',
+                  )
+                }}
+              </p>
+            </div>
             <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div class="rounded-md bg-default p-2">
                 <span class="text-muted">{{ $t('articles.editor.factCheck.supported') }}</span>
@@ -136,23 +209,11 @@
                       “{{ claim.text }}”
                     </blockquote>
                     <p class="mt-2 text-xs leading-5 text-muted">{{ claim.explanation }}</p>
-                    <ul v-if="claim.sourceMatches.length" class="mt-2 space-y-1.5">
-                      <li
-                        v-for="match in claim.sourceMatches"
-                        :key="`${claim.id}-${match.sourceIndex}`"
-                        class="text-xs leading-5 text-muted"
-                      >
-                        <a
-                          :href="sourceByIndex(match.sourceIndex)?.url"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="font-medium text-primary hover:underline"
-                          >{{ $t('articles.editor.factCheck.sourceNumber', { number: match.sourceIndex + 1 })
-                          }}<UIcon name="mdi:open-in-new" class="ml-1 inline size-3"
-                        /></a>
-                        <span v-if="match.evidence"> — “{{ match.evidence }}”</span>
-                      </li>
-                    </ul>
+                    <ArticleEditorFactCheckEvidence
+                      :matches="claim.sourceMatches"
+                      :sources="result.sources"
+                      :freshness="freshness"
+                    />
                   </div>
                   <UButton
                     color="neutral"
@@ -160,6 +221,7 @@
                     size="xs"
                     icon="mdi:arrow-right"
                     :aria-label="$t('articles.editor.factCheck.goToClaim')"
+                    :disabled="state === 'stale'"
                     @click="$emit('navigate', claim.blockIndex)"
                   />
                 </div>
@@ -185,15 +247,23 @@
                     class="flex items-start gap-2 text-xs text-muted"
                   >
                     <UIcon name="mdi:check" class="mt-0.5 size-3.5 shrink-0 text-success" />
-                    <UButton
-                      color="neutral"
-                      variant="link"
-                      size="xs"
-                      :ui="{ base: 'h-auto whitespace-normal p-0 text-left font-normal' }"
-                      @click="$emit('navigate', claim.blockIndex)"
-                    >
-                      {{ claim.text }}
-                    </UButton>
+                    <div class="min-w-0 flex-1">
+                      <UButton
+                        color="neutral"
+                        variant="link"
+                        size="xs"
+                        :ui="{ base: 'h-auto whitespace-normal p-0 text-left font-normal' }"
+                        :disabled="state === 'stale'"
+                        @click="$emit('navigate', claim.blockIndex)"
+                      >
+                        {{ claim.text }}
+                      </UButton>
+                      <ArticleEditorFactCheckEvidence
+                        :matches="claim.sourceMatches"
+                        :sources="result.sources"
+                        :freshness="freshness"
+                      />
+                    </div>
                   </li>
                 </ul>
               </template>
@@ -224,27 +294,92 @@
 </template>
 
 <script setup lang="ts">
-import type { ArticleFactCheckResult } from '~~/shared/types/articleFactCheck'
+import type {
+  ArticleFactCheckResult,
+  FactCheckKnowledgeFreshness,
+  FactCheckHistoryEntry,
+} from '~~/shared/types/articleFactCheck'
 
 import type { ArticleFactCheckState, ArticleFactCheckErrorKind } from '~/composables/useArticleFactCheck'
 
 const props = defineProps<{
   state: ArticleFactCheckState
   result: ArticleFactCheckResult | null
+  history: FactCheckHistoryEntry[]
+  historyPending: boolean
+  historyError: boolean
   canRun: boolean
   errorKind: ArticleFactCheckErrorKind
   locked?: boolean
 }>()
-defineEmits<{ run: []; navigate: [blockIndex: number]; navigateSources: [] }>()
+defineEmits<{ run: []; navigate: [blockIndex: number]; navigateSources: []; loadHistory: [reportId?: string] }>()
 
 const localePath = useLocalePath()
+const can = useTenantScope()
+const { locale, t } = useI18n()
+const formatDate = (date: string) =>
+  new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date))
+const historyItems = computed(() =>
+  props.history.map((entry) => ({
+    value: entry.id,
+    label: t('articles.editor.factCheck.historyEntry', {
+      version: entry.editVersion,
+      date: formatDate(entry.analyzedAt),
+    }),
+  })),
+)
+const companySources = computed(() => (props.result?.sources ?? []).filter((source) => source.knowledge))
+const freshness = shallowRef<Map<number, FactCheckKnowledgeFreshness> | null>(null)
+const changedSources = computed(() =>
+  freshness.value ? new Set([...freshness.value].filter(([, state]) => state.changed).map(([index]) => index)) : null,
+)
+const freshnessError = shallowRef(false)
+const checkingFreshness = shallowRef(false)
+watch(
+  () => props.result,
+  () => {
+    freshness.value = null
+    freshnessError.value = false
+    checkingFreshness.value = false
+  },
+)
+const checkFreshness = async () => {
+  if (checkingFreshness.value) return
+  const report = props.result
+  const sources = companySources.value
+  checkingFreshness.value = true
+  freshnessError.value = false
+  try {
+    const states = await $fetch<FactCheckKnowledgeFreshness[], '/api/articles/fact-check-freshness'>(
+      '/api/articles/fact-check-freshness',
+      {
+        method: 'POST',
+        body: { sources: sources.map((source) => source.knowledge!) },
+      },
+    )
+    if (props.result === report)
+      freshness.value = new Map(
+        sources.flatMap((source, index) => (states[index] ? [[source.index, states[index]!] as const] : [])),
+      )
+  } catch {
+    if (props.result === report) {
+      freshness.value = null
+      freshnessError.value = true
+    }
+  } finally {
+    if (props.result === report) checkingFreshness.value = false
+  }
+}
 const open = shallowRef(false)
 const supportedOpen = shallowRef(false)
+// Recheck when the report arrives or the user reopens it. No polling or provider call.
+watch([() => props.result, open], ([report, isOpen]) => {
+  if (report && isOpen && companySources.value.length && !checkingFreshness.value) void checkFreshness()
+})
 const sorted = computed(() => sortFactCheckClaims(props.result?.claims ?? []))
 const supportedClaims = computed(() => sorted.value.filter((claim) => claim.verdict === 'supported'))
 const reviewClaims = computed(() => sorted.value.filter((claim) => claim.verdict !== 'supported'))
 const sourceIssues = computed(() => (props.result?.sources ?? []).filter((source) => source.status !== 'ready'))
-const sourceByIndex = (index: number) => props.result?.sources.find((source) => source.index === index)
 const verdictColor = (verdict: FactCheckVerdict) =>
   ({
     supported: 'success',

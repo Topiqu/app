@@ -123,3 +123,48 @@ model KeywordRejection {
     @@unique([clientSiteId, keyword])
     @@deny('all', true)
 }
+
+/// Existing articles hosted outside Topiqu. Coverage only; never a publishing target.
+model ExternalPublication {
+    id           String     @id @default(uuid())
+    clientSiteId String
+    clientSite   ClientSite @relation(fields: [clientSiteId], references: [id], onDelete: Cascade)
+    url          String     @length(1, 2048)
+    title        String     @length(1, 255)
+    excerpt      String     @length(0, 500)
+    language     Language
+    fetchedAt    DateTime   @default(now())
+    /// Coverage and manual expansion recommendations from the existing keyword assessment.
+    coverage     Json?
+
+    @@unique([clientSiteId, url, language])
+    @@index([clientSiteId, language, fetchedAt])
+    @@allow('all', auth().role == 'admin' && auth().clientSiteId == clientSiteId)
+    @@allow('all', auth().role == 'superadmin')
+}
+
+enum ExternalPublicationImportStatus {
+    PENDING
+    PROCESSING
+    DONE
+    STOPPED
+}
+
+/// One resumable import at a time per tenant; the latest report remains available until a new import.
+model ExternalPublicationImport {
+    id           String   @id @default(uuid())
+    clientSiteId String   @unique
+    clientSite   ClientSite @relation(fields: [clientSiteId], references: [id], onDelete: Cascade)
+    language     Language
+    urls         String[]
+    cursor       Int @default(0)
+    imported     Int @default(0)
+    failedUrls   String[] @default([])
+    status       ExternalPublicationImportStatus @default(PENDING)
+    errorCode    String?
+    leaseToken   String? @omit
+    leaseUntil   DateTime?
+    createdAt    DateTime @default(now())
+    @@index([status, leaseUntil])
+    @@deny('all', true)
+}

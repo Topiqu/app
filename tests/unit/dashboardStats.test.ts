@@ -7,6 +7,7 @@ import {
   fillMonthlySeries,
   involvementCounts,
   lastDays,
+  monthlyReportWindows,
   topThreeShare,
 } from '../../server/utils/dashboardStats'
 
@@ -133,5 +134,14 @@ describe('fillDailySeries', () => {
 
   it('defaults to the advertised window length', () => {
     expect(fillDailySeries([], undefined, now)).toHaveLength(VIEW_TREND_DAYS)
+  })
+})
+
+describe('monthlyReportWindows', () => {
+  it('compares exactly 30 completed UTC days per period without overlap', () => {
+    expect(monthlyReportWindows(new Date('2026-12-05T22:30:00Z'))).toEqual({
+      current: { from: new Date('2026-11-05T00:00:00Z'), to: new Date('2026-12-05T00:00:00Z') },
+      previous: { from: new Date('2026-10-06T00:00:00Z'), to: new Date('2026-11-05T00:00:00Z') },
+    })
   })
 })

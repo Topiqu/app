@@ -73,6 +73,8 @@ model ArticleDraft with Base, Ownable {
 model Article with Base, Ownable {
     editVersion      Int               @default(0)
     revisions        ArticleRevision[]
+    approvals        ArticleApproval[]
+    factChecks       ArticleFactCheck[]
     imagePick        ArticleImagePick?
     language         Language
     slug             String            @length(1, 100, "Slug musí mít 1–100 znaků")
@@ -363,4 +365,45 @@ model ArticleReaction with Base {
     @@allow('create', true)
     @@allow('read', true)
     @@allow('delete', auth().id == userId || (auth().role == 'admin' && article.clientSiteId == auth().clientSiteId) || auth().role == 'superadmin')
+}
+
+
+enum ArticleApprovalStatus {
+    PENDING
+    APPROVED
+    RETURNED
+}
+
+/// Explicit customer approval of one saved revision, separate from publication rights.
+model ArticleApproval {
+    id            String                @id @default(uuid())
+    articleId     String
+    article       Article               @relation(fields: [articleId], references: [id], onDelete: Cascade)
+    editVersion   Int
+    status        ArticleApprovalStatus @default(PENDING)
+    requesterId   String?
+    requester     User?                 @relation("ArticleApprovalRequester", fields: [requesterId], references: [id], onDelete: SetNull)
+    requestedAt   DateTime              @default(now())
+    reviewerId    String?
+    reviewer      User?                 @relation("ArticleApprovalReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+    decidedAt     DateTime?
+    note          String?               @length(0, 2000)
+    @@unique([articleId, editVersion])
+    @@index([requesterId])
+    @@index([reviewerId])
+    @@deny('all', true)
+}
+
+
+/// Private, bounded history of checks of exact saved source revisions.
+model ArticleFactCheck {
+    id            String    @id @default(uuid())
+    articleId     String
+    article       Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+    editVersion   Int
+    analyzedAt    DateTime
+    hasKnowledge Boolean   @default(false)
+    result        Json
+    @@index([articleId, analyzedAt, id])
+    @@deny('all', true)
 }

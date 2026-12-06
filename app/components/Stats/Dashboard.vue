@@ -23,6 +23,8 @@
       </div>
     </header>
 
+    <StatsMonthlyReport />
+
     <section>
       <div v-if="pending" class="space-y-8" :aria-label="$t('stats.loading')" aria-busy="true">
         <div

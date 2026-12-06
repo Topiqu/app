@@ -83,6 +83,33 @@
                 </span>
               </template>
             </p>
+            <div v-if="blog.editorial" class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+              <span>{{ $t('agency.blogs.editorial.drafts', { count: blog.editorial.drafts }) }}</span>
+              <span v-if="blog.editorial.held" class="text-warning">{{
+                $t('agency.blogs.editorial.held', { count: blog.editorial.held })
+              }}</span>
+              <span v-if="blog.editorial.scheduled">{{
+                $t('agency.blogs.editorial.scheduled', { count: blog.editorial.scheduled })
+              }}</span>
+              <span v-if="blog.editorial.pending" class="font-medium text-primary">{{
+                $t('agency.blogs.editorial.pending', { count: blog.editorial.pending })
+              }}</span>
+            </div>
+            <ul v-if="blog.editorial?.pendingReviews?.length" class="mt-1.5 space-y-1">
+              <li v-for="review in blog.editorial.pendingReviews" :key="review.id">
+                <UButton
+                  color="primary"
+                  variant="link"
+                  size="xs"
+                  icon="mdi:clipboard-check-outline"
+                  :disabled="switching"
+                  :ui="{ base: 'max-w-full p-0 text-left', label: 'truncate' }"
+                  @click="openReview(blog.id, review.id)"
+                >
+                  {{ review.title }}
+                </UButton>
+              </li>
+            </ul>
           </div>
         </div>
         <div class="col-span-2 flex flex-col gap-2 @xl:col-span-1">
@@ -215,6 +242,10 @@ const DOWNGRADES: Partial<Record<AgencyBlogPlan, { title: string; text: string }
 }
 
 const { t, locale } = useI18n()
+const localePath = useLocalePath()
+const { switchTenant, switching } = useTenantSwitch()
+const openReview = (blogId: string, articleId: string) =>
+  switchTenant(blogId, localePath({ name: 'admin-review-id', params: { id: articleId } }))
 const confirm = useConfirm()
 const selected = shallowRef<string | undefined>()
 const limitOpen = shallowRef(false)

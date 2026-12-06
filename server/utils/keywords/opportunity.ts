@@ -11,7 +11,7 @@ export type OpportunityCandidate = {
   organic: SearchResult[]
 }
 
-export type CoveredArticle = { title: string; excerpt?: string | null }
+export type CoveredArticle = { title: string; excerpt?: string | null; external?: boolean }
 
 const decisionSchema = z.object({
   item: z.number().int().min(1),
@@ -80,6 +80,7 @@ Unknown volume is NOT zero demand, but it is NOT measured demand either. Missing
 label obvious editorial questions possible; do not invent competitors, SERP weaknesses, traffic estimates or ranking guarantees.
 AI Overview is context, not evidence of zero clicks. Neither an overview nor a volume alone decides whether to write.
 Use only supplied evidence. The reason must explain the audience/intent fit and what remains to answer; never promise visits or easy rankings.
+External article extracts are partial: describe possible additions for editorial review, never claim a specific section is verified missing.
 Titles/snippets do not prove competitors omitted information. Describe the tenant's uncovered need, never an invented weakness of competing articles.
 The proposed angle must stay inside the exact focus too; do not widen a games article into television/books just because the franchise is shared.
 `.trim()
@@ -110,7 +111,7 @@ export const assessOpportunities = async (
 Assessment date: ${new Date().toISOString().slice(0, 10)}. Do not frame an old release as upcoming news.
 
 ## EXISTING ARTICLES (including drafts)
-${articles.map((article, index) => `${index + 1}. ${article.title} — ${article.excerpt?.slice(0, 220) || ''}`).join('\n') || 'none'}
+${articles.map((article, index) => `${index + 1}. ${article.external ? '[external extract] ' : ''}${article.title} — ${article.excerpt?.slice(0, article.external ? 500 : 220) || ''}`).join('\n') || 'none'}
 
 ## KNOWN THEMES
 ${themes.join(', ') || 'none'}

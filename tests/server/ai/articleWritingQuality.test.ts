@@ -46,6 +46,8 @@ const setup = (storedQuality: string | undefined) => {
         articleQuality: storedQuality,
       }),
     },
+    knowledgeSource: { findMany: async () => [] },
+    externalPublication: { findMany: async () => [] },
   })
   return model
 }

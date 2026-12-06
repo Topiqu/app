@@ -3,6 +3,7 @@ import { createError } from 'h3'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { siteKeywords } from '../../server/utils/keywords/scope'
 import { createDatabaseClient } from '../../server/utils/database'
 import { stubBillingAccountImports } from '../helpers/billingImports'
 import { releaseScheduleSettings } from '../../shared/utils/releaseSchedule'
@@ -28,6 +29,8 @@ describe.skipIf(!enabled)('article batches on PostgreSQL', () => {
       articleRolloverCap,
       ARTICLE_CREDIT_POLICY_VERSION,
       releaseScheduleSettings,
+      planProfile,
+      siteKeywords,
       getArticleCreditWallet,
       creditArticleCredits,
       logAction: vi.fn(),

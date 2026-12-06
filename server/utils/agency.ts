@@ -480,3 +480,36 @@ export const agencyBlogUsage = async (accountId: string, chosen?: AgencyPeriod) 
       .map((blog) => ({ id: blog.id, name: blog.name, domain: blog.domain, unitsUsed: unitsOf(blog.id) })),
   }
 }
+
+/** Editorial work is scoped separately from billing. Never give a billing-only member access to draft counts. */
+export const agencyEditorialOverview = (accountId: string, userId: string) =>
+  prisma.$queryRaw<
+    {
+      clientSiteId: string
+      drafts: number
+      held: number
+      scheduled: number
+      pending: number
+      pendingReviews: { id: string; title: string }[]
+    }[]
+  >`
+    WITH visible AS (
+      SELECT s.id AS "clientSiteId", a.id, a.title, a."releaseHold", a."releaseAt", r.status,
+        row_number() OVER (PARTITION BY s.id ORDER BY (r.status = 'PENDING') DESC NULLS LAST, r."requestedAt" DESC NULLS LAST, a.id) AS rank
+      FROM "ClientSite" s
+      JOIN "TenantMembership" m ON m."clientSiteId" = s.id AND m."userId" = ${userId} AND m."deletedAt" IS NULL
+      LEFT JOIN "Article" a ON a."clientSiteId" = s.id AND a.status = 'draft' AND a."deletedAt" IS NULL
+        AND (a."userId" = ${userId} OR m.role = 'OWNER' OR 'ARTICLE_WRITE_OTHERS' = ANY(m.scopes))
+      LEFT JOIN "ArticleApproval" r ON r."articleId" = a.id AND r."editVersion" = a."editVersion"
+      WHERE s."billingAccountId" = ${accountId} AND s."deletedAt" IS NULL
+        AND (m.role = 'OWNER' OR 'ARTICLE_WRITE' = ANY(m.scopes))
+    )
+    SELECT "clientSiteId",
+      count(id)::int AS drafts,
+      count(id) FILTER (WHERE "releaseHold" IS NOT NULL AND "releaseHold" != 'null'::jsonb)::int AS held,
+      count(id) FILTER (WHERE "releaseAt" IS NOT NULL)::int AS scheduled,
+      count(id) FILTER (WHERE status = 'PENDING')::int AS pending,
+      COALESCE(jsonb_agg(jsonb_build_object('id', id, 'title', title) ORDER BY rank)
+        FILTER (WHERE status = 'PENDING' AND rank <= 3), '[]'::jsonb) AS "pendingReviews"
+    FROM visible GROUP BY "clientSiteId"
+  `

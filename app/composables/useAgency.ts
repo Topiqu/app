@@ -35,6 +35,13 @@ export interface AgencyBlog {
   monthlyUnitLimit: number | null
   unitsUsed: number
   published: number
+  editorial?: {
+    drafts: number
+    held: number
+    scheduled: number
+    pending: number
+    pendingReviews: { id: string; title: string }[]
+  } | null
   /** Credits the blog bought before it joined; it spends them before the pool. */
   ownUnits: number
 }

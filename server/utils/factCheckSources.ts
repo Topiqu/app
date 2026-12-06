@@ -128,6 +128,10 @@ export const inspectFactCheckSources = async (sources: string[]) => {
     }
   })
   results.push(...(await Promise.all(unique.map(({ url, index }) => fetchOne(url, index)))))
+  return limitFactCheckSources(results)
+}
+
+export const limitFactCheckSources = (results: ReadableFactCheckSource[]) => {
   const readableCount = results.filter((source) => source.content).length
   const perSourceLimit = readableCount
     ? Math.min(

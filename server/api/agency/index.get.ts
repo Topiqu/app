@@ -87,6 +87,7 @@ export default defineEventHandler(async (event) => {
     }),
   ])
 
+  const editorial = await agencyEditorialOverview(account.id, user.id)
   return {
     catalog,
     attachable,
@@ -108,7 +109,7 @@ export default defineEventHandler(async (event) => {
     units: { available: wallet.available, reserved: wallet.reserved, used: usedUnits },
     // Null until the period's budget is funded, which is not the same as spent.
     aiBudgetLeft: aiBudget.total ? Math.round((aiBudget.remaining / aiBudget.total) * 100) : null,
-    blogs,
+    blogs: blogs.map((blog) => ({ ...blog, editorial: editorial.find((row) => row.clientSiteId === blog.id) ?? null })),
     members: members.map((row) => ({
       id: row.id,
       role: row.role,

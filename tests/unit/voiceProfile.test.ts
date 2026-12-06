@@ -39,6 +39,7 @@ describe('voice profile', () => {
     expect(direction).toContain('("omajda") belong to the brand')
     expect(direction).toContain('at most 2 times each')
     expect(direction).toContain('the samples are how the publisher really writes')
+    expect(direction).toContain('never lift it into standard or formal language')
     expect(direction).toContain('so is one that parrots them')
   })
 

@@ -27,7 +27,7 @@ const attributed = 'Where it helps readers weigh a contested or estimated point,
 const unasked = 'that neither the assignment, the format nor the requested tone asks for'
 // A cheap checker called every warm-toned draft a catalogue, and the reviser then rewrote articles whole.
 const FLAT =
-  'A flat or catalogue register against a requested warm, personal or playful tone is reported at most once, quoting in excerpt the one passage, no longer than a paragraph, that most breaks the voice; never ask to rewrite the article, its introduction or all its sections. Steps of a guide, a table, a list of products with prices and a safety warning are plain by nature and never a tone finding.'
+  "A flat or catalogue register against a requested warm, personal or playful tone, or against the publisher's quoted writing, is reported at most once, listing in passages every passage, each no longer than a paragraph, that breaks the voice; never ask to rewrite the article, its introduction or all its sections. Steps of a guide, a table, a bulleted list of prices or specifications and a safety warning are plain by nature and never a tone finding; a paragraph recommending a product is prose and carries the voice."
 const TEXTBOOK =
   'a textbook register at this level (commentary about the article itself, third-person should/must instructions, an even-handed ending that takes no side)'
 

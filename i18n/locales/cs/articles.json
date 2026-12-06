@@ -1,5 +1,23 @@
 {
   "articles": {
+    "approval": {
+      "title": "Klientské schválení",
+      "description": "Schválení platí jen pro uloženou revizi. Článek nepublikuje ani neblokuje jeho publikaci.",
+      "request": "Předat ke schválení",
+      "approve": "Schválit",
+      "return": "Vrátit k úpravě",
+      "note": "Poznámka pro redaktora (povinná při vrácení)",
+      "copyLink": "Zkopírovat odkaz ke schválení",
+      "copied": "Odkaz zkopírován",
+      "revision": "Revize {version}",
+      "status": {
+        "NONE": "Schválení nebylo vyžádáno",
+        "PENDING": "Čeká na schválení",
+        "APPROVED": "Schváleno",
+        "RETURNED": "Vráceno k úpravě",
+        "STALE": "Revize se změnila, schválení již není aktuální"
+      }
+    },
     "comments": {
       "reportDescription": "Napište moderátorům blogu, co je s komentářem v nepořádku. Autor vaše hlášení neuvidí.",
       "reportReason": "Důvod nahlášení",
@@ -864,6 +882,23 @@
         "untitled": "Návrh bez názvu #{0}"
       },
       "factCheck": {
+        "historyTitle": "Historie kontrol",
+        "historyHelp": "Posledních 50 uložených kontrol podle revize.",
+        "historyEmpty": "Kontroly uložených revizí se ukládají do historie.",
+        "selectHistory": "Vybrat kontrolu",
+        "historyEntry": "Revize {version} · {date}",
+        "savedRevision": "Uloženo k revizi {version}",
+        "notSaved": "Tato kontrola není uložená. Pro trvalou evidenci nejprve uložte článek.",
+        "catalogThen": "Katalog při kontrole",
+        "catalogNow": "Aktuální katalog",
+        "outOfStock": "Vyprodáno",
+        "companyDescription": "Kontrola zahrne i dostupné firemní znalosti a aktuální údaje katalogu.",
+        "checkedAt": "Zkontrolováno {date}",
+        "checkFreshness": "Ověřit změny podkladů",
+        "companyChanged": "Podklad se od kontroly změnil. Pro ověření spusťte kontrolu znovu.",
+        "companyUnchanged": "Od poslední kontroly nebyla zjištěna změna podkladů.",
+        "companySource": "Firemní podklad",
+        "sourceVersion": "verze {version}",
         "title": "Kontrola faktů",
         "description": "Porovná ověřitelná tvrzení v aktuální verzi článku s obsahem přidaných zdrojů.",
         "run": "Zkontrolovat tvrzení",
