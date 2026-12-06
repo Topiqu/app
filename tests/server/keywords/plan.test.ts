@@ -88,6 +88,49 @@ const idea = (
   difficulty = 20,
 ) => ({ keyword, volume, core, intent, difficulty })
 
+describe('external publication coverage', () => {
+  it('normalizes pasted URL lists and preserves their query strings', async () => {
+    const { parseExternalPublicationUrls } = await import('../../../shared/utils/externalPublications')
+    expect(
+      parseExternalPublicationUrls(
+        ' https://EXAMPLE.test:443/blog?q=coffee#section \nhttps://example.test/blog?q=coffee\nhttp://example.test/insecure\nnot a URL',
+      ),
+    ).toEqual({
+      urls: ['https://example.test/blog?q=coffee'],
+      invalid: ['http://example.test/insecure', 'not a URL'],
+    })
+  })
+  it('keeps the external article index separate from internal articles and future planned topics', async () => {
+    const { externalCoverageDecisions, mergeExternalCoverage } =
+      await import('../../../server/utils/keywords/externalPublications')
+    const { coveredByExternalPublication } = await import('../../../shared/utils/externalPublications')
+    const publications = [{ id: 'external', title: 'Coffee at home' }]
+    const now = new Date('2026-12-05T00:00:00Z')
+    const result = externalCoverageDecisions(
+      publications,
+      1,
+      ['internal topic', 'espresso basics', 'planned topic'],
+      {
+        covered: [
+          { index: 0, article: 0 },
+          { index: 1, article: 1 },
+          { index: 2, article: 2 },
+        ],
+        expansions: [{ index: 1, article: 1, angle: 'Add the brewing ratio', reason: 'Missing detail' }],
+      },
+      'profile',
+      now,
+    )
+    const coverage = result.get('external')!
+    expect(coverage).toHaveLength(1)
+    expect(coverage[0]).toMatchObject({ keyword: 'espresso basics', angle: 'Add the brewing ratio' })
+    expect(
+      coveredByExternalPublication('Espresso basics?', [{ ...publications[0]!, coverage }], 'profile'),
+    ).toBeTruthy()
+    expect(mergeExternalCoverage(coverage, ['espresso basics'], [], 'profile')).toEqual([])
+  })
+})
+
 describe('clusterIdeas', () => {
   it('groups synonyms by core keyword and leads with the most searched one', () => {
     const [cluster] = clusterIdeas([
@@ -411,6 +454,7 @@ describe('keywordPlanFor', () => {
     },
     article: { findMany: vi.fn() },
     knowledgeProduct: { findFirst: vi.fn() },
+    externalPublication: { findMany: vi.fn() },
   }
   const site = { id: 's1', language: 'cs' as const, keywords: ['káva', 'espresso', 'mlýnek'] }
   const DAY = 86_400_000
@@ -422,6 +466,7 @@ describe('keywordPlanFor', () => {
     db.keywordCluster.findMany.mockResolvedValue([])
     db.clientSite.updateMany.mockResolvedValue({ count: 0 })
     db.article.findMany.mockResolvedValue([])
+    db.externalPublication.findMany.mockResolvedValue([])
     db.keywordRejection.findMany.mockResolvedValue([])
     dataForSeo.mockResolvedValue({ result: { items: [] }, cost: 0.02 })
   })
@@ -644,6 +689,31 @@ describe('keywordPlanFor', () => {
     expect(topics.map((topic) => topic.keyword)).toEqual(['p1', 'd1', 'd2'])
   })
 
+  it('excludes an existing external article from an already queued plan without rebuilding it', async () => {
+    const opportunity = {
+      reason: 'Dosud nepokryté.',
+      angle: 'Čtenářská otázka',
+      articleFit: 'strong',
+      evidence: 'metrics',
+      organic: [],
+      profile: planProfile(site),
+      checkedAt: '',
+    }
+    db.keywordCluster.findMany
+      .mockResolvedValueOnce([{ keyword: 'Jak vybrat mlýnek?', score: 9, pillar: null, peakMonth: null, opportunity }])
+      .mockResolvedValueOnce([{ keyword: 'Příprava espressa', score: 5, pillar: null, peakMonth: null, opportunity }])
+    db.externalPublication.findMany.mockResolvedValueOnce([
+      { title: 'Jak vybrat mlýnek', url: 'https://example.test/blog/mlynek' },
+    ])
+    expect((await planTopicsFor(site)).map((topic) => topic.keyword)).toEqual(['Příprava espressa'])
+    expect(dataForSeo).not.toHaveBeenCalled()
+    expect(db.externalPublication.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { clientSiteId: site.id, language: site.language },
+      }),
+    )
+  })
+
   it('does not offer a pinned topic assessed for a different market', async () => {
     db.keywordCluster.findMany.mockResolvedValueOnce([
       {
@@ -785,6 +855,7 @@ describe('refreshKeywordPlan', () => {
   beforeEach(() => {
     vi.stubGlobal('prisma', {
       article: { findMany: vi.fn().mockResolvedValue([{ title: 'Jak vybrat mlýnek na kávu' }]) },
+      externalPublication: { findMany: vi.fn().mockResolvedValue([]) },
       knowledgeProduct: { findFirst: vi.fn().mockResolvedValue(null) },
       // Rows carry their status, so each status query sees only its own rows.
       keywordCluster: {

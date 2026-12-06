@@ -2,7 +2,11 @@ export default defineEventHandler(async (event) => {
   const { user } = await requireDb(event, { minRole: 'admin' })
   const id = getRouterParam(event, 'id')
   if (!id) throw createError({ statusCode: 400, message: 'Missing tenant', data: { code: 'INVALID_REQUEST' } })
-  if (user.role !== 'superadmin') await requireTenantMember(event, id)
+  if (user.role !== 'superadmin') {
+    const { membership } = await requireTenantMember(event, id)
+    if (!hasTenantScope(membership, 'AI_USE') && !hasTenantScope(membership, 'BILLING_CHANGE'))
+      throw missingScope('AI_USE')
+  }
 
   const wallet = await getArticleCreditWallet(id)
   const query = getQuery(event)

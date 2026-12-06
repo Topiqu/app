@@ -73,6 +73,10 @@ mockNuxtImport('useArticleFactCheck', () => () => ({
   result: shallowRef(null),
   errorKind: shallowRef('unknown'),
   canRun: shallowRef(false),
+  history: shallowRef([]),
+  historyPending: shallowRef(false),
+  historyError: shallowRef(false),
+  loadHistory: vi.fn(),
   run: vi.fn(),
 }))
 mockNuxtImport('useMediaRights', () => () => ({

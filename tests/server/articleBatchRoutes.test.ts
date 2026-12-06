@@ -37,6 +37,7 @@ const mocks = {
   batchCreate: vi.fn(),
   siteFindFirst: vi.fn(),
   clusterFindFirst: vi.fn(),
+  publications: vi.fn(),
   clusterUpdateMany: vi.fn(),
   itemCreateMany: vi.fn(),
   itemFindMany: vi.fn(),
@@ -63,6 +64,7 @@ const tx = {
   clientSite: { findFirstOrThrow: mocks.siteFindFirst },
   keywordCluster: { findFirst: mocks.clusterFindFirst, updateMany: mocks.clusterUpdateMany },
   article: { findMany: mocks.articles },
+  externalPublication: { findMany: mocks.publications },
   articleBatchItem: {
     count: async () => 0,
     createMany: mocks.itemCreateMany,
@@ -98,6 +100,7 @@ const stubGlobals = () => {
     reportCaughtError: vi.fn(),
     MAX_BATCH_ITEMS,
     planTopicsFor: mocks.planTopics,
+    planProfile: () => 'fixture-profile',
     consumeRateLimit: mocks.rateLimit,
     logAction: mocks.log,
     toDatabaseJson: (value: unknown) => value,
@@ -163,7 +166,8 @@ describe('article batches', () => {
     mocks.wallet.mockResolvedValue({ available: 20, grants: [] })
     mocks.batchFindFirst.mockResolvedValue({ proposal })
     mocks.siteFindFirst.mockResolvedValue(site)
-    mocks.clusterFindFirst.mockResolvedValue({ status: 'PINNED' })
+    mocks.clusterFindFirst.mockResolvedValue({ status: 'PINNED', keyword: 'pond' })
+    mocks.publications.mockResolvedValue([])
     mocks.clusterUpdateMany.mockResolvedValue({ count: 1 })
     mocks.feature.mockResolvedValue(true)
     mocks.rateLimit.mockResolvedValue(true)
@@ -452,6 +456,15 @@ describe('article batches', () => {
         topic: 'My own topic',
         keywordClusterId: null,
       })
+    })
+
+    it('does not reserve a plan topic covered by a newly imported external article', async () => {
+      mocks.publications.mockResolvedValue([{ title: 'Pond', coverage: null }])
+      await expect(batches.confirmArticleBatch(confirmInput)).rejects.toMatchObject({
+        statusCode: 409,
+        data: { code: 'EMPTY' },
+      })
+      expect(mocks.clusterUpdateMany).not.toHaveBeenCalled()
     })
 
     it('rejects a plan the credits cannot pay for, at the current quality', async () => {

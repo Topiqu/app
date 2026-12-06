@@ -68,6 +68,12 @@
       "summaryPremium": "{blogs} blogs ({premium} Premium) et {units} crédits par mois pour {price}."
     },
     "blogs": {
+      "editorial": {
+        "drafts": "Brouillons : {count}",
+        "held": "À vérifier : {count}",
+        "scheduled": "Planifiés : {count}",
+        "pending": "En attente de validation : {count}"
+      },
       "title": "Blogs",
       "slots": "{used} emplacements de blog utilisés sur {total}",
       "report": "Rapport de consommation (CSV)",

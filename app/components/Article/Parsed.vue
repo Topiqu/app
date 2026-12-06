@@ -1,7 +1,22 @@
 <template>
   <div ref="root" @error.capture="handleMediaError">
     <template v-for="(block, i) in blocks" :key="i">
-      <ArticlePoll v-if="block.type === 'poll'" :poll="block" :articleId="articleId" />
+      <div v-if="readOnly && block.type === 'poll'" class="rounded-md border border-default p-4">
+        <p class="font-medium">{{ block.question }}</p>
+        <ul>
+          <li v-for="(option, index) in block.options" :key="index">{{ option.label }}</li>
+        </ul>
+      </div>
+      <div v-else-if="readOnly && block.type === 'quiz'" class="rounded-md border border-default p-4">
+        <p class="font-medium">{{ block.title }}</p>
+        <div v-for="question in block.questions" :key="question.pollId" class="mt-3">
+          <p>{{ question.question }}</p>
+          <ul>
+            <li v-for="(option, index) in question.options" :key="index">{{ option.label }}</li>
+          </ul>
+        </div>
+      </div>
+      <ArticlePoll v-else-if="block.type === 'poll'" :poll="block" :articleId="articleId" />
       <ArticleQuiz v-else-if="block.type === 'quiz'" :quiz="block" :articleId="articleId" />
       <ArticleChart v-else-if="block.type === 'chart'" :chart="block.chart" :html="block.html" />
       <WidgetCta
@@ -30,11 +45,13 @@ const {
   articleId,
   discloseAi = true,
   ad = false,
+  readOnly = false,
 } = defineProps<{
   blocks: ArticleBlock[]
   articleId: string
   discloseAi?: boolean
   ad?: boolean
+  readOnly?: boolean
 }>()
 const root = useTemplateRef<HTMLElement>('root')
 const image = useImage()

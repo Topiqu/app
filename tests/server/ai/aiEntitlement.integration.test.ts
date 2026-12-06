@@ -33,6 +33,7 @@ describe.skipIf(!databaseEnabled)('AI route entitlement on PostgreSQL', () => {
     vi.stubGlobal('ensureMinAccountAge', async () => undefined)
     vi.stubGlobal('consumeRateLimit', async () => true)
     vi.stubGlobal('inspectFactCheckSources', async () => [])
+    vi.stubGlobal('limitFactCheckSources', (sources: unknown[]) => sources)
     vi.stubGlobal('withAiSpend', (_tenant: string, run: () => unknown) => run())
     vi.stubGlobal('runArticleFactCheck', runFactCheck)
     vi.stubGlobal('recordAiUsage', recordAiUsage)

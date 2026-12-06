@@ -54,6 +54,7 @@ export default defineEventHandler(async (event) => {
     hasActiveFeature(prisma, clientSiteId, 'ARTICLE_CRONS'),
   ])
   const language = site?.language ?? 'en'
+  const external = await externalPublicationsFor(clientSiteId, language)
   // The generator only offers topics assessed for the current focus, language, market and domain
   // (`keywordPlanFor`); the list shows the same set, so a pin here is a pin it will act on.
   const profile = site ? planProfile({ id: clientSiteId, ...site }) : null
@@ -67,7 +68,16 @@ export default defineEventHandler(async (event) => {
     clusters: clusters
       .flatMap(({ opportunity: raw, ...cluster }) => {
         const opportunity = keywordOpportunity(raw)
-        return opportunity && opportunity.profile === profile ? [{ ...cluster, reason: opportunity.reason }] : []
+        const publication = coveredByExternalPublication(cluster.keyword, external, profile)
+        return opportunity && opportunity.profile === profile
+          ? [
+              {
+                ...cluster,
+                reason: opportunity.reason,
+                externalPublication: publication ? { title: publication.title, url: publication.url } : null,
+              },
+            ]
+          : []
       })
       .sort((a, b) => ORDER[a.status] - ORDER[b.status])
       .slice(0, 30),

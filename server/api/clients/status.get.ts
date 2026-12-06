@@ -108,8 +108,10 @@ export default defineEventHandler(async (event) => {
     ...status
   } = clientSite
 
+  const canSeeWallet =
+    user.role === 'superadmin' || user.scopes?.includes('AI_USE') || user.scopes?.includes('BILLING_CHANGE')
   const [articleWallet, knowledgeSources, publishedArticle, members, invitations] = await Promise.all([
-    getArticleCreditWallet(user.clientSiteId),
+    canSeeWallet ? getArticleCreditWallet(user.clientSiteId) : null,
     db.knowledgeSource.findMany({
       where: { clientSiteId: clientSite.id, deletedAt: null },
       select: { status: true, useInArticles: true },
@@ -178,7 +180,12 @@ export default defineEventHandler(async (event) => {
   const draftArticle =
     !publishedArticle && (user.role === 'superadmin' || user.scopes?.includes('ARTICLE_WRITE'))
       ? await db.article.findFirst({
-          where: { clientSiteId: clientSite.id, deletedAt: null, status: 'draft' },
+          where: {
+            clientSiteId: clientSite.id,
+            deletedAt: null,
+            status: 'draft',
+            ...(user.role === 'superadmin' || user.scopes?.includes('ARTICLE_WRITE_OTHERS') ? {} : { userId: user.id }),
+          },
           orderBy: { updatedAt: 'desc' },
           select: { slug: true },
         })
@@ -200,7 +207,7 @@ export default defineEventHandler(async (event) => {
   return {
     ...status,
     activeFeatures: [...activeFeatures],
-    articlesRemaining: articleWallet.available,
+    articlesRemaining: articleWallet?.available ?? null,
     articleWallet,
     knowledgeSources: knowledgeSources.length,
     setup: {

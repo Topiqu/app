@@ -12,12 +12,30 @@ export interface ArticleFactCheckInput {
   language: Language
 }
 
+export interface FactCheckKnowledgeEvidence {
+  sourceId: string
+  version: number
+  asOf: string | null
+  product: {
+    id: string
+    price: string | null
+    currency: string | null
+    availability: 'IN_STOCK' | 'PREORDER' | 'BACKORDER' | 'OUT_OF_STOCK' | null
+  } | null
+}
+
+export interface FactCheckKnowledgeFreshness {
+  changed: boolean
+  currentProduct: FactCheckKnowledgeEvidence['product']
+}
+
 export interface FactCheckSource {
   index: number
   url: string
   status: FactCheckSourceStatus
   title?: string
   publishedAt?: string
+  knowledge?: FactCheckKnowledgeEvidence
   duplicateOf?: number
   detail?: 'invalid-url' | 'private-host' | 'http-error' | 'timeout' | 'too-large' | 'not-readable'
 }
@@ -38,8 +56,25 @@ export interface FactCheckClaim {
   sourceMatches: FactCheckSourceMatch[]
 }
 
+export interface FactCheckRevision {
+  articleId: string
+  editVersion: number
+}
+
+export interface FactCheckHistoryEntry {
+  id: string
+  editVersion: number
+  analyzedAt: string
+}
+
+export interface ArticleFactCheckHistory {
+  entries: FactCheckHistoryEntry[]
+  report: ArticleFactCheckResult | null
+}
+
 export interface ArticleFactCheckResult {
   analyzedAt: string
+  saved?: FactCheckHistoryEntry | null
   claims: FactCheckClaim[]
   sources: FactCheckSource[]
   counts: Record<FactCheckVerdict, number> & { total: number; problematic: number }

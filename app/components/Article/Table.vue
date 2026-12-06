@@ -63,6 +63,16 @@
       </div>
     </div>
 
+    <div
+      v-if="firstDraftSlug && !filtered && !loadFailed"
+      class="flex shrink-0 flex-wrap items-center gap-3 rounded-(--topiqu-surface-radius) border border-default bg-elevated/40 px-4 py-3"
+    >
+      <UButton icon="mdi:pencil-outline" @click="openEditor(firstDraftSlug)">
+        {{ $t('common.setup.checklist.resumeDraft') }}
+      </UButton>
+      <p class="min-w-0 flex-1 text-sm text-muted">{{ $t('common.setup.checklist.resumeDescription') }}</p>
+    </div>
+
     <UAlert
       v-if="loadFailed"
       color="error"
@@ -490,6 +500,13 @@ const activeFilterCount = computed(
 )
 const filtered = computed(() => !!globalFilter.value.trim() || activeFilterCount.value > 0)
 const can = useTenantScope()
+const firstDraftSlug = computed(() =>
+  can('ARTICLE_WRITE') && clientSite.value?.setup?.hasPublishedArticle === false
+    ? rows.value.find(
+        (row) => row.slug === clientSite.value?.setup?.draftArticleSlug && row.status === 'draft' && !row.releaseAt,
+      )?.slug
+    : null,
+)
 const canGenerateAi = computed(
   () =>
     can('ARTICLE_WRITE') &&

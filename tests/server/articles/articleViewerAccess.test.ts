@@ -14,6 +14,18 @@ describe('article viewer tenant access', () => {
     expect(hasArticleAdminAccess({ role: 'admin', clientSiteId: 'tenant-a' }, 'tenant-a')).toBe(true)
   })
 
+  it('does not grant private editor fields to a client who can only review submitted revisions', () => {
+    expect(
+      hasArticleAdminAccess({ role: 'admin', clientSiteId: 'tenant-a', scopes: ['ARTICLE_REVIEW'] }, 'tenant-a'),
+    ).toBe(false)
+    expect(
+      hasArticleAdminAccess(
+        { role: 'admin', clientSiteId: 'tenant-a', scopes: ['ARTICLE_REVIEW', 'ARTICLE_WRITE'] },
+        'tenant-a',
+      ),
+    ).toBe(true)
+  })
+
   it('keeps superadmin access cross-tenant', () => {
     expect(hasArticleAdminAccess({ role: 'superadmin', clientSiteId: 'tenant-a' }, 'tenant-b')).toBe(true)
   })
