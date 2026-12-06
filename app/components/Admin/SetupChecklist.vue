@@ -308,7 +308,7 @@ const route = useRoute()
 const routeBaseName = useRouteBaseName()
 const area = computed(() => String(routeBaseName(route) ?? ''))
 // The public blog has its own owner guide, and the panel would cover its hero.
-const inDashboard = computed(() => resolvePageShell(route.meta.shell) === 'dashboard')
+const inDashboard = computed(() => area.value.startsWith('admin') || ['settings', 'drafts'].includes(area.value))
 // The editor needs the room: there the panel opens only on request, and that choice is not remembered.
 const inEditor = computed(() => area.value === 'admin-editor-id')
 const editorOpen = shallowRef(false)

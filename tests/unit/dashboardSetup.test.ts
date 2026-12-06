@@ -260,6 +260,12 @@ describe('floating blog setup checklist', () => {
     expect(wrapper.find('[data-setup-widget]').exists()).toBe(false)
   })
 
+  it('shows on the drafts page, which has the dashboard around it', async () => {
+    mocks.area = 'drafts'
+    const wrapper = await mount()
+    expect(wrapper.find('[data-setup-widget]').exists()).toBe(true)
+  })
+
   it('opens in the editor only on request and does not remember that choice', async () => {
     mocks.area = 'admin-editor-id'
     const wrapper = await mount()
