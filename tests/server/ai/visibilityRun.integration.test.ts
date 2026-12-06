@@ -9,9 +9,9 @@ describe.skipIf(!databaseEnabled)('AI visibility prompt runs on PostgreSQL', () 
   const providerError = 'Provider 429: billing hard limit for org-secret reached'
   const runVisibilityPrompt = vi.fn()
   let premium: string
-  let pro: string
+  let starter: string
   let owner: string
-  let proOwner: string
+  let starterOwner: string
   let analyst: string
 
   const prompt = async (clientSiteId: string) =>
@@ -28,13 +28,13 @@ describe.skipIf(!databaseEnabled)('AI visibility prompt runs on PostgreSQL', () 
     await stubServerRuntime()
     vi.stubGlobal('runVisibilityPrompt', runVisibilityPrompt)
     premium = await fixtures.tenant({ plan: 'CUSTOM' })
-    pro = await fixtures.tenant({ plan: 'PRO' })
+    starter = await fixtures.tenant({ plan: 'STARTER' })
     owner = await fixtures.user()
-    proOwner = await fixtures.user()
+    starterOwner = await fixtures.user()
     analyst = await fixtures.user()
     await fixtures.member(premium, owner, 'OWNER')
     await fixtures.member(premium, analyst, 'MEMBER', ['ANALYTICS_READ'])
-    await fixtures.member(pro, proOwner, 'OWNER')
+    await fixtures.member(starter, starterOwner, 'OWNER')
   })
 
   afterAll(async () => {
@@ -43,10 +43,10 @@ describe.skipIf(!databaseEnabled)('AI visibility prompt runs on PostgreSQL', () 
     await db.$disconnect()
   })
 
-  it('runs only the caller’s own prompt, on Premium, with AI_USE', async () => {
-    const foreign = await prompt(pro)
+  it('runs only the caller’s own prompt, on a monitored plan, with AI_USE', async () => {
+    const foreign = await prompt(starter)
     await expect(run(owner, premium, foreign)).rejects.toMatchObject({ statusCode: 404 })
-    await expect(run(proOwner, pro, foreign)).rejects.toMatchObject({ statusCode: 403 })
+    await expect(run(starterOwner, starter, foreign)).rejects.toMatchObject({ statusCode: 403 })
     await expect(run(analyst, premium, await prompt(premium))).rejects.toMatchObject({
       statusCode: 403,
       message: 'Missing tenant scope: AI_USE',
