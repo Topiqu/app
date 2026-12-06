@@ -165,7 +165,8 @@ describe('article media finalization', () => {
       clientSite: {
         findFirstOrThrow: vi.fn().mockResolvedValue({ language: 'en', plan, features: [{ isActive }] }),
       },
-      knowledgeSource: { findFirst: vi.fn().mockResolvedValue(null) },
+      knowledgeSource: { findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]) },
+      externalPublication: { findMany: vi.fn().mockResolvedValue([]) },
     })
     vi.stubGlobal('aiModel', () => 'test-model')
     vi.mocked(findStockImage).mockResolvedValue(null)

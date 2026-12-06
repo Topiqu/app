@@ -158,7 +158,8 @@ beforeEach(() => {
   vi.mocked(generatePlainText).mockReset()
   vi.stubGlobal('prisma', {
     clientSite: { findFirstOrThrow: vi.fn().mockResolvedValue({ language: 'en' }) },
-    knowledgeSource: { findFirst: vi.fn().mockResolvedValue(null) },
+    knowledgeSource: { findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]) },
+    externalPublication: { findMany: vi.fn().mockResolvedValue([]) },
   })
   vi.stubGlobal('aiModel', () => 'test-model')
   vi.stubGlobal('getServerTranslator', async () => () => 'Review failed')
