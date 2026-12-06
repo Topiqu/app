@@ -19,7 +19,7 @@
         if (value && !next.searchParams.has(name)) next.searchParams.set(name, value)
       })
       return next.href
-    } catch (error) {
+    } catch {
       return url
     }
   }
