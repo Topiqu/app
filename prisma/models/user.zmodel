@@ -14,6 +14,8 @@ import "./apiKey"
 import "./billingAccount"
 
 model User with Base {
+    requestedArticleApprovals ArticleApproval[] @relation("ArticleApprovalRequester")
+    reviewedArticleApprovals ArticleApproval[] @relation("ArticleApprovalReviewer")
     username                      String            @unique @length(3, 50, "Uživatelské jméno musí mít 3–50 znaků")
     email                         String            @unique @length(3, 255, "Email musí mít 3–255 znaků")
     password                      String?           @omit @length(4, 124, "Heslo musí mít 4–124 znaků")

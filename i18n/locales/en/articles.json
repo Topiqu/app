@@ -1,5 +1,23 @@
 {
   "articles": {
+    "approval": {
+      "title": "Client approval",
+      "description": "Approval applies only to this saved revision. It does not publish or block publication.",
+      "request": "Request approval",
+      "approve": "Approve",
+      "return": "Return for changes",
+      "note": "Note for the editor (required when returning)",
+      "copyLink": "Copy review link",
+      "copied": "Link copied",
+      "revision": "Revision {version}",
+      "status": {
+        "NONE": "Not requested",
+        "PENDING": "Awaiting approval",
+        "APPROVED": "Approved",
+        "RETURNED": "Returned for changes",
+        "STALE": "Revision changed; approval is no longer current"
+      }
+    },
     "comments": {
       "reportDescription": "Tell the publication's moderators what is wrong with this comment. The author will not see your report.",
       "reportReason": "Reason for reporting",
@@ -867,6 +885,23 @@
         "untitled": "Untitled draft #{0}"
       },
       "factCheck": {
+        "historyTitle": "Check history",
+        "historyHelp": "Last 50 saved checks by revision.",
+        "historyEmpty": "Checks of saved revisions appear in history.",
+        "selectHistory": "Choose a check",
+        "historyEntry": "Revision {version} · {date}",
+        "savedRevision": "Saved for revision {version}",
+        "notSaved": "This check is not saved. Save the article first for a permanent record.",
+        "catalogThen": "Catalog at check",
+        "catalogNow": "Current catalog",
+        "outOfStock": "Out of stock",
+        "companyDescription": "The check also uses available company knowledge and current catalog data.",
+        "checkedAt": "Checked {date}",
+        "checkFreshness": "Check for source changes",
+        "companyChanged": "A source has changed since the check. Run the check again to verify it.",
+        "companyUnchanged": "No source changes were detected since the check.",
+        "companySource": "Company source",
+        "sourceVersion": "version {version}",
         "title": "Fact-check",
         "description": "Compares verifiable claims in the current article with the content of its added sources.",
         "run": "Check claims",

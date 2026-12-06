@@ -94,5 +94,5 @@ export function useExport() {
     downloadFile(blob, getFilename(arr, 'pdf'))
   }
 
-  return { exportJson, exportCsv, exportPdf }
+  return { downloadFile, exportJson, exportCsv, exportPdf }
 }

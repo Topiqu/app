@@ -1,6 +1,25 @@
 {
   "stats": {
     "title": "Blog Statistics",
+    "monthlyReport": {
+      "firstPublished": "Articles first published",
+      "decisions": "Review decisions",
+      "minutes": "Estimated time saved (min)",
+      "amount": "Estimated money saved (USD)",
+      "pending": "Currently awaiting approval: {count}",
+      "incompleteWriting": "Writing estimates include recorded word counts only; some completed work has no record.",
+      "title": "30-day report",
+      "description": "Compare two equal periods of completed UTC days.",
+      "metric": "Metric",
+      "created": "Articles created",
+      "generations": "Completed AI generations",
+      "spent": "Articles used",
+      "clicks": "Search Console clicks",
+      "impressions": "Search Console impressions",
+      "coverage": "A dash means the data is unavailable. Published and created article counts reflect the current inventory.",
+      "searchCoverage": "Search Console totals reflect available query data for these dates:",
+      "export": "Download CSV"
+    },
     "loading": "Loading data...",
     "noArticles": {
       "title": "Blog has no articles yet",

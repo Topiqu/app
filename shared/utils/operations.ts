@@ -1,6 +1,7 @@
 export const monitoredTaskIntervals = {
   'webhook-deliver': 1,
   'website-import': 1,
+  'external-publication-import': 1,
   'api-generations': 1,
   'article-batches': 1,
   'generate-article': 15,

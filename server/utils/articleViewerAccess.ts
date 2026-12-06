@@ -3,6 +3,7 @@ import type { ArticleWhereInput } from '~~/generated/zenstack/input'
 type ArticleViewer = {
   role?: string | null
   clientSiteId?: string | null
+  scopes?: readonly string[]
 }
 
 /**
@@ -11,7 +12,10 @@ type ArticleViewer = {
  * Superadmins deliberately retain cross-tenant access.
  */
 export const hasArticleAdminAccess = (viewer: ArticleViewer | null | undefined, clientSiteId: string) =>
-  viewer?.role === 'superadmin' || (viewer?.role === 'admin' && viewer.clientSiteId === clientSiteId)
+  viewer?.role === 'superadmin' ||
+  (viewer?.role === 'admin' &&
+    viewer.clientSiteId === clientSiteId &&
+    (!viewer.scopes?.includes('ARTICLE_REVIEW') || viewer.scopes.includes('ARTICLE_WRITE')))
 
 export const sessionTenantId = (viewer: ArticleViewer | null | undefined) =>
   viewer?.role === 'admin' || viewer?.role === 'superadmin' ? viewer.clientSiteId || undefined : undefined

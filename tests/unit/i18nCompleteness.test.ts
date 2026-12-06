@@ -117,6 +117,7 @@ describe('locale completeness', () => {
       'ARTICLE_WRITE',
       'ARTICLE_WRITE_OTHERS',
       'ARTICLE_PUBLISH',
+      'ARTICLE_REVIEW',
       'MEMBER_CONTROL',
       'TENANT_SETTINGS',
       'INTEGRATION_CONTROL',

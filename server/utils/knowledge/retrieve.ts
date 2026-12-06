@@ -5,6 +5,8 @@ import { embed, generateText, Output } from 'ai'
 import { isAiAllowanceError } from '~~/shared/utils/aiAllowanceError'
 import { isKnowledgeStale, knowledgeAsOf, KNOWLEDGE_STALE_MONTHS } from '~~/shared/utils/knowledge'
 
+import type { ReadableFactCheckSource } from '../factCheckSources'
+
 import { toPgVector } from './indexing'
 import { aiReasoning } from '../ai/reasoning'
 import { aiEmbeddingModelId } from '../ai/modelRegistry'
@@ -68,6 +70,8 @@ export type KnowledgeBrief = {
   /** The selected products and documents by name, for the author's view of the run. */
   names: string[]
   tokens: number
+  /** Opt-in private evidence for the authorized editorial fact-check only. */
+  evidence?: ReadableFactCheckSource[]
   /** What the gate saw and chose; only the knowledge playground reads it. */
   shortlist?: { sourceId: string; title: string; excerpt: string; similarity: number; selected: boolean }[]
 }
@@ -699,7 +703,8 @@ export const retrieveKnowledge = async (
     abortSignal,
     track = true,
     language = null,
-  }: { abortSignal?: AbortSignal; track?: boolean; language?: string | null } = {},
+    includeEvidence = false,
+  }: { abortSignal?: AbortSignal; track?: boolean; language?: string | null; includeEvidence?: boolean } = {},
 ): Promise<KnowledgeBrief> => {
   const available = await prisma.knowledgeSource.findFirst({
     where: {
@@ -818,6 +823,33 @@ export const retrieveKnowledge = async (
       used,
       names: [...new Set(selected.map((chunk) => chunk.productName || chunk.title))],
       tokens: usage.tokens + tokens,
+      ...(includeEvidence
+        ? {
+            evidence: selected.slice(0, MAX_SELECTED).map((chunk, index) => ({
+              index,
+              // Internal sources must not acquire a link simply because they have a fetch URL.
+              url: chunk.publicUrl ?? '',
+              title: chunk.productName || chunk.title,
+              status: 'ready' as const,
+              content: chunk.productId
+                ? [chunk.productName, productOffer(chunk, language ?? 'en'), chunk.content].join('\n')
+                : chunk.content,
+              knowledge: {
+                sourceId: chunk.sourceId,
+                version: chunk.version,
+                asOf: knowledgeAsOf(chunk) ? new Date(knowledgeAsOf(chunk)!).toISOString() : null,
+                product: chunk.productId
+                  ? {
+                      id: chunk.productId,
+                      price: chunk.price,
+                      currency: chunk.currency,
+                      availability: chunk.availability,
+                    }
+                  : null,
+              },
+            })),
+          }
+        : {}),
       shortlist: shortlist.map((chunk) => ({
         sourceId: chunk.sourceId,
         title: chunk.title,

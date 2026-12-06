@@ -38,9 +38,6 @@ type MembershipOption = {
 }
 
 const { data: auth } = useAuth()
-const toast = useToast()
-const localePath = useLocalePath()
-const baseDomain = useRuntimeConfig().public.baseDomain
 const { data } = await useFetch<MembershipOption[]>('/api/tenant/memberships')
 const memberships = computed(() => data.value ?? [])
 const activeMembership = computed(
@@ -50,30 +47,16 @@ const activeMembership = computed(
 )
 const createOpen = shallowRef(false)
 const open = shallowRef(false)
-const switching = shallowRef(false)
-
-const switchTenant = async (clientSiteId: string) => {
-  if (clientSiteId === auth.value?.user.clientSiteId || switching.value) return
-  switching.value = true
-  try {
-    const site = await $fetch<{ domain: string; domainVerified: boolean }, '/api/tenant/active'>('/api/tenant/active', {
-      method: 'POST',
-      body: { clientSiteId },
-    })
-    window.location.assign(tenantAdminUrl(site, window.location.href, localePath({ name: 'admin' }), baseDomain))
-  } catch (error) {
-    toast.add(errorToast(error, $t('common.tenant.switchFailed')))
-  } finally {
-    switching.value = false
-  }
-}
+const { switchTenant, switching } = useTenantSwitch()
 
 const menuItems = computed<DropdownMenuItem[][]>(() => [
   memberships.value.map((membership) => ({
     label: membership.clientSite.name,
     description: membership.role === 'OWNER' ? $t('common.tenant.owner') : $t('common.tenant.member'),
     icon: membership.clientSiteId === auth.value?.user.clientSiteId ? 'mdi:check-circle' : 'mdi:web-outline',
-    onSelect: () => switchTenant(membership.clientSiteId),
+    onSelect: () => {
+      if (membership.clientSiteId !== auth.value?.user.clientSiteId) void switchTenant(membership.clientSiteId)
+    },
   })),
   [
     {

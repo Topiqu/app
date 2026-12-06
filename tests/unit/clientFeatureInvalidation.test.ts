@@ -21,10 +21,12 @@ describe('feature cache invalidation', () => {
       queryKeys.visibility.all,
       queryKeys.stats.all,
       queryKeys.keywordPlan.list,
+      queryKeys.externalPublications.list,
       queryKeys.contentActions.list,
       queryKeys.backlinks.list,
       queryKeys.domain.status,
       queryKeys.articles.lists,
+      queryKeys.agency.overview,
     ])
   })
 })

@@ -1,6 +1,25 @@
 {
   "stats": {
     "title": "Statistiques du blog",
+    "monthlyReport": {
+      "firstPublished": "Articles publiés pour la première fois",
+      "decisions": "Décisions de validation",
+      "minutes": "Gain de temps estimé (min)",
+      "amount": "Économie estimée (USD)",
+      "pending": "En attente de validation : {count}",
+      "incompleteWriting": "Les estimations reposent uniquement sur les mots enregistrés ; certaines tâches terminées ne sont pas documentées.",
+      "title": "Bilan sur 30 jours",
+      "description": "Comparaison de deux périodes égales de jours UTC complets.",
+      "metric": "Indicateur",
+      "created": "Articles créés",
+      "generations": "Générations IA terminées",
+      "spent": "Articles consommés",
+      "clicks": "Clics Search Console",
+      "impressions": "Impressions Search Console",
+      "coverage": "Un tiret indique des données indisponibles. Le nombre d’articles reflète le contenu actuel.",
+      "searchCoverage": "Search Console présente les données de requêtes disponibles pour ces jours :",
+      "export": "Télécharger le CSV"
+    },
     "loading": "Chargement des données...",
     "noArticles": {
       "title": "Le blog ne contient pas encore d'articles",

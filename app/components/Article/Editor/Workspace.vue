@@ -107,6 +107,17 @@
             {{ $t('articles.editor.drafts.loadDrafts') }}
           </UButton>
 
+          <UButton
+            v-if="!isNew && tr.isSource && article?.status === 'draft' && !article.releaseAt"
+            :to="localePath({ name: 'admin-review-id', params: { id: article.id } })"
+            icon="mdi:clipboard-check-outline"
+            color="neutral"
+            variant="soft"
+            :disabled="submitting || aiGenerating || hasChanges"
+            :aria-label="$t('articles.approval.title')"
+            :title="$t('articles.approval.title')"
+          />
+
           <ArticleEditorShopify
             v-if="tr.isSource && clientSite?.plan !== 'BASIC'"
             ref="shopifyPanel"
@@ -957,7 +968,19 @@ const {
   errorKind: factCheckErrorKind,
   canRun: factCheckCanRun,
   run: runFactCheck,
-} = useArticleFactCheck(factCheckInput)
+  history: factCheckHistory,
+  historyPending: factCheckHistoryPending,
+  historyError: factCheckHistoryError,
+  loadHistory: loadFactCheckHistory,
+} = useArticleFactCheck(factCheckInput, () =>
+  !isNew && tr.isSource && article.value
+    ? {
+        articleId: article.value.id,
+        editVersion: article.value.editVersion ?? 0,
+        dirty: serializeSourceState() !== sourceBaseline.value,
+      }
+    : null,
+)
 const mediaRightsInput = computed(() => ({
   imageUrl: editedArticle.value.imageUrl ?? null,
   coverMediaId: editedArticle.value.coverMediaId ?? null,
@@ -1569,6 +1592,7 @@ const settingsPanelEvents = {
   onRetryOptimization: retryOptimization,
   onNavigateOptimization: navigateOptimization,
   onRunFactCheck: runFactCheck,
+  onLoadFactCheckHistory: loadFactCheckHistory,
   onNavigateFactCheck: navigateFactCheck,
   onNavigateFactCheckSources: navigateFactCheckSources,
   onNavigateMedia: navigateMedia,
@@ -1594,6 +1618,9 @@ const settingsPanelBindings = computed(
       optimizationResult: aiGenerating.value ? null : optimizationResult.value,
       factCheckState: factCheckState.value,
       factCheckResult: factCheckResult.value,
+      factCheckHistory: factCheckHistory.value,
+      factCheckHistoryPending: factCheckHistoryPending.value,
+      factCheckHistoryError: factCheckHistoryError.value,
       factCheckCanRun: factCheckCanRun.value,
       factCheckErrorKind: factCheckErrorKind.value,
       mediaRightsState: mediaRightsState.value,

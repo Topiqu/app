@@ -45,6 +45,30 @@ beforeEach(() => mocks.fetch.mockReset().mockResolvedValue(report))
 afterEach(() => scopes.splice(0).forEach((scope) => scope.stop()))
 
 describe('editor fact-check requests', () => {
+  it('loads saved revision evidence without a provider call and labels a previous revision stale', async () => {
+    const entry = { id: 'check-1', editVersion: 2, analyzedAt: report.analyzedAt }
+    mocks.fetch.mockResolvedValueOnce({ entries: [entry], report: { ...report, saved: entry } })
+    const scope = effectScope()
+    scopes.push(scope)
+    const input = reactive<ArticleFactCheckInput>({
+      title: 'Existing article',
+      excerpt: null,
+      content: '<p>Long enough saved article.</p>',
+      sources: [],
+      language: 'en',
+    })
+    const target = reactive({ articleId: 'article-1', editVersion: 3, dirty: false })
+    const factCheck = scope.run(() => useArticleFactCheck(input, target))!
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(factCheck.history.value).toEqual([entry])
+    expect(factCheck.state.value).toBe('stale')
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      '/api/articles/article-1/fact-check-history',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    )
+    expect(mocks.fetch).toHaveBeenCalledTimes(1)
+  })
+
   it('runs one paid request at a time and marks a changed document stale without changing the request snapshot', async () => {
     const pending = deferred()
     mocks.fetch.mockReturnValueOnce(pending.promise)

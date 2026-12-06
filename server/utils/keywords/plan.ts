@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
 import { generateText, Output } from 'ai'
+import { coveredByExternalPublication } from '~~/shared/utils/externalPublications'
+
+import { externalPublicationsFor, externalCoverageDecisions, saveExternalCoverage } from './externalPublications'
 
 const DAY_MS = 86_400_000
 const REFRESH_DAYS = 30
@@ -327,7 +330,9 @@ export const refreshKeywordPlan = async (site: PlanSite, now = new Date()) => {
     orderBy: { createdAt: 'desc' },
     take: 200,
   })
-  const titles = articles.map((article) => article.title)
+  const external = await externalPublicationsFor(site.id, site.language)
+  const internalTitles = articles.map((article) => article.title)
+  const titles = [...internalTitles, ...external.map((article) => article.title)]
 
   const keywords = siteKeywords(site)
   const derived = site.focus || keywords.length < 3 ? await deriveSeeds(site, titles) : []
@@ -425,7 +430,7 @@ export const refreshKeywordPlan = async (site: PlanSite, now = new Date()) => {
       .filter(Boolean),
   )
   const unwritten = suggested.filter(
-    (cluster) => !pinnedKeywords.has(cluster.keyword) && !isKeywordCovered(cluster.keyword, titles),
+    (cluster) => !pinnedKeywords.has(cluster.keyword) && !isKeywordCovered(cluster.keyword, internalTitles),
   )
   const fresh = unwritten.filter((cluster) => !cluster.keywords.some((entry) => known.has(phraseKey(entry.keyword))))
   const candidates = fresh.slice(0, SCOPE_CANDIDATES)
@@ -510,10 +515,15 @@ export const refreshKeywordPlan = async (site: PlanSite, now = new Date()) => {
     accepted: decisions,
     rejected: assessed,
     expansions,
+    covered,
   } = await assessOpportunities(
     site,
     enriched,
-    [...articles.map(({ title, excerpt }) => ({ title, excerpt })), ...planned],
+    [
+      ...articles.map(({ title, excerpt }) => ({ title, excerpt })),
+      ...external.map((row) => ({ ...row, external: true })),
+      ...planned,
+    ],
     themed.flatMap((row) => (row.theme ? [row.theme] : [])),
   )
   if (failedSerps.length && decisions.length && !decisions.some((decision) => enriched[decision.index]!.organic.length))
@@ -527,7 +537,15 @@ export const refreshKeywordPlan = async (site: PlanSite, now = new Date()) => {
     ...grouped.filter((c) => !assessedKeywords.has(c.keyword)).map((c) => [c.keyword, 'ranking'] as const),
     // Judged without SERP evidence, it was not really judged: the next rebuild asks again.
     ...assessed.flatMap(({ index, reason }) =>
-      enriched[index]!.organic.length ? [[enriched[index]!.keyword, reason] as const] : [],
+      enriched[index]!.organic.length &&
+      !covered.some(
+        (match) =>
+          match.index === index &&
+          match.article >= articles.length &&
+          match.article < articles.length + external.length,
+      )
+        ? [[enriched[index]!.keyword, reason] as const]
+        : [],
     ),
   ])
   // A pin is the editor's decision, and only the current assessment may set it aside.
@@ -598,6 +616,24 @@ export const refreshKeywordPlan = async (site: PlanSite, now = new Date()) => {
       data: { keywordPlanRefreshedAt: now, keywordPlanProfile: profile },
     })
   })
+
+  const externalDecisions = externalCoverageDecisions(
+    external,
+    articles.length,
+    enriched.map((row) => row.keyword),
+    { covered, expansions },
+    profile,
+    now,
+  )
+  await saveExternalCoverage(
+    site.id,
+    external,
+    enriched.map((row) => row.keyword),
+    externalDecisions,
+    profile,
+  ).catch((error: unknown) =>
+    reportCaughtError('External coverage persistence failed', error, { clientSiteId: site.id }),
+  )
 
   // Only a published article can be edited in place; a draft still gets its editor's attention first.
   const expanded = await suggestExpansions(
@@ -686,7 +722,7 @@ const loadReadyTopics = async (site: PlanSite) => {
       const opportunity = keywordOpportunity(row.opportunity)
       return opportunity?.profile === profile ? [{ ...row, opportunity }] : []
     })
-  const [pinned, open, recent] = await Promise.all([
+  const [pinned, open, recent, external] = await Promise.all([
     prisma.keywordCluster.findMany({
       where: { clientSiteId: site.id, status: 'PINNED' },
       select: candidateSelect,
@@ -700,8 +736,11 @@ const loadReadyTopics = async (site: PlanSite) => {
       take: PLAN_SIZE,
     }),
     recentThemes(site.id),
+    externalPublicationsFor(site.id, site.language),
   ])
-  return { pinned: current(pinned), open: current(open), recent }
+  const uncovered = <T extends { keyword: string }>(rows: T[]) =>
+    rows.filter((row) => !coveredByExternalPublication(row.keyword, external, profile))
+  return { pinned: uncovered(current(pinned)), open: uncovered(current(open)), recent, external }
 }
 
 /**
@@ -757,7 +796,7 @@ export const refillKeywordPlan = async (site: PlanSite, stock: number, now = new
 export const keywordPlanFor = async (site: PlanSite, now = new Date()) => {
   const { ready } = await refillKeywordPlan(site, MIN_READY, now)
   const ordered = orderCandidates(ready.pinned, ready.open, ready.recent, now.getUTCMonth() + 1)
-  return (await recheckCoverage(site, ordered, now)).slice(0, 3)
+  return (await recheckCoverage(site, ordered, now, ready.external)).slice(0, 3)
 }
 
 export const themeKey = (value: string | null | undefined) => value?.trim().toLocaleLowerCase() || null
@@ -797,10 +836,19 @@ type RecheckRow = {
  * answer it: such a topic is skipped and linked to that article, and a part the article misses becomes an
  * EXPAND suggestion. Enrichment like the rebuild: a failed check offers the topics unchanged.
  */
-const recheckCoverage = async <T extends RecheckRow>(site: PlanSite, ordered: T[], now: Date) => {
+const recheckCoverage = async <T extends RecheckRow>(
+  site: PlanSite,
+  ordered: T[],
+  now: Date,
+  publications: Awaited<ReturnType<typeof externalPublicationsFor>>,
+) => {
   const checkedAt = (cluster: T) => Date.parse(cluster.opportunity.checkedAt)
   const due = ordered
-    .filter((cluster) => cluster.status === 'OPEN' && !Number.isNaN(checkedAt(cluster)))
+    .filter(
+      (cluster) =>
+        !Number.isNaN(checkedAt(cluster)) &&
+        (cluster.status === 'OPEN' || publications.some((row) => row.fetchedAt.getTime() > checkedAt(cluster))),
+    )
     .slice(0, RECHECK_CANDIDATES)
   if (!due.length) return ordered
   const articles = await prisma.article.findMany({
@@ -813,7 +861,12 @@ const recheckCoverage = async <T extends RecheckRow>(site: PlanSite, ordered: T[
     orderBy: { createdAt: 'desc' },
     take: 20,
   })
-  const stale = due.filter((cluster) => articles.some((article) => article.createdAt.getTime() > checkedAt(cluster)))
+  const external = publications.filter((row) => row.fetchedAt.getTime() > Math.min(...due.map(checkedAt)))
+  const stale = due.filter(
+    (cluster) =>
+      (cluster.status === 'OPEN' && articles.some((article) => article.createdAt.getTime() > checkedAt(cluster))) ||
+      external.some((row) => row.fetchedAt.getTime() > checkedAt(cluster)),
+  )
   if (!stale.length) return ordered
 
   try {
@@ -828,18 +881,45 @@ const recheckCoverage = async <T extends RecheckRow>(site: PlanSite, ordered: T[
         aiOverview: cluster.aiOverview,
         organic: cluster.opportunity.organic,
       })),
-      articles.map(({ title, excerpt }) => ({ title, excerpt })),
+      [
+        ...articles.map(({ title, excerpt }) => ({ title, excerpt })),
+        ...external.map((row) => ({ ...row, external: true })),
+      ],
+    )
+    const profile = planProfile(site)
+    const externalDecisions = externalCoverageDecisions(
+      external,
+      articles.length,
+      stale.map((row) => row.keyword),
+      { covered, expansions },
+      profile,
+      now,
+    )
+    await saveExternalCoverage(
+      site.id,
+      external,
+      stale.map((row) => row.keyword),
+      externalDecisions,
+      profile,
     )
     const coveredIds = new Set<string>()
     for (const { index, article } of covered) {
       const cluster = stale[index]!
-      coveredIds.add(cluster.id)
-      await prisma.keywordCluster.updateMany({
-        where: { id: cluster.id, status: 'OPEN' },
-        data: { status: 'SKIPPED', articleId: articles[article]!.id },
-      })
+      if (article >= articles.length) {
+        coveredIds.add(cluster.id)
+      } else if (cluster.status === 'OPEN') {
+        coveredIds.add(cluster.id)
+        await prisma.keywordCluster.updateMany({
+          where: { id: cluster.id, status: 'OPEN' },
+          data: { status: 'SKIPPED', articleId: articles[article]!.id },
+        })
+      }
     }
-    for (const cluster of stale.filter((cluster) => !coveredIds.has(cluster.id)))
+    for (const cluster of stale.filter(
+      (cluster) =>
+        !coveredIds.has(cluster.id) ||
+        covered.some((match) => stale[match.index]?.id === cluster.id && match.article >= articles.length),
+    ))
       await prisma.keywordCluster.update({
         where: { id: cluster.id },
         data: { opportunity: { ...cluster.opportunity, checkedAt: now.toISOString() } as never },

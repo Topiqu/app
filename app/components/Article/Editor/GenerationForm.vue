@@ -165,7 +165,7 @@ const aiOptions = defineModel<ArticleGenerationOptions>('aiOptions', { required:
 const { t } = useI18n()
 const { data: status } = useNuxtData<ClientSiteStatus | null>('clientsite-status')
 const creditCost = computed(() => articleCreditCost(status.value?.articleQuality))
-const insufficientCredits = computed(() => !!status.value && status.value.articlesRemaining < creditCost.value)
+const insufficientCredits = computed(() => !!status.value && (status.value.articlesRemaining ?? 0) < creditCost.value)
 const researchDepthName = useId()
 const advancedOpen = shallowRef(false)
 

@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import type { ArticleBatchMode, TenantScope } from '~~/generated/zenstack/models'
 
 import { randomUUID } from 'node:crypto'
+import { coveredByExternalPublication } from '~~/shared/utils/externalPublications'
 
 const DAY_MS = 86_400_000
 const PROPOSAL_TTL_MS = DAY_MS
@@ -445,6 +446,11 @@ export const confirmArticleBatch = async (input: {
     if (input.mode === 'SPREAD' && !site.publishToWeb) throw batchError(400, 'NO_WEB_PUBLISHING')
 
     const proposal = proposalOf(batch.proposal)
+    const external = await tx.externalPublication.findMany({
+      where: { clientSiteId: site.id, language: site.language },
+      select: { title: true, coverage: true },
+    })
+    const profile = planProfile(site)
     const items: (ReservedCluster & { topic: string; instructions: string | null })[] = []
     for (const row of input.items) {
       const proposed = proposal.find((candidate) => candidate.id === row.id)
@@ -460,10 +466,10 @@ export const confirmArticleBatch = async (input: {
       }
       const cluster = await tx.keywordCluster.findFirst({
         where: { id: proposed.keywordClusterId, clientSiteId: input.clientSiteId, status: { in: ['OPEN', 'PINNED'] } },
-        select: { status: true },
+        select: { status: true, keyword: true },
       })
       // The autopilot wrote this one meanwhile, or the editor skipped it: a second article would compete with it.
-      if (!cluster) continue
+      if (!cluster || coveredByExternalPublication(cluster.keyword, external, profile)) continue
       await tx.keywordCluster.updateMany({
         where: { id: proposed.keywordClusterId, status: cluster.status },
         data: { status: 'RESERVED' },
