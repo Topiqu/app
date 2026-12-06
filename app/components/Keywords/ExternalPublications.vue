@@ -152,6 +152,7 @@
                 type="search"
                 icon="mdi:magnify"
                 :placeholder="$t('articles.searchPlaceholder')"
+                :aria-label="$t('articles.searchPlaceholder')"
                 class="w-full"
                 :disabled="busy"
               />

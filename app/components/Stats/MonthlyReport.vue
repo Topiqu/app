@@ -5,9 +5,9 @@
         block
         color="neutral"
         variant="ghost"
+        size="row"
         icon="mdi:calendar-month-outline"
         :trailingIcon="open ? 'mdi:chevron-up' : 'mdi:chevron-down'"
-        class="justify-between px-4 py-3"
       >
         <span class="flex-1 text-left font-medium">{{ $t('stats.monthlyReport.title') }}</span>
       </UButton>
@@ -24,24 +24,7 @@
             :actions="[{ label: $t('common.messages.retry'), onClick: () => refetch() }]"
           />
           <template v-else>
-            <div class="overflow-x-auto">
-              <table class="w-full min-w-[24rem] text-sm">
-                <thead class="text-left text-xs text-muted">
-                  <tr>
-                    <th scope="col" class="pb-3 font-normal">{{ $t('stats.monthlyReport.metric') }}</th>
-                    <th scope="col" class="pb-3 text-right font-normal">{{ formatWindow(report.current) }}</th>
-                    <th scope="col" class="pb-3 pl-3 text-right font-normal">{{ formatWindow(report.previous) }}</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-default">
-                  <tr v-for="row in rows" :key="row.label">
-                    <th scope="row" class="py-2.5 text-left font-medium">{{ row.label }}</th>
-                    <td class="py-2.5 text-right tabular-nums">{{ formatValue(row.current) }}</td>
-                    <td class="py-2.5 pl-3 text-right tabular-nums text-muted">{{ formatValue(row.previous) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <UTable :data="rows" :columns="columns" />
             <p v-if="report.current.publicationHistoryIncomplete" class="text-xs text-muted">
               {{ $t('stats.coverage.unavailable') }}
             </p>
@@ -75,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import type { InternalApi } from 'nitropack'
 
 type Report = InternalApi['/api/stats/monthly-report']['get']
@@ -126,6 +110,25 @@ const rows = computed(() => {
     },
   ]
 })
+const columns = computed<TableColumn<(typeof rows.value)[number]>[]>(() => [
+  {
+    accessorKey: 'label',
+    header: t('stats.monthlyReport.metric'),
+    meta: { class: { td: 'font-medium' } },
+  },
+  {
+    accessorKey: 'current',
+    header: report.value ? formatWindow(report.value.current) : '',
+    cell: ({ row }) => formatValue(row.original.current),
+    meta: { class: { th: 'text-right', td: 'text-right tabular-nums' } },
+  },
+  {
+    accessorKey: 'previous',
+    header: report.value ? formatWindow(report.value.previous) : '',
+    cell: ({ row }) => formatValue(row.original.previous),
+    meta: { class: { th: 'text-right', td: 'text-right tabular-nums text-muted' } },
+  },
+])
 const download = () => {
   if (!report.value) return
   const periods = [report.value.current, report.value.previous]
