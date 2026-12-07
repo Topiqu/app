@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     db.$queryRaw<{ id: string; title: string; clicks: number }[]>`
       SELECT a."id", a."title", SUM(c."count")::int AS clicks
       FROM "ProductClickDaily" c JOIN "Article" a ON a."id" = c."articleId"
-      WHERE c."clientSiteId" = ${clientSiteId} AND c."date" >= ${since}::date
+      WHERE c."clientSiteId" = ${clientSiteId} AND c."date" >= ${since}::date AND a."deletedAt" IS NULL
       GROUP BY a."id", a."title" ORDER BY clicks DESC LIMIT ${ROWS}
     `,
     visibilityPlan(key.plan)
@@ -53,6 +53,12 @@ export default defineEventHandler(async (event) => {
         })
       : [],
   ])
+  // As in the app: a removed provider key would otherwise pin its last answer to every question forever.
+  const configured = new Set(
+    visibilityProviderStatuses()
+      .filter((provider) => provider.configured)
+      .map((provider) => provider.provider),
+  )
 
   return {
     data: {
@@ -72,7 +78,7 @@ export default defineEventHandler(async (event) => {
           articleId: prompt.articleId,
           checkedAt: prompt.lastRunAt,
           answers: latestRuns
-            .filter((run) => run.promptId === prompt.id)
+            .filter((run) => run.promptId === prompt.id && configured.has(run.provider))
             .map((run) => ({
               assistant: run.provider,
               checkedAt: run.executedAt,

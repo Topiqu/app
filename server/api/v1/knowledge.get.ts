@@ -12,6 +12,8 @@ export default defineEventHandler(async (event) => {
   await actAsApiKeyMember(event, key)
   await requireTenantScope(event, 'AI_USE', key.clientSiteId)
   await requireTenantScope(event, 'ARTICLE_WRITE', key.clientSiteId)
+  // The brief quotes internal notes and files too, which in the app only the Knowledge page shows.
+  await requireTenantScope(event, 'TENANT_SETTINGS', key.clientSiteId)
   const input = await getValidatedQuery(event, querySchema.parse)
   // Every search embeds its query at our cost. Per site, not per IP: agents of many customers
   // call from the same few addresses of their platform.
