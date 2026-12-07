@@ -12,8 +12,10 @@ export default defineEventHandler(async (event) => {
   await actAsApiKeyMember(event, key)
   await requireTenantScope(event, 'AI_USE', key.clientSiteId)
   await requireTenantScope(event, 'ARTICLE_WRITE', key.clientSiteId)
-  // The brief quotes internal notes and files too, which in the app only the Knowledge page shows.
-  await requireTenantScope(event, 'TENANT_SETTINGS', key.clientSiteId)
+  // The brief quotes internal notes and files too, which in the app only the Knowledge page shows. No key scope
+  // carries its right (TENANT_SETTINGS), so the member who created the key must hold it.
+  if (!(await apiKeyCreatorHolds(key, 'TENANT_SETTINGS')))
+    throw createError({ statusCode: 403, message: 'The member who created this key cannot see the knowledge base' })
   const input = await getValidatedQuery(event, querySchema.parse)
   // Every search embeds its query at our cost. Per site, not per IP: agents of many customers
   // call from the same few addresses of their platform.

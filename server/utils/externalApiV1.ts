@@ -3,6 +3,7 @@ import type { Language } from '~~/generated/zenstack/models'
 
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
+import { faqEntriesSchema } from '~~/shared/utils/articleFaq'
 
 /** Lists stay light: the body and the summary, takeaways and FAQ that go with it come with the detail. */
 export const externalArticleSummaryV1Select = {
@@ -172,6 +173,12 @@ const articleFields = {
   allowedComments: z.boolean(),
   coverMediaId: z.string().trim().min(1).max(64).nullable(),
   mediaRightsReview,
+  // The parts around the body, with the limits the editor and translations keep. null or [] removes one.
+  answer: z.string().trim().max(600).nullable(),
+  keyTakeaways: z.array(z.string().trim().min(1).max(1000)).max(20),
+  faq: faqEntriesSchema.nullable(),
+  // Rendered as links under the article, so only http(s).
+  sources: z.array(z.url({ protocol: /^https?$/ }).max(2048)).max(30),
 }
 
 export const apiArticleCreateSchema = z
@@ -189,6 +196,10 @@ export const apiArticleCreateSchema = z
     allowedComments: true,
     coverMediaId: true,
     mediaRightsReview: true,
+    answer: true,
+    keyTakeaways: true,
+    faq: true,
+    sources: true,
   })
   .partial({ language: true })
   .strict()

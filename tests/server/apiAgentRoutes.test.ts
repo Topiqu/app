@@ -22,6 +22,7 @@ const requireApiKey = vi.fn()
 const requireTenantScope = vi.fn()
 const retrieveKnowledge = vi.fn()
 const consumeRateLimit = vi.fn()
+const apiKeyCreatorHolds = vi.fn()
 let query: Record<string, unknown> = {}
 
 const route = async (file: string) =>
@@ -40,6 +41,8 @@ beforeEach(() => {
   vi.stubGlobal('getValidatedQuery', async (_event: unknown, parse: (value: unknown) => unknown) => parse(query))
   vi.stubGlobal('retrieveKnowledge', retrieveKnowledge)
   vi.stubGlobal('consumeRateLimit', consumeRateLimit)
+  vi.stubGlobal('apiKeyCreatorHolds', apiKeyCreatorHolds)
+  apiKeyCreatorHolds.mockResolvedValue(true)
   consumeRateLimit.mockResolvedValue(true)
   vi.stubGlobal('LANGUAGE_OPTIONS', ['en', 'cs', 'de'])
   requireApiKey.mockImplementation(async (_event: unknown, scope: string) => ({
@@ -147,18 +150,16 @@ describe('GET /api/v1/knowledge', () => {
     })
   })
 
-  it('needs the member’s right to the Knowledge page, since the brief quotes internal notes and files', async () => {
+  it('needs the creator’s right to the Knowledge page, since the brief quotes internal notes and files', async () => {
     query = { query: 'habanero' }
-    requireTenantScope
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(createError({ statusCode: 403, message: 'Missing scope' }))
+    apiKeyCreatorHolds.mockResolvedValueOnce(false)
     await expect((await route('knowledge.get'))({})).rejects.toMatchObject({ statusCode: 403 })
+    // No key scope carries TENANT_SETTINGS, so asking the key for it would refuse every key.
     expect(tenantScopes()).toEqual([
       ['AI_USE', 'site-1'],
       ['ARTICLE_WRITE', 'site-1'],
-      ['TENANT_SETTINGS', 'site-1'],
     ])
+    expect(apiKeyCreatorHolds).toHaveBeenCalledWith(expect.objectContaining({ id: 'key-1' }), 'TENANT_SETTINGS')
     expect(consumeRateLimit).not.toHaveBeenCalled()
     expect(retrieveKnowledge).not.toHaveBeenCalled()
   })
