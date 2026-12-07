@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const [site, opportunities, won, links] = await Promise.all([
     db.clientSite.findUnique({
       where: { id: clientSiteId },
-      select: { plan: true, backlinksRefreshedAt: true, backlinksAttemptedAt: true },
+      select: { plan: true, ownBrands: true, backlinksRefreshedAt: true, backlinksAttemptedAt: true },
     }),
     db.backlinkOpportunity.findMany({
       where: { clientSiteId, status: { in: ['OPEN', 'SENT'] } },
@@ -57,6 +57,7 @@ export default defineEventHandler(async (event) => {
   const refreshedAt = site?.backlinksRefreshedAt ?? null
   return {
     allowance: backlinkAllowance(site?.plan),
+    ownBrands: site?.ownBrands ?? [],
     available: hasDataForSeo(),
     refreshedAt,
     // A run claims `attemptedAt` first and stamps `refreshedAt` when done; a crashed run stops counting after a while.

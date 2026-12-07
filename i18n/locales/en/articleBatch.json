@@ -72,7 +72,8 @@
       "SPREAD": {
         "label": "Write and publish gradually",
         "description": "Each article is written shortly before its date and published if it passes the same checks as the autopilot. Others wait for you.",
-        "unavailable": "Requires publishing on your Topiqu blog and permission to publish."
+        "unavailable": "Requires publishing on your Topiqu blog and permission to publish.",
+        "planRequired": "Gradual publishing is available from the Pro plan."
       },
       "DRAFTS": {
         "label": "Write now as drafts",

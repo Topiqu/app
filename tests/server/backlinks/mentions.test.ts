@@ -123,6 +123,17 @@ describe('findMentions', () => {
     expect(mentionsBusiness).not.toHaveBeenCalled()
   })
 
+  it('searches the tenant’s own brands like its name, once each', async () => {
+    fetchPage.mockResolvedValue({ status: 'failed' })
+    await findMentions({ ...site, ownBrands: ['Alfa Crema', 'KÁVOVAR ALFA', 'kavovar-alfa'] }, owned)
+    expect(dataForSeo.mock.calls.map(([, task]) => task.keyword)).toEqual([
+      'alfa.topiqu.com',
+      'kavovar-alfa.cz',
+      'kávovar alfa',
+      'alfa crema',
+    ])
+  })
+
   it('fails only when every search fails', async () => {
     dataForSeo.mockRejectedValue(new Error('DataForSEO down'))
     await expect(findMentions(site, owned)).rejects.toThrow('DataForSEO down')

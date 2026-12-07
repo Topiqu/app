@@ -130,6 +130,8 @@
       </li>
     </ul>
 
+    <KnowledgeBrands />
+
     <KnowledgeAddSource
       v-model:open="addOpen"
       :initialUrl="addWebsiteUrl"

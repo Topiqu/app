@@ -48,16 +48,24 @@ vi.mock('../../../server/utils/keywords/plan', () => ({
   themeKey: (value?: string | null) => value?.trim().toLocaleLowerCase() || null,
   themeOf: () => null,
 }))
-vi.mock('../../../server/utils/keywords/dataforseo', () => ({ hasDataForSeo: () => false, dataForSeo: vi.fn() }))
+const flags = vi.hoisted(() => ({ dataForSeo: false }))
+vi.mock('../../../server/utils/keywords/dataforseo', () => ({
+  hasDataForSeo: () => flags.dataForSeo,
+  dataForSeo: vi.fn(),
+}))
 
 beforeEach(() => vi.resetModules())
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  flags.dataForSeo = false
+})
 
 const setup = async (
   failure?: 'reservation' | 'author' | 'generation' | 'persistence' | 'publication' | 'settlement',
   communityInsight: JsonValue = null,
   articleQuality = 'STANDARD',
   options: {
+    plan?: string
     autoRelease?: boolean
     editorialReview?: unknown
     request?: Parameters<typeof import('../../../server/tasks/generate-article').processClient>[2]
@@ -73,6 +81,7 @@ const setup = async (
     articles: [],
     users: [{ id: 'author-1' }],
     keywords: [],
+    plan: options.plan ?? 'PRO',
     autoRelease: options.autoRelease ?? failure === 'publication',
     publishToWeb: true,
     aiSeriesEnabled: false,
@@ -425,6 +434,31 @@ describe('autopilot release hold', () => {
     expect(notifyHeld).not.toHaveBeenCalled()
     expect(events.recorded.map((event) => event.type)).toEqual(['ARTICLE_PUBLISHED'])
     expect(createArticle.mock.calls[0]![0].data).toMatchObject({ status: 'published', releaseHold: undefined })
+  })
+
+  it('keeps every Starter article for approval, even with auto-release still switched on', async () => {
+    const { run, createArticle, events } = await setup(undefined, null, 'STANDARD', {
+      plan: 'STARTER',
+      autoRelease: true,
+      editorialReview: { approved: true, issues: [] },
+    })
+    await run()
+    expect(events.recorded.map((event) => event.type)).not.toContain('ARTICLE_PUBLISHED')
+    expect(createArticle.mock.calls[0]![0].data).toMatchObject({ status: 'draft' })
+  })
+
+  it('looks for industry news from Pro only', async () => {
+    flags.dataForSeo = true
+    for (const [plan, asked] of [
+      ['STARTER', false],
+      ['PRO', true],
+    ] as const) {
+      const { run } = await setup(undefined, null, 'STANDARD', { plan })
+      const fetchNews = vi.fn(async () => null)
+      vi.stubGlobal('fetchNews', fetchNews)
+      await run()
+      expect(fetchNews).toHaveBeenCalledTimes(asked ? 1 : 0)
+    }
   })
 
   it('records no hold when the autopilot is not publishing', async () => {

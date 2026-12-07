@@ -4,7 +4,7 @@ import type { Language, SocialPlatform } from '~~/generated/zenstack/models'
 import equal from 'fast-deep-equal'
 import { randomBytes } from 'crypto'
 import { DbNull } from '@zenstackhq/orm'
-import { manualBillingPlan } from '~~/shared/utils/plans'
+import { hasProPlan, manualBillingPlan } from '~~/shared/utils/plans'
 
 export default defineEventHandler(async (event) => {
   const { translate: t } = await useServerI18n(event)
@@ -133,6 +133,12 @@ export default defineEventHandler(async (event) => {
       statusCode: 403,
       statusMessage: 'Custom fonts require a paid plan',
       data: { code: 'PAID_PLAN_REQUIRED' },
+    })
+  if (data.autoRelease === true && !clientSite.autoRelease && !hasProPlan(data.plan ?? clientSite.plan))
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Publishing without review requires the Pro plan',
+      data: { code: 'PLAN_UPGRADE_REQUIRED' },
     })
   if (RELEASE_SCHEDULE_FIELDS.some((field) => field in data)) {
     // Validated as a whole: a window or interval is only wrong relative to its other end.

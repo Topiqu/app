@@ -128,6 +128,16 @@
       "used": "Used",
       "skipped": "Not relevant"
     },
+    "brands": {
+      "title": "Your brands",
+      "description": "Add the brands you make yourself. Once a month we find websites and shops that name them but do not link to your site.",
+      "planRequired": "Finding websites and shops by your brands is available from the Pro plan.",
+      "placeholder": "Type a brand and press Enter",
+      "save": "Save",
+      "saved": "Brands saved.",
+      "fromProducts": "From your products:",
+      "suggestion": "{brand} | {brand} · {n} product | {brand} · {n} products"
+    },
     "sitemapProgress": "Importing page {done} of {total}",
     "sitemapImported": "Imported {added} pages, skipped {skipped}. Processing has started.",
     "sitemap": {

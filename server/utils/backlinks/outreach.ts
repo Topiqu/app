@@ -31,10 +31,13 @@ const LANGUAGES: Record<string, string> = { cs: 'Czech', en: 'English', de: 'Ger
 export const draftOutreach = async (site: MatchSite, target: OutreachTarget, userId: string) => {
   const pageLanguage = typeof target.evidence.language === 'string' ? target.evidence.language : null
   const language = LANGUAGES[pageLanguage ?? ''] ?? LANGUAGES[site.language]!
+  const brand = String(target.evidence.brand ?? '')
   const reason =
     target.kind === 'SUPPLIER'
-      ? `The shop sells products of the brand "${String(target.evidence.brand ?? '')}" and asks to be listed among its retailers.`
-      : `The page mentions the business ("${String(target.evidence.snippet ?? target.evidence.term ?? '')}") without linking to it.`
+      ? `The shop sells products of the brand "${brand}" and asks to be listed among its retailers.`
+      : target.kind === 'RESELLER'
+        ? `The page sells products of the business's own brand "${brand}" without linking to the business. Ask to link its website, for example in the product description or the manufacturer details.`
+        : `The page mentions the business ("${String(target.evidence.snippet ?? target.evidence.term ?? '')}") without linking to it.`
   const result = await generateText({
     model: aiModel('backlinkOutreach', undefined, site.id),
     maxOutputTokens: 800,

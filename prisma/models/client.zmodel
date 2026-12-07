@@ -199,6 +199,8 @@ model ClientSite with Base {
     backlinksRefreshedAt DateTime?
     /// Claim and cooldown of paid discovery.
     backlinksAttemptedAt DateTime?
+    /// Brands the tenant makes: discovery looks for pages and shops naming them, supplier search skips them.
+    ownBrands            String[]            @default([])
     webhookDeliveries    WebhookDelivery[]
     apiEvents            ApiEvent[]
     /// Set when the balance dropped below one article (`credits.low`); cleared once it covers one again.

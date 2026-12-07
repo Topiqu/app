@@ -44,6 +44,9 @@
   this registry; keep every new user-facing key complete in all four interface locales, and keys on public
   pages also in each content locale's `reader.json`. `AGENTS.md` §6 has the details.
 - All hardcoded strings in templates **MUST** use translation keys (`$t('key')`). Never leave raw text.
+- **The UI must be ultra clear, copy included, to a non-technical person.** Name what the user gets in everyday
+  words, not the mechanism behind it. Only strictly technical surfaces (API, MCP, connectors, webhooks) keep their
+  established technical terms, used consistently.
 
 ## Code Style
 

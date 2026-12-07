@@ -121,7 +121,7 @@ const paceId = useId()
 const rows = ref<Row[]>([])
 const customTopics = ref<string[]>([])
 const newTopic = shallowRef('')
-const canSpread = computed(() => overview.publishToWeb && can('ARTICLE_PUBLISH'))
+const canSpread = computed(() => overview.autoReleaseAllowed && overview.publishToWeb && can('ARTICLE_PUBLISH'))
 // Whoever already lets the autopilot publish has agreed to that; everyone else reviews first.
 const mode = shallowRef<'SPREAD' | 'DRAFTS'>(overview.autoRelease && canSpread.value ? 'SPREAD' : 'DRAFTS')
 const paceHours = shallowRef<BatchPaceHours>(DEFAULT_BATCH_PACE_HOURS)
@@ -170,7 +170,13 @@ const modeItems = computed(() => [
   {
     value: 'SPREAD' as const,
     label: t('articleBatch.mode.SPREAD.label'),
-    description: t(canSpread.value ? 'articleBatch.mode.SPREAD.description' : 'articleBatch.mode.SPREAD.unavailable'),
+    description: t(
+      canSpread.value
+        ? 'articleBatch.mode.SPREAD.description'
+        : overview.autoReleaseAllowed
+          ? 'articleBatch.mode.SPREAD.unavailable'
+          : 'articleBatch.mode.SPREAD.planRequired',
+    ),
     disabled: !canSpread.value,
   },
   {

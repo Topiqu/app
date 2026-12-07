@@ -128,6 +128,16 @@
       "used": "Utilisée",
       "skipped": "Non pertinente"
     },
+    "brands": {
+      "title": "Vos marques",
+      "description": "Indiquez les marques que vous fabriquez vous-même. Une fois par mois, nous trouvons les sites et boutiques qui les citent sans renvoyer vers votre site.",
+      "planRequired": "La recherche de sites et de boutiques à partir de vos marques est disponible à partir du forfait Pro.",
+      "placeholder": "Saisissez une marque et appuyez sur Entrée",
+      "save": "Enregistrer",
+      "saved": "Marques enregistrées.",
+      "fromProducts": "Depuis vos produits :",
+      "suggestion": "{brand} | {brand} · {n} produit | {brand} · {n} produits"
+    },
     "sitemapProgress": "Importation de la page {done} sur {total}",
     "sitemapImported": "{added} pages importées, {skipped} ignorées. Le traitement a commencé.",
     "sitemap": {

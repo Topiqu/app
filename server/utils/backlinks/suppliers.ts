@@ -14,13 +14,28 @@ const DEALER_QUERY: Record<Language, string> = {
   pt: 'revendedores',
 }
 
-export const topBrands = async (clientSiteId: string, site: Pick<MatchSite, 'name'>, owned: readonly string[]) => {
+/** Organic results on other sites, the shape both brand searches hand to the model. */
+export const otherSiteResults = (items: SerpItem[] | null | undefined, owned: readonly string[], limit: number) =>
+  (items ?? [])
+    .filter((item) => {
+      const url = item.type === 'organic' && item.title && item.url ? normalizeCitationUrl(item.url) : null
+      const host = url ? toHostname(new URL(url).hostname) : null
+      return host && !isOwnedHost(host, owned) && !isReferenceDomain(host)
+    })
+    .slice(0, limit)
+    .map((item) => ({ title: item.title!, url: item.url!, description: item.description ?? '' }))
+
+export const topBrands = async (
+  clientSiteId: string,
+  site: Pick<MatchSite, 'name' | 'ownBrands'>,
+  owned: readonly string[],
+) => {
   const rows = await prisma.$queryRaw<{ brand: string; products: bigint }[]>`
     SELECT "brand", count(*) AS products FROM "KnowledgeProduct"
     WHERE "clientSiteId" = ${clientSiteId} AND "brand" IS NOT NULL AND "brand" <> ''
     GROUP BY "brand" ORDER BY products DESC, "brand" ASC LIMIT 20`
   // The shop's own label is not a supplier to ask for a link.
-  const own = [site.name, ...owned.map((host) => host.split('.')[0]!)].map(foldText)
+  const own = [site.name, ...owned.map((host) => host.split('.')[0]!), ...(site.ownBrands ?? [])].map(foldText)
   return rows
     .filter((row) => !own.includes(foldText(row.brand)))
     .slice(0, MAX_BRANDS)
@@ -55,14 +70,7 @@ export const findSuppliers = async (site: MatchSite & { keywordMarket?: string |
   const searched = serps.flatMap((outcome, index) => {
     if (outcome.status !== 'fulfilled') return []
     costUsd += outcome.value.cost
-    const results = (outcome.value.result?.items ?? [])
-      .filter((item) => {
-        const url = item.type === 'organic' && item.title && item.url ? normalizeCitationUrl(item.url) : null
-        const host = url ? toHostname(new URL(url).hostname) : null
-        return host && !isOwnedHost(host, owned) && !isReferenceDomain(host)
-      })
-      .slice(0, 8)
-      .map((item) => ({ title: item.title!, url: item.url!, description: item.description ?? '' }))
+    const results = otherSiteResults(outcome.value.result?.items, owned, 8)
     return results.length ? [{ ...brands[index]!, results }] : []
   })
 

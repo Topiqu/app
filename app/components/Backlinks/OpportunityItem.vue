@@ -2,7 +2,7 @@
   <li class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start">
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-2">
-        <UBadge size="sm" variant="soft" :color="opportunity.kind === 'SUPPLIER' ? 'primary' : 'info'">
+        <UBadge size="sm" variant="soft" :color="KIND_COLORS[opportunity.kind]">
           {{ $t(`backlinks.opportunities.kind.${opportunity.kind}`) }}
         </UBadge>
         <UBadge v-if="opportunity.status === 'SENT'" size="sm" variant="subtle" color="neutral">
@@ -118,6 +118,8 @@
 </template>
 
 <script setup lang="ts">
+const KIND_COLORS = { UNLINKED_MENTION: 'info', RESELLER: 'success', SUPPLIER: 'primary' } as const
+
 const props = defineProps<{ opportunity: BacklinkOpportunityView; drafts: boolean; busy: boolean }>()
 const emit = defineEmits<{ run: [command: BacklinkCommand] }>()
 
@@ -141,6 +143,7 @@ const reason = computed(() => {
       products,
     )
   }
+  if (kind === 'RESELLER') return t('backlinks.opportunities.reason.reseller', { brand: String(evidence.brand ?? '') })
   return t('backlinks.opportunities.reason.mention', { term: String(evidence.term ?? '') })
 })
 

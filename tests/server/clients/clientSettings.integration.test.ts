@@ -120,6 +120,22 @@ describe.skipIf(!databaseEnabled)('blog settings PATCH on PostgreSQL', () => {
     }
   })
 
+  it('lets only Pro and above publish without review', async () => {
+    await db.clientSite.update({ where: { id: tenant }, data: { plan: 'STARTER', autoRelease: false } })
+    try {
+      await expect(patch(owner, { autoRelease: true })).rejects.toMatchObject({
+        statusCode: 403,
+        data: { code: 'PLAN_UPGRADE_REQUIRED' },
+      })
+      expect((await site()).autoRelease).toBe(false)
+      await db.clientSite.update({ where: { id: tenant }, data: { plan: 'PRO' } })
+      await patch(owner, { autoRelease: true })
+      expect((await site()).autoRelease).toBe(true)
+    } finally {
+      await db.clientSite.update({ where: { id: tenant }, data: { plan: 'CUSTOM', autoRelease: false } })
+    }
+  })
+
   it('leaves the AI author’s picture and name alone when the form sends them blank', async () => {
     await patch(owner, { aiUser: { username: `kept-${fixtures.tag}`, bio: 'Bio' } })
     const where = { clientSiteId: tenant, role: 'ai' as const }

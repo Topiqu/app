@@ -128,6 +128,16 @@
       "used": "Použito",
       "skipped": "Nerelevantní"
     },
+    "brands": {
+      "title": "Vaše značky",
+      "description": "Zapište značky, které sami vyrábíte. Jednou za měsíc najdeme weby a e-shopy, které je uvádějí, ale na váš web neodkazují.",
+      "planRequired": "Hledání webů a e-shopů podle vašich značek je dostupné od tarifu Pro.",
+      "placeholder": "Napište značku a stiskněte Enter",
+      "save": "Uložit",
+      "saved": "Značky jsou uložené.",
+      "fromProducts": "Z vašich produktů:",
+      "suggestion": "{brand} | {brand} · {n} produkt | {brand} · {n} produkty | {brand} · {n} produktů"
+    },
     "sitemapProgress": "Importuji stránku {done} z {total}",
     "sitemapImported": "Importováno stránek: {added}, přeskočeno: {skipped}. Zpracování začalo.",
     "sitemap": {
