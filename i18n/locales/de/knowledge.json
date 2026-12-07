@@ -145,8 +145,8 @@
         "description": "Ihre Unterlagen haben Vorrang. Was darin fehlt, recherchiert Topiqu im Internet und prüft es."
       },
       "knowledge": {
-        "label": "Nur aus Ihren Unterlagen",
-        "description": "Keine Suche im Internet. Zahlen, Grenzwerte und Abläufe stammen nur von Ihnen. Allgemeine Erklärungen ergänzt Topiqu, wenn sie Ihren Unterlagen nicht widersprechen."
+        "label": "Ihre Unterlagen und Fachwissen",
+        "description": "Keine Suche im Internet. Was in Ihren Unterlagen steht, gilt immer. Was fehlt, ergänzt Topiqu aus der gängigen Praxis Ihrer Branche und prüft es vor der Veröffentlichung."
       },
       "saved": "Gespeichert."
     },

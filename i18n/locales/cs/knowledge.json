@@ -145,8 +145,8 @@
         "description": "Vaše podklady mají přednost. Co v nich chybí, Topiqu dohledá na internetu a ověří."
       },
       "knowledge": {
-        "label": "Jen z vašich podkladů",
-        "description": "Na internetu nehledá. Čísla, limity a postupy bere jen od vás. Obecný výklad doplní, pokud vašim podkladům neodporuje."
+        "label": "Z vašich podkladů a znalostí oboru",
+        "description": "Na internetu nehledá. Co je ve vašich podkladech, platí vždy. Co v nich chybí, doplní z běžné praxe oboru a před vydáním ověří."
       },
       "saved": "Uloženo."
     },

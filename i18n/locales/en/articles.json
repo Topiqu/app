@@ -599,7 +599,7 @@
         "depthLabel": "Research depth",
         "researchFallback": "Continue without sources",
         "researchOff": "without research",
-        "knowledgeOnly": "Topiqu writes only from your materials here and does not search the web.",
+        "knowledgeOnly": "Topiqu does not search the web here: it writes from your materials and industry know-how.",
         "knowledgeOnlySummary": "your materials only",
         "modulesLabel": "Article components",
         "elapsed": "Elapsed {seconds}s",

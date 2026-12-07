@@ -599,7 +599,7 @@
         "depthLabel": "Recherchetiefe",
         "researchFallback": "Ohne Quellen fortfahren",
         "researchOff": "ohne Recherche",
-        "knowledgeOnly": "Topiqu schreibt hier nur aus Ihren Unterlagen und sucht nicht im Internet.",
+        "knowledgeOnly": "Topiqu sucht hier nicht im Internet: Es schreibt aus Ihren Unterlagen und dem Fachwissen Ihrer Branche.",
         "knowledgeOnlySummary": "nur Ihre Unterlagen",
         "modulesLabel": "Artikelbausteine",
         "elapsed": "Vergangen: {seconds} s",
