@@ -152,8 +152,15 @@ export const apiKeyCreatorAccess = async (key: AuthenticatedApiKey) => {
 
   const memberScopes = superadmin || membership?.role === 'OWNER' ? TENANT_SCOPES : membership!.scopes
   const scopes = apiKeyTenantScopes(key.scopes, memberScopes)
-  return { user, membership, scopes }
+  return { user, membership, scopes, memberScopes }
 }
+
+/**
+ * Whether the creator holds a right no key scope carries, such as TENANT_SETTINGS behind the knowledge base.
+ * The key acts with the narrowed `scopes`, so `requireTenantScope` never sees such a right.
+ */
+export const apiKeyCreatorHolds = async (key: AuthenticatedApiKey, scope: TenantScope) =>
+  (await apiKeyCreatorAccess(key)).memberScopes.includes(scope)
 
 export const actAsApiKeyMember = async (event: H3Event, key: AuthenticatedApiKey): Promise<SessionUser> => {
   const { user, membership, scopes } = await apiKeyCreatorAccess(key)
