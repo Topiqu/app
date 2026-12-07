@@ -543,10 +543,12 @@ Respond ONLY in valid JSON (schema required).
         : supportedSourceUrls(review?.verification)
       const researchApproved =
         !researchRequired || researchGrounded({ research: generated.research, verifiedSources: verifiedSources.length })
-      // Released on the fact check alone, the article cites what that check retrieved.
-      const sources = researchHasSources(generated.research)
-        ? generated.sources
-        : [...new Set([...(generated.sources ?? []), ...verifiedSources])]
+      // Released on the fact check alone, the article cites what that check retrieved. A knowledge-only blog
+      // cites only its own pages: the check's web pages were never what the article was written from.
+      const sources =
+        researchHasSources(generated.research) || client.knowledgeOnly
+          ? generated.sources
+          : [...new Set([...(generated.sources ?? []), ...verifiedSources])]
       const qualityApproved = generated.editorialReview?.approved === true && researchApproved
       stage = 'publication'
       const mediaReport = await auditArticleStep(
