@@ -120,6 +120,50 @@ describe('knowledge-only writing', () => {
   })
 })
 
+describe('free writing', () => {
+  it('gives the writer the publisher, its materials and a few hard rules, and none of the format or style rules', async () => {
+    setup('HIGH')
+    vi.stubGlobal('prisma', {
+      clientSite: {
+        findFirstOrThrow: async () => ({
+          name: 'MojePodlaha',
+          domain: 'mojepodlaha-ukazka.topiqu.com',
+          audience: 'Majitelé bytů a domů',
+          language: 'cs',
+          plan: 'PRO',
+          features: [{ isActive: true }],
+          articleQuality: 'HIGH',
+          knowledgeOnly: true,
+          freeWriting: true,
+        }),
+      },
+      knowledgeSource: { findMany: async () => [] },
+      externalPublication: { findMany: async () => [] },
+    })
+    vi.stubGlobal('retrieveKnowledge', async () => ({
+      brief: '[K1] Povrch podlahy nesmí překročit 27 °C.',
+      publicUrls: [],
+      linkTargets: [],
+      pages: [],
+      used: [],
+      names: [],
+      tokens: 0,
+    }))
+
+    const result = await buildArticleConfig('site-1', 'Spáry po zapnutí topení', { format: 'guide', modules: [] })
+    const { instructions } = result.config
+    expect(result.freeWriting).toBe(true)
+    expect(instructions).toContain('The assignment is in the prompt')
+    expect(instructions).toContain('Povrch podlahy nesmí překročit 27 °C.')
+    expect(instructions).toContain('Write everything in Czech')
+    expect(instructions).toContain('Never recommend another company')
+    // The full prompt's rules, from the generic opening to the format contract, stay out.
+    expect(instructions).not.toContain('Use appropriate headings')
+    expect(instructions).not.toContain('resurrection')
+    expect(instructions).not.toContain('Length budget')
+  })
+})
+
 describe('first-party product rules', () => {
   it('keeps a figure our entry lacks unknown instead of borrowing it from a variant or the web', async () => {
     setup('STANDARD')

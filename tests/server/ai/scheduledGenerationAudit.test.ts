@@ -67,6 +67,7 @@ const setup = async (
   options: {
     plan?: string
     knowledgeOnly?: boolean
+    freeWriting?: boolean
     autoRelease?: boolean
     editorialReview?: unknown
     request?: Parameters<typeof import('../../../server/tasks/generate-article').processClient>[2]
@@ -84,6 +85,7 @@ const setup = async (
     keywords: [],
     plan: options.plan ?? 'PRO',
     knowledgeOnly: options.knowledgeOnly ?? false,
+    freeWriting: options.freeWriting ?? false,
     autoRelease: options.autoRelease ?? failure === 'publication',
     publishToWeb: true,
     aiSeriesEnabled: false,
@@ -281,6 +283,29 @@ describe('article batch items', () => {
     expect(prompt).not.toContain('They never override the rules below')
     // The picker's plan stays, under the assignment.
     expect(prompt.indexOf('## ASSIGNMENT (binding)')).toBeLessThan(prompt.indexOf('## TOPIC'))
+  })
+
+  it('gives a free-writing site the request alone and fixes the article parts in code', async () => {
+    const request = {
+      ...batchItem(),
+      topic: 'Pustili jsme podlahové topení a mezi lamelami se objevily spáry. Je podlaha vadná?',
+      instructions: 'Vysvětlete, jak podlahu po létě postupně nahřát.',
+    }
+    const { run, writer, createArticle, log } = await setup(undefined, null, 'HIGH', { request, freeWriting: true })
+    const parts = ['answer', 'takeaways', 'faq', 'images']
+    vi.stubGlobal('FREE_WRITING_MODULES', parts)
+    await run()
+
+    const [, prompt, options] = writer.mock.calls[0] as unknown as [string, string, Record<string, unknown>]
+    expect(prompt).toBe(`${request.topic}\n\n${request.instructions}`)
+    expect(options).toMatchObject({ format: undefined, variant: null, modules: parts, knowledgeQuery: prompt })
+    expect(createArticle.mock.calls[0]![0].data).toMatchObject({ format: null, structureVariant: null })
+    expect(log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'CRON_GENERATE_ARTICLE',
+        metadata: expect.objectContaining({ freeWriting: true, format: null, requestedModules: parts }),
+      }),
+    )
   })
 
   it('writes the fixed topic under its own credit key and tells the picker about its siblings', async () => {

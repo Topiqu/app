@@ -704,6 +704,19 @@ const VOICE_NOTES = {
     `The publisher's own word "${params.word}" appears ${params.count} times. Keep it at most ${OWN_WORD_USES} times and use ordinary words in the same register elsewhere.`,
 }
 
+const FACT_CODES: ReadonlySet<string> = new Set([
+  'unsupported_claim',
+  'invented_detail',
+  'continuity_error',
+  'stale_framing',
+])
+
+/** Free writing revises only facts, and the code's check against copying the publisher's samples. */
+export const factFindings = (review: EditorialReview): EditorialReview => {
+  const issues = review.issues.filter((issue) => FACT_CODES.has(issue.code) || (issue.key ?? '') in VOICE_NOTES)
+  return { issues, approved: !issues.some((issue) => issue.blocking) }
+}
+
 /** Checked in code, so the same rules hold before and after a revision. */
 const structureIssues = (
   draft: ReviewDraft,

@@ -23,10 +23,10 @@ type Modular = {
   faq?: { question: string; answer: string }[]
 }
 
-/** Which of the fields the article still needs; null when none, so no call is made. */
+/** Which of the fields the article still needs; null when none, so no call is made. Without a format, `modules` is the set. */
 export const missingModules = (draft: Modular, format?: ArticleFormat, modules?: readonly ArticleModule[]) => {
-  if (!format) return null
-  const selected = selectedModulesFor(format, modules)
+  const selected = format ? selectedModulesFor(format, modules) : modules
+  if (!selected) return null
   const wants = {
     answer: selected.includes('answer') && !draft.answer?.trim(),
     keyTakeaways: selected.includes('takeaways') && (draft.keyTakeaways?.length ?? 0) < 2,
