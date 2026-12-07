@@ -7,6 +7,7 @@ vi.stubGlobal('TENANT_SCOPES', TENANT_SCOPES)
 
 const {
   actAsApiKeyMember,
+  apiKeyCreatorHolds,
   apiKeyTenantScopes,
   authenticateApiKey,
   createApiKeySecret,
@@ -228,6 +229,20 @@ describe('actAsApiKeyMember', () => {
       statusCode: 403,
       data: { code: 'TEAM_SEAT_LIMIT' },
     })
+  })
+
+  it.each([
+    ['an owner', { id: 'm-1', role: 'OWNER', scopes: [], deletedAt: null }, true],
+    [
+      'a member with the right',
+      { id: 'm-1', role: 'MEMBER', scopes: ['AI_USE', 'TENANT_SETTINGS'], deletedAt: null },
+      true,
+    ],
+    ['a member without it', { id: 'm-1', role: 'MEMBER', scopes: ['AI_USE', 'ARTICLE_WRITE'], deletedAt: null }, false],
+  ])('tells whether %s holds a right no key scope carries', async (_label, member, holds) => {
+    setup(member)
+    const generateKey = { ...key, scopes: ['READ', 'GENERATE'] }
+    expect(await apiKeyCreatorHolds(generateKey as never, 'TENANT_SETTINGS')).toBe(holds)
   })
 
   it.each([
