@@ -29,6 +29,8 @@ export interface ClientSiteStatus {
   firstPaidAt: string | null
   /** An agency pays for this blog; its own Stripe offers do not apply. */
   agencyBilled: boolean
+  /** Articles are written only from the knowledge base, without web research. */
+  knowledgeOnly: boolean
   trial: {
     state: TrialState
     endsAt: string | null

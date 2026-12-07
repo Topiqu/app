@@ -138,6 +138,18 @@
       "fromProducts": "Aus Ihren Produkten:",
       "suggestion": "{brand} | {brand} · {n} Produkt | {brand} · {n} Produkte"
     },
+    "writingSources": {
+      "title": "Woraus Topiqu schreibt",
+      "web": {
+        "label": "Aus Ihren Unterlagen und dem Internet",
+        "description": "Ihre Unterlagen haben Vorrang. Was darin fehlt, recherchiert Topiqu im Internet und prüft es."
+      },
+      "knowledge": {
+        "label": "Nur aus Ihren Unterlagen",
+        "description": "Keine Suche im Internet. Zahlen, Grenzwerte und Abläufe stammen nur von Ihnen. Allgemeine Erklärungen ergänzt Topiqu, wenn sie Ihren Unterlagen nicht widersprechen."
+      },
+      "saved": "Gespeichert."
+    },
     "sitemapProgress": "Seite {done} von {total} wird importiert",
     "sitemapImported": "{added} Seiten importiert, {skipped} übersprungen. Die Verarbeitung hat begonnen.",
     "sitemap": {

@@ -138,6 +138,18 @@
       "fromProducts": "Depuis vos produits :",
       "suggestion": "{brand} | {brand} · {n} produit | {brand} · {n} produits"
     },
+    "writingSources": {
+      "title": "D’où Topiqu tire ses informations",
+      "web": {
+        "label": "Vos documents et le web",
+        "description": "Vos documents passent en premier. Ce qui y manque, Topiqu le recherche sur le web et le vérifie."
+      },
+      "knowledge": {
+        "label": "Uniquement vos documents",
+        "description": "Aucune recherche sur le web. Les chiffres, limites et procédures viennent uniquement de vous. Les explications générales sont ajoutées si elles ne contredisent pas vos documents."
+      },
+      "saved": "Enregistré."
+    },
     "sitemapProgress": "Importation de la page {done} sur {total}",
     "sitemapImported": "{added} pages importées, {skipped} ignorées. Le traitement a commencé.",
     "sitemap": {

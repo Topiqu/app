@@ -135,6 +135,23 @@ describe('independent verification of the written draft', () => {
     expect(vi.mocked(generatePlainText).mock.calls[0]![0].instructions).toContain('report LISTING DIFFERS')
   })
 
+  it('lets a knowledge-only blog’s own materials outrank every outside source in the live check', async () => {
+    vi.mocked(generatePlainText).mockResolvedValue({
+      text: `SUPPORTED: Ciri is the protagonist. ${url}`,
+      sources: [{ sourceType: 'url', url }],
+      usage: { totalTokens: 30 },
+    } as never)
+    const knowledge = '[K1] Povrch podlahy nesmí překročit 27 °C.'
+    await reviewArticle(draft, { ...context, knowledgeBrief: knowledge, knowledgeOnly: true })
+    const strict = vi.mocked(generatePlainText).mock.calls[0]![0].instructions
+    expect(strict).toContain('outside fact on a knowledge-only blog')
+    expect(strict).toContain('This replaces the official-source exception above')
+
+    vi.mocked(generatePlainText).mockClear()
+    await reviewArticle(draft, { ...context, knowledgeBrief: knowledge })
+    expect(vi.mocked(generatePlainText).mock.calls[0]![0].instructions).not.toContain('knowledge-only')
+  })
+
   it('rejects a contradicted claim even if the copy desk approves, and supplies the correction to revision', async () => {
     const finding = `CONTRADICTED: Ciri's trial is unconfirmed. Developers explicitly confirmed it on 2024-12-19; the circumstances were undisclosed. ${url}`
     vi.mocked(generatePlainText).mockResolvedValue({

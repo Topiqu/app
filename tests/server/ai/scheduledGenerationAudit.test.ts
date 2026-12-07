@@ -66,6 +66,7 @@ const setup = async (
   articleQuality = 'STANDARD',
   options: {
     plan?: string
+    knowledgeOnly?: boolean
     autoRelease?: boolean
     editorialReview?: unknown
     request?: Parameters<typeof import('../../../server/tasks/generate-article').processClient>[2]
@@ -82,6 +83,7 @@ const setup = async (
     users: [{ id: 'author-1' }],
     keywords: [],
     plan: options.plan ?? 'PRO',
+    knowledgeOnly: options.knowledgeOnly ?? false,
     autoRelease: options.autoRelease ?? failure === 'publication',
     publishToWeb: true,
     aiSeriesEnabled: false,
@@ -447,13 +449,14 @@ describe('autopilot release hold', () => {
     expect(createArticle.mock.calls[0]![0].data).toMatchObject({ status: 'draft' })
   })
 
-  it('looks for industry news from Pro only', async () => {
+  it('looks for industry news from Pro only, never for a blog that writes only from its materials', async () => {
     flags.dataForSeo = true
-    for (const [plan, asked] of [
-      ['STARTER', false],
-      ['PRO', true],
+    for (const [plan, knowledgeOnly, asked] of [
+      ['STARTER', false, false],
+      ['PRO', false, true],
+      ['PRO', true, false],
     ] as const) {
-      const { run } = await setup(undefined, null, 'STANDARD', { plan })
+      const { run } = await setup(undefined, null, 'STANDARD', { plan, knowledgeOnly })
       const fetchNews = vi.fn(async () => null)
       vi.stubGlobal('fetchNews', fetchNews)
       await run()

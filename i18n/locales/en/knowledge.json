@@ -138,6 +138,18 @@
       "fromProducts": "From your products:",
       "suggestion": "{brand} | {brand} · {n} product | {brand} · {n} products"
     },
+    "writingSources": {
+      "title": "Where Topiqu gets its facts",
+      "web": {
+        "label": "Your materials and the web",
+        "description": "Your materials come first. What they lack, Topiqu looks up on the web and checks."
+      },
+      "knowledge": {
+        "label": "Only your materials",
+        "description": "No web search. Figures, limits and procedures come only from you. General explanations are added where they do not contradict your materials."
+      },
+      "saved": "Saved."
+    },
     "sitemapProgress": "Importing page {done} of {total}",
     "sitemapImported": "Imported {added} pages, skipped {skipped}. Processing has started.",
     "sitemap": {

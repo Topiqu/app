@@ -226,6 +226,8 @@ model ClientSite with Base {
     /// Last reading of the pages, also when it found no voice, so the same pages are not read twice.
     voiceProfileAt       DateTime?
     aiControversyLevel   String?
+    /// Write only from the knowledge base: no web research, news or outside facts (`knowledgeOnly` in MAP.md).
+    knowledgeOnly        Boolean             @default(false)
     discloseAiContent   Boolean             @default(false)
     communityInsight     Json?
     insightUpdatedAt     DateTime?

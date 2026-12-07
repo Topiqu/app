@@ -138,6 +138,18 @@
       "fromProducts": "Z vašich produktů:",
       "suggestion": "{brand} | {brand} · {n} produkt | {brand} · {n} produkty | {brand} · {n} produktů"
     },
+    "writingSources": {
+      "title": "Z čeho Topiqu píše",
+      "web": {
+        "label": "Z vašich podkladů a z internetu",
+        "description": "Vaše podklady mají přednost. Co v nich chybí, Topiqu dohledá na internetu a ověří."
+      },
+      "knowledge": {
+        "label": "Jen z vašich podkladů",
+        "description": "Na internetu nehledá. Čísla, limity a postupy bere jen od vás. Obecný výklad doplní, pokud vašim podkladům neodporuje."
+      },
+      "saved": "Uloženo."
+    },
     "sitemapProgress": "Importuji stránku {done} z {total}",
     "sitemapImported": "Importováno stránek: {added}, přeskočeno: {skipped}. Zpracování začalo.",
     "sitemap": {
