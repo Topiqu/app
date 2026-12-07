@@ -157,6 +157,41 @@ const writableArticle = {
     description: 'A media library image (see POST /media) as the cover; null removes the cover.',
   },
   mediaRightsReview,
+  answer: {
+    ...nullableString,
+    maxLength: 600,
+    description: 'Direct answer to the article question, shown above the body; null removes it.',
+  },
+  keyTakeaways: {
+    type: 'array',
+    maxItems: 20,
+    items: { type: 'string', minLength: 1, maxLength: 1000 },
+    description: 'Key takeaways shown with the article; an empty list removes them.',
+  },
+  faq: {
+    oneOf: [
+      {
+        type: 'array',
+        maxItems: 20,
+        items: {
+          type: 'object',
+          required: ['question', 'answer'],
+          properties: {
+            question: { type: 'string', minLength: 1, maxLength: 500 },
+            answer: { type: 'string', minLength: 1, maxLength: 2000 },
+          },
+        },
+      },
+      { type: 'null' },
+    ],
+    description: 'Questions and answers, published as a FAQ section with FAQPage data; null removes them.',
+  },
+  sources: {
+    type: 'array',
+    maxItems: 30,
+    items: { type: 'string', format: 'uri', maxLength: 2048 },
+    description: 'http(s) pages cited under the article; an empty list removes them.',
+  },
 }
 
 const document = {

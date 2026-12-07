@@ -931,6 +931,41 @@
             "properties": { "fingerprint": { "type": "string" }, "acknowledged": { "const": true } },
             "description": "Send it back after a 409 `MEDIA_RIGHTS_REVIEW_REQUIRED` to confirm the media rights the response listed (its `data.report.fingerprint`)."
           },
+          "answer": {
+            "type": ["string", "null"],
+            "maxLength": 600,
+            "description": "Direct answer to the article question, shown above the body; null removes it."
+          },
+          "keyTakeaways": {
+            "type": "array",
+            "maxItems": 20,
+            "items": { "type": "string", "minLength": 1, "maxLength": 1000 },
+            "description": "Key takeaways shown with the article; an empty list removes them."
+          },
+          "faq": {
+            "oneOf": [
+              {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "required": ["question", "answer"],
+                  "properties": {
+                    "question": { "type": "string", "minLength": 1, "maxLength": 500 },
+                    "answer": { "type": "string", "minLength": 1, "maxLength": 2000 }
+                  }
+                }
+              },
+              { "type": "null" }
+            ],
+            "description": "Questions and answers, published as a FAQ section with FAQPage data; null removes them."
+          },
+          "sources": {
+            "type": "array",
+            "maxItems": 30,
+            "items": { "type": "string", "format": "uri", "maxLength": 2048 },
+            "description": "http(s) pages cited under the article; an empty list removes them."
+          },
           "language": { "type": "string", "description": "Content language; the site language when omitted." }
         }
       },
@@ -972,6 +1007,41 @@
             "required": ["fingerprint", "acknowledged"],
             "properties": { "fingerprint": { "type": "string" }, "acknowledged": { "const": true } },
             "description": "Send it back after a 409 `MEDIA_RIGHTS_REVIEW_REQUIRED` to confirm the media rights the response listed (its `data.report.fingerprint`)."
+          },
+          "answer": {
+            "type": ["string", "null"],
+            "maxLength": 600,
+            "description": "Direct answer to the article question, shown above the body; null removes it."
+          },
+          "keyTakeaways": {
+            "type": "array",
+            "maxItems": 20,
+            "items": { "type": "string", "minLength": 1, "maxLength": 1000 },
+            "description": "Key takeaways shown with the article; an empty list removes them."
+          },
+          "faq": {
+            "oneOf": [
+              {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "required": ["question", "answer"],
+                  "properties": {
+                    "question": { "type": "string", "minLength": 1, "maxLength": 500 },
+                    "answer": { "type": "string", "minLength": 1, "maxLength": 2000 }
+                  }
+                }
+              },
+              { "type": "null" }
+            ],
+            "description": "Questions and answers, published as a FAQ section with FAQPage data; null removes them."
+          },
+          "sources": {
+            "type": "array",
+            "maxItems": 30,
+            "items": { "type": "string", "format": "uri", "maxLength": 2048 },
+            "description": "http(s) pages cited under the article; an empty list removes them."
           },
           "expectedVersion": { "type": "integer", "minimum": 0 }
         }
