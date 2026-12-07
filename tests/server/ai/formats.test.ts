@@ -69,7 +69,10 @@ describe('formatRules', () => {
     expect(rules).toContain('available sources do not confirm')
     expect(rules).toContain('The body gets no second summary')
     expect(rules).toContain('If deleting a paragraph loses no information')
-    expect(rules).toContain('Never reach the lower bound by repeating')
+    expect(rules).toContain('Never reach it by repeating, generalising or generic advice')
+    expect(rules).toContain('every question of the assignment answered in full')
+    expect(rules).not.toContain('a shorter complete article is the correct result')
+    expect(rules).toContain('never checkbox or emoji markers')
     expect(rules).toContain('Never split or paraphrase one fact to reach a count')
   })
 

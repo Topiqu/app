@@ -235,7 +235,8 @@ Never do these. They are what makes writing read as machine-made:
 - Vary it: sentence length, paragraph length, and the number of paragraphs per section must differ across the article.
 - Write the specific noun. No "it", "this" or "that" standing in for the subject of a paragraph.
 - Never manufacture timeliness with phrases such as "for readers in [month/year]" or "at the time of writing". State a date only when it changes the fact, deadline or decision.
-- Never narrate the limits of the research with phrases such as "available sources do not confirm", "the exact extent must be assessed individually" or repeated instructions to verify the subject elsewhere. Narrow or omit the unsupported claim.
+- Never narrate the limits of the research with phrases such as "available sources do not confirm", "the exact extent must be assessed individually" or repeated instructions to verify the subject elsewhere. Narrow or omit the unsupported claim. Sending the reader to the publisher for an inspection or advice is a next step, not a limit of the research.
+- Lists use plain bullets or numbers, never checkbox or emoji markers such as ☐, ✅ or ✔.
 - The body gets no second summary. Perex, direct answer and key takeaways already carry that job; do not repeat them as "verified facts", "practical recommendations" or a recap list in the content.
 - The page shows the perex, then the direct answer, then the body, one above the other, so each says something new. The perex is the hook: the reader's situation and what is at stake in it, never a shorter copy of the answer and never a list of what the article covers. The body's first paragraph never restates the answer: it opens with the first reason, condition, step or consequence the answer leaves out.
 - Every paragraph must add a distinct fact, named example, mechanism, comparison or consequence — in a story, a new action, obstacle, decision or consequence. If deleting a paragraph loses no information or plot, delete it before returning the article.
@@ -318,7 +319,7 @@ ${ANTI_FORMULA}
   return `
 Format: ${format}. ${spec.shape}
 ${variantSpec ? `Structure variant: ${variant}. ${variantSpec.shape}\nRequired progression: ${variantSpec.structure}` : ''}
-Length budget: ${spec.words[0]}-${spec.words[1]} words when the evidence supports it. Never reach the lower bound by repeating, generalising or adding generic advice; a shorter complete article is the correct result. Follow the progression, but choose natural headings rather than naming its steps.
+Length budget: ${spec.words[0]}-${spec.words[1]} words. Reach it with what the reader needs: every question of the assignment answered in full, the reason behind each step, concrete situations and the publisher's own facts, ideas and examples from the grounding. Never reach it by repeating, generalising or generic advice; stay below the lower bound only when the assignment itself is that narrow. Follow the progression, but choose natural headings rather than naming its steps.
 ${moduleRules(selected, format === 'comparison')}
 
 Extraction fields:

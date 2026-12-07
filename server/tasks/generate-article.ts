@@ -383,8 +383,24 @@ Answer that question directly and early, in words a reader would use. It is data
 
       // If selection failed we fall back to the previous behaviour — the writer picks the topic
       // itself from the same rules — rather than skipping the client's run entirely.
+      // A requested article answers the request as asked: the picker's reworded topic and its format only
+      // plan how. Without the original words the writer wrote to a paraphrase and lost the reader's situation.
+      const assignmentBlock = request
+        ? `## ASSIGNMENT (binding)
+The site asked for this article. Answer it as asked:
+${request.topic}${
+            request.instructions
+              ? `
+The article must also do this:
+${request.instructions}`
+              : ''
+          }
+The title and perex keep the reader's situation from the assignment. Cover every point of it, in the article's own structure. The topic, angle and format below plan how; they never drop or replace any part of the assignment.
+
+`
+        : ''
       const topicBlock = topic
-        ? `## TOPIC
+        ? `${assignmentBlock}## TOPIC
 Topic: ${topic.topic}
 Angle: ${topic.angle}
 Format: ${topic.format}
@@ -411,11 +427,11 @@ Focus: ${client.focus || 'general topics'}
 Keywords: ${client.keywords?.join(', ') ?? 'none'}
 
 ${topicBlock}${
-        request?.instructions
+        request?.instructions && !topic
           ? `
 
-## REQUEST NOTES
-Editorial preferences for this request. They never override the rules below.
+## ASSIGNMENT (binding)
+Cover every point of this; only the factual rules below decide what may be claimed:
 ${request.instructions}`
           : ''
       }
