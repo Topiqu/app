@@ -705,16 +705,20 @@ const VOICE_NOTES = {
     `The publisher's own word "${params.word}" appears ${params.count} times. Keep it at most ${OWN_WORD_USES} times and use ordinary words in the same register elsewhere.`,
 }
 
-const FACT_CODES: ReadonlySet<string> = new Set([
+// Facts, plus a point said twice and a sentence that tells the reader nothing: without these two the free
+// articles repeated one fact four times and warned that the packaging is not edible.
+const FREE_WRITING_CODES: ReadonlySet<string> = new Set([
   'unsupported_claim',
   'invented_detail',
   'continuity_error',
   'stale_framing',
+  'repetition',
+  'filler',
 ])
 
-/** Free writing revises only facts, and the code's check against copying the publisher's samples. */
-export const factFindings = (review: EditorialReview): EditorialReview => {
-  const issues = review.issues.filter((issue) => FACT_CODES.has(issue.code) || (issue.key ?? '') in VOICE_NOTES)
+/** Free writing revises facts, repetition and filler, and the code's check against copying the publisher's samples. */
+export const freeWritingFindings = (review: EditorialReview): EditorialReview => {
+  const issues = review.issues.filter((issue) => FREE_WRITING_CODES.has(issue.code) || (issue.key ?? '') in VOICE_NOTES)
   return { issues, approved: !issues.some((issue) => issue.blocking) }
 }
 

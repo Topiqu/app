@@ -292,7 +292,7 @@ describe('article batch items', () => {
       instructions: 'Vysvětlete, jak podlahu po létě postupně nahřát.',
     }
     const { run, writer, createArticle, log } = await setup(undefined, null, 'HIGH', { request, freeWriting: true })
-    const parts = ['answer', 'takeaways', 'faq', 'images']
+    const parts = ['answer', 'faq', 'images']
     vi.stubGlobal('FREE_WRITING_MODULES', parts)
     await run()
 

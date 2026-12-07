@@ -14,6 +14,7 @@ export const AI_MODELS = {
   articleResearch: HAIKU,
   articleWriter: LUNA,
   articleEditor: HAIKU,
+  assignmentCheck: HAIKU,
   imageCheck: HAIKU,
   imagePlan: HAIKU,
   linkedinPost: LUNA,

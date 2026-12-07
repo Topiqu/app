@@ -201,8 +201,8 @@ export const isStructureVariantFor = (format: ArticleFormat, variant: string) =>
   variant in ARTICLE_FORMATS[format].variants
 export const allowedModulesFor = (format: ArticleFormat): readonly ArticleModule[] =>
   ARTICLE_FORMATS[format].allowedModules
-/** Free writing has no format: every article gets these parts, written from the finished body. */
-export const FREE_WRITING_MODULES: readonly ArticleModule[] = ['answer', 'takeaways', 'faq', 'images']
+/** Free writing has no format: every article gets these parts. Takeaways only repeated the body. */
+export const FREE_WRITING_MODULES: readonly ArticleModule[] = ['answer', 'faq', 'images']
 
 export const selectedModulesFor = (format: ArticleFormat, modules?: readonly ArticleModule[]) => [
   ...new Set(modules ?? ARTICLE_FORMATS[format].defaultModules),

@@ -6,6 +6,7 @@ import { isAiAllowanceError } from '~~/shared/utils/aiAllowanceError'
 
 import { slotCounts } from './draftCut'
 import { repairArticleHtml } from './articleHtml'
+import { answerOpenPointsPrompt, openAssignmentPoints } from './assignmentCoverage'
 import { applyModules, buildModulePrompt, missingModules, moduleSchema } from './articleModules'
 
 export const generateArticle = async (
@@ -63,6 +64,12 @@ export const generateArticle = async (
   let editorialTokens = 0
   let editorialReview: EditorialOutcome | null = null
 
+  if (opts?.editorialReview && freeWriting) {
+    const answered = await answerOpenPoints(object, { prompt, config, audit })
+    object = answered.draft
+    editorialTokens += answered.tokens
+  }
+
   if (opts?.editorialReview) {
     try {
       const pass = await editorialPass(object, {
@@ -89,7 +96,7 @@ export const generateArticle = async (
       })
       object = pass.draft
       groundingBrief = pass.groundingBrief
-      editorialTokens = pass.tokens
+      editorialTokens += pass.tokens
       editorialReview = pass.review
     } catch (error) {
       if (isAiAllowanceError(error)) throw error
@@ -319,6 +326,38 @@ const reviseDraft = async (
  * revision fixed them, and if only removable specifics still block, delete them. Only a blocking finding
  * left after that holds the article.
  */
+/**
+ * Free writing: a point of the assignment the draft answers only vaguely gets one more writer pass, before the
+ * copy desk and the live check read it. Without it a run answered how to heat a floor with "gradually".
+ */
+const answerOpenPoints = async (
+  draft: ArticleObject,
+  input: Pick<EditorialPassInput, 'prompt' | 'config' | 'audit'>,
+): Promise<{ draft: ArticleObject; tokens: number }> => {
+  try {
+    const check = await auditArticleStep(
+      input.audit,
+      'writing',
+      () => openAssignmentPoints(input.prompt, draft),
+      (result) => ({ openPoints: result.open, tokens: result.tokens }),
+      { assignmentCheck: true },
+    )
+    if (!check.open.length) return { draft, tokens: check.tokens }
+    const answered = await auditArticleStep(
+      input.audit,
+      'writing',
+      () => generateText({ ...input.config, prompt: answerOpenPointsPrompt(input.prompt, draft, check.open) }),
+      (result) => ({ tokens: result.usage.totalTokens ?? 0, contentLength: result.output.content.length }),
+      { answersOpenPoints: true },
+    )
+    return { draft: answered.output, tokens: check.tokens + (answered.usage.totalTokens ?? 0) }
+  } catch (error) {
+    if (isAiAllowanceError(error)) throw error
+    await reportCaughtError('Assignment check failed; the draft goes on as written', error)
+    return { draft, tokens: 0 }
+  }
+}
+
 /** The FAQ and any missing summary field, written from the finished article before the copy desk reads it. */
 const writeModules = async (draft: ArticleObject, input: EditorialPassInput) => {
   const { context } = input
@@ -377,8 +416,8 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
     }),
     { pass: 1 },
   )
-  // The audit keeps every finding the desk made; free writing revises only the facts.
-  const first = input.freeWriting ? { ...reviewed, review: factFindings(reviewed.review) } : reviewed
+  // The audit keeps every finding the desk made; free writing revises only some of them.
+  const first = input.freeWriting ? { ...reviewed, review: freeWritingFindings(reviewed.review) } : reviewed
   const groundingBrief = [input.groundingBrief, first.verificationBrief].filter(Boolean).join('\n') || null
   const verification = first.verdicts ? [first.verdicts] : []
   let tokens = (first.usage.totalTokens ?? 0) + modules.tokens

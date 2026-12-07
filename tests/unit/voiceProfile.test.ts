@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   readVoiceProfile,
   voiceDirection,
+  voiceExamples,
   voiceFindings,
   type VoiceProfile,
   voiceSamplesFor,
@@ -53,6 +54,20 @@ describe('voice profile', () => {
     )
     expect(seen.size).toBeGreaterThan(3)
     expect(voiceSamplesFor(profile, 'x')).toEqual(profile.samples)
+  })
+})
+
+describe('free writing', () => {
+  it('shows every passage and what it shows, with only the rule against copying', () => {
+    const many = {
+      ...profile,
+      samples: Array.from({ length: 5 }, (_, index) => sample(`Pasáž číslo ${index + 1} z našeho blogu.`)),
+    }
+    const block = voiceExamples(many)
+    for (const passage of many.samples) expect(block).toContain(JSON.stringify(passage.text))
+    expect(block).toContain('informally')
+    expect(block).toContain('Never reuse their sentences')
+    expect(block).not.toContain('During review')
   })
 })
 

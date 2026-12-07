@@ -11,7 +11,7 @@ await stubNitroImports(
   'retrievedResearchSources',
 )
 
-const { applyRevisionEdits, factFindings, repetitionEdits, revisionUnits } =
+const { applyRevisionEdits, freeWritingFindings, repetitionEdits, revisionUnits } =
   await import('../../../server/utils/ai/articleQuality')
 const { applyModules, missingModules } = await import('../../../server/utils/ai/articleModules')
 
@@ -115,7 +115,7 @@ describe('repetition deleted by code', () => {
 })
 
 describe('free writing', () => {
-  it('revises only fact findings and the code check against copied samples', () => {
+  it('revises facts, repetition and filler, and the code check against copied samples', () => {
     const issues = [
       { code: 'tone_mismatch' as const, note: 'Too formal for the samples.', blocking: false },
       { code: 'repetition' as const, note: 'The point repeats.', blocking: false },
@@ -123,12 +123,15 @@ describe('free writing', () => {
       { code: 'tone_mismatch' as const, note: 'A run of the sample.', key: 'voiceCopied' as const, blocking: false },
       { code: 'assignment_mismatch' as const, note: 'Another genre.', blocking: true },
     ]
-    const facts = factFindings({ approved: false, issues })
+    const facts = freeWritingFindings({ approved: false, issues })
 
-    expect(facts.issues).toEqual([issues[2], issues[3]])
+    expect(facts.issues).toEqual([issues[1], issues[2], issues[3]])
     expect(facts.approved).toBe(false)
     // A style or assignment finding alone no longer holds the article.
-    expect(factFindings({ approved: false, issues: [issues[0]!, issues[4]!] })).toEqual({ approved: true, issues: [] })
+    expect(freeWritingFindings({ approved: false, issues: [issues[0]!, issues[4]!] })).toEqual({
+      approved: true,
+      issues: [],
+    })
   })
 })
 

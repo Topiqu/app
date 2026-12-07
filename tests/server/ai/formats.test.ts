@@ -151,7 +151,7 @@ describe('applyFormat', () => {
     const free = applyFormat(full, undefined, FREE_WRITING_MODULES)
 
     expect(free.answer).toBe(full.answer)
-    expect(free.keyTakeaways).toEqual(full.keyTakeaways)
+    expect(free.keyTakeaways).toEqual([])
     expect(free.faq).toEqual(full.faq)
     expect(free.images).toEqual(full.images)
     expect(free.polls).toEqual([])
