@@ -1728,6 +1728,7 @@
       "autoRelease": {
         "title": "Automatische Veröffentlichung",
         "desc": "Generierte Artikel werden als Entwürfe zur Freigabe gespeichert.",
+        "planRequired": "Die automatische Veröffentlichung ist ab dem Tarif Pro verfügbar.",
         "warning": "Artikel werden unmittelbar nach der Generierung öffentlich veröffentlicht.",
         "confirmTitle": "Automatische Veröffentlichung aktivieren?",
         "confirmMessage": "Bist du sicher? Die KI kann gelegentlich Fehler erzeugen. Wir empfehlen weiterhin, Inhalte vor der Veröffentlichung zu prüfen. Wenn diese Option aktiviert ist, werden Inhalte sofort ohne deine Freigabe veröffentlicht."

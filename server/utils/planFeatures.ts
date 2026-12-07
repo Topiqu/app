@@ -1,5 +1,6 @@
 import type { BillingPlans, ClientPlan } from '~~/generated/zenstack/models'
 
+import { hasProPlan } from '~~/shared/utils/plans'
 import { customPriceCents } from '~~/shared/utils/billingCatalog'
 import { EXTRA_TRANSLATION_LANGUAGE_PRICE_USD } from '~~/shared/utils/translationLanguages'
 
@@ -86,8 +87,13 @@ export const planFeatureSync = (plan: ClientPlan, active: FeatureCode[]): PlanFe
  * Turning it on costs a danger confirm, so leaving it `true` through a revocation would let
  * a later re-subscribe silently resume auto-publishing without anyone confirming again.
  */
-export const syncAutoRelease = async (tx: FeatureSyncDb, clientSiteId: string, active: FeatureCode[]) => {
-  if (active.includes('ARTICLE_CRONS')) return
+export const syncAutoRelease = async (
+  tx: FeatureSyncDb,
+  clientSiteId: string,
+  active: FeatureCode[],
+  plan: ClientPlan,
+) => {
+  if (active.includes('ARTICLE_CRONS') && hasProPlan(plan)) return
 
   await tx.clientSite.updateMany({
     where: { id: clientSiteId, autoRelease: true },
@@ -231,7 +237,7 @@ export const syncPlanFeatures = async (tx: FeatureSyncDb, clientSiteId: string) 
     (code) => (active.includes(code) || activate.includes(code)) && !deactivate.includes(code),
   )
 
-  await syncAutoRelease(tx, clientSiteId, nextActive)
+  await syncAutoRelease(tx, clientSiteId, nextActive, plan)
   await syncGenerationSchedule(tx, clientSiteId, nextActive)
   await syncSeoAutopilot(tx, clientSiteId, nextActive, plan)
   await recalcFeatureBilling(tx, clientSiteId, plan, site.billingPlan)

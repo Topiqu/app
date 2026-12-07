@@ -72,7 +72,8 @@
       "SPREAD": {
         "label": "Schrittweise schreiben und veröffentlichen",
         "description": "Jeder Artikel entsteht kurz vor seinem Termin und erscheint, wenn er dieselben Prüfungen wie beim Autopilot besteht. Die anderen warten auf Sie.",
-        "unavailable": "Erfordert die Veröffentlichung auf Ihrem Topiqu-Blog und die Berechtigung zum Veröffentlichen."
+        "unavailable": "Erfordert die Veröffentlichung auf Ihrem Topiqu-Blog und die Berechtigung zum Veröffentlichen.",
+        "planRequired": "Die schrittweise Veröffentlichung ist ab dem Tarif Pro verfügbar."
       },
       "DRAFTS": {
         "label": "Jetzt als Entwürfe schreiben",

@@ -38,6 +38,8 @@
       </div>
     </dl>
 
+    <KnowledgeWritingSources v-if="data" v-model="knowledgeOnly" />
+
     <KnowledgePlayground v-if="indexedCount" />
 
     <div v-if="status === 'pending' && !data" class="flex flex-col gap-3" aria-busy="true">
@@ -130,6 +132,8 @@
       </li>
     </ul>
 
+    <KnowledgeBrands />
+
     <KnowledgeAddSource
       v-model:open="addOpen"
       :initialUrl="addWebsiteUrl"
@@ -176,6 +180,12 @@ const websiteImported = computed(() => {
   )
 })
 const limits = computed(() => data.value?.limits)
+const knowledgeOnly = computed({
+  get: () => data.value?.knowledgeOnly ?? false,
+  set: (value: boolean) => {
+    if (data.value) data.value = { ...data.value, knowledgeOnly: value }
+  },
+})
 const quotaFull = computed(() => !!limits.value && limits.value.usage.sources >= limits.value.maxSources)
 const meters = computed(() => {
   if (!limits.value) return []

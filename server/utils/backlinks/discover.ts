@@ -49,7 +49,7 @@ const closeWon = async (clientSiteId: string, found: FoundBacklink[], now: Date)
 /** New pages open; an OPEN one gets fresh evidence; a decision (sent, dismissed, won) is never undone. */
 const saveOpportunities = async (
   clientSiteId: string,
-  kind: 'UNLINKED_MENTION' | 'SUPPLIER',
+  kind: BacklinkOpportunityKind,
   items: FoundOpportunity[],
   targetUrl: string,
 ) => {
@@ -96,6 +96,7 @@ export const runBacklinkDiscovery = async (clientSiteId: string, now = new Date(
       keywordMarket: true,
       focus: true,
       plan: true,
+      ownBrands: true,
     },
   })
   const allowance = backlinkAllowance(site?.plan)
@@ -103,31 +104,39 @@ export const runBacklinkDiscovery = async (clientSiteId: string, now = new Date(
   const owned = ownedHosts(site)
   const targetUrl = backlinkTarget(site)
 
-  const [mentions, suppliers] = await Promise.allSettled([
+  const [mentions, suppliers, resellers] = await Promise.allSettled([
     allowance.kinds.includes('UNLINKED_MENTION') ? findMentions(site, owned) : Promise.resolve(null),
     allowance.kinds.includes('SUPPLIER') ? findSuppliers(site, owned) : Promise.resolve(null),
+    allowance.kinds.includes('RESELLER') && site.ownBrands.length ? findResellers(site, owned) : Promise.resolve(null),
   ])
-  const failures = [mentions, suppliers].flatMap((outcome) =>
+  const failures = [mentions, suppliers, resellers].flatMap((outcome) =>
     outcome.status === 'rejected' ? [(outcome.reason as Error)?.message ?? 'failed'] : [],
   )
   for (const message of failures) console.error('[backlinks] Discovery source failed:', clientSiteId, message)
   const mentionResult = mentions.status === 'fulfilled' ? mentions.value : null
   const supplierResult = suppliers.status === 'fulfilled' ? suppliers.value : null
+  const resellerResult = resellers.status === 'fulfilled' ? resellers.value : null
+  // A shop found by both searches is a reseller: the more specific request.
+  const resold = new Set(resellerResult?.opportunities.map((item) => item.sourceUrl))
+  const mentionOpportunities = mentionResult?.opportunities.filter((item) => !resold.has(item.sourceUrl)) ?? []
 
-  const found = [...(mentionResult?.found ?? []), ...(supplierResult?.found ?? [])]
+  const found = [...(mentionResult?.found ?? []), ...(supplierResult?.found ?? []), ...(resellerResult?.found ?? [])]
   await closeWon(clientSiteId, found, now)
   const opened =
-    (mentionResult
-      ? await saveOpportunities(clientSiteId, 'UNLINKED_MENTION', mentionResult.opportunities, targetUrl)
-      : 0) +
-    (supplierResult ? await saveOpportunities(clientSiteId, 'SUPPLIER', supplierResult.opportunities, targetUrl) : 0)
-  if (mentionResult || supplierResult)
+    (mentionResult ? await saveOpportunities(clientSiteId, 'UNLINKED_MENTION', mentionOpportunities, targetUrl) : 0) +
+    (supplierResult ? await saveOpportunities(clientSiteId, 'SUPPLIER', supplierResult.opportunities, targetUrl) : 0) +
+    (resellerResult ? await saveOpportunities(clientSiteId, 'RESELLER', resellerResult.opportunities, targetUrl) : 0)
+  if (mentionResult || supplierResult || resellerResult)
     await prisma.clientSite.update({ where: { id: clientSiteId }, data: { backlinksRefreshedAt: now } })
 
-  const costUsd = Math.round(((mentionResult?.costUsd ?? 0) + (supplierResult?.costUsd ?? 0)) * 10_000) / 10_000
+  const costUsd =
+    Math.round(
+      ((mentionResult?.costUsd ?? 0) + (supplierResult?.costUsd ?? 0) + (resellerResult?.costUsd ?? 0)) * 10_000,
+    ) / 10_000
   const summary = {
     mentions: mentionResult?.searched ?? null,
     suppliers: supplierResult?.searched ?? null,
+    resellers: resellerResult?.searched ?? null,
     found: found.length,
     opened,
     failures: failures.length,

@@ -319,6 +319,30 @@ describe('unattended stories', () => {
     })
     expect(researchRequest(topic)).toEqual({ query: newsTopic.topic })
   })
+
+  it('never researches for a blog that writes only from its own materials, and tells the picker so', async () => {
+    vi.stubGlobal('aiModel', () => 'test-model')
+    const news = {
+      topic: 'Dotace na nájemní bydlení a stavebníci rodinných domů',
+      angle: 'Komu program skutečně pomůže',
+      format: 'news',
+      variant: 'breaking-brief',
+      modules: ['answer'],
+      needsResearch: true,
+      searchQuery: 'rental housing subsidy',
+      planKeyword: '',
+      theme: 'bydleni',
+      newsItem: 0,
+      aiQuestion: 0,
+    }
+    vi.mocked(generateText).mockResolvedValue({ output: news, usage: {} } as never)
+
+    const { topic } = await pickArticleTopic({ ...INPUT, knowledgeOnly: true })
+    expect(topic).toMatchObject({ needsResearch: false, searchQuery: '' })
+    expect(researchRequest(topic)).toBe(false)
+    expect(buildTopicPrompt({ ...INPUT, knowledgeOnly: true })).toContain('## OWN MATERIALS ONLY')
+    expect(buildTopicPrompt(INPUT)).not.toContain('OWN MATERIALS ONLY')
+  })
 })
 
 beforeEach(stubImports)

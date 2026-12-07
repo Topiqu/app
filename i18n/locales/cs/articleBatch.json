@@ -72,7 +72,8 @@
       "SPREAD": {
         "label": "Psát a publikovat postupně",
         "description": "Každý článek se napíše krátce před svým termínem a vyjde, pokud projde stejnými kontrolami jako u autopilota. Ostatní počkají na vás.",
-        "unavailable": "Vyžaduje publikování na blogu Topiqu a oprávnění publikovat."
+        "unavailable": "Vyžaduje publikování na blogu Topiqu a oprávnění publikovat.",
+        "planRequired": "Postupné publikování je dostupné od tarifu Pro."
       },
       "DRAFTS": {
         "label": "Napsat hned jako koncepty",

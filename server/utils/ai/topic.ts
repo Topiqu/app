@@ -99,7 +99,16 @@ export type TopicInput = {
   plannedTopics?: string[]
   controversyLevel?: string | null
   toneOfVoice?: string | null
+  /** The blog writes only from its own materials, so a topic must not depend on outside research. */
+  knowledgeOnly?: boolean
 }
+
+const KNOWLEDGE_ONLY_BLOCK = `
+## OWN MATERIALS ONLY
+This blog writes only from the publisher's own materials, without web research. Pick a topic its offer, products,
+services and know-how can carry; never news or a story that needs outside documentation. Set needsResearch to false
+and searchQuery to an empty string.
+`
 
 // Only opinion and story carry the confrontational voice, so a HIGH feed rotating evenly comes out bland.
 const voiceBlock = (input: TopicInput) => {
@@ -128,6 +137,7 @@ Editorial preferences: ${requested.instructions}`
 
 export const buildTopicPrompt = (input: TopicInput) =>
   (input.requested ? requestedBlock(input.requested) : '') +
+  (input.knowledgeOnly ? KNOWLEDGE_ONLY_BLOCK : '') +
   `
 Pick the next article topic for this blog.
 
@@ -292,9 +302,11 @@ export const pickArticleTopic = async (input: TopicInput) => {
   })
 
   // A story is a documented case and a news topic a moving one: both need research that documents them.
-  // The release gate holds a news article without research, so news always gets it.
-  const topic =
-    validated.format === 'story' || validated.format === 'news' || validated.newsItem > 0
+  // The release gate holds a news article without research, so news always gets it. A knowledge-only
+  // blog's materials are its documentation: it never researches.
+  const topic = input.knowledgeOnly
+    ? { ...validated, needsResearch: false, searchQuery: '' }
+    : validated.format === 'story' || validated.format === 'news' || validated.newsItem > 0
       ? { ...validated, needsResearch: true, searchQuery: validated.searchQuery.trim() || validated.topic }
       : validated
   return { topic, usage }

@@ -65,6 +65,7 @@ export default defineEventHandler(async (event) => {
       stripeSubscriptionId: true,
       billingProvider: true,
       billingAccountId: true,
+      knowledgeOnly: true,
       users: {
         where: { role: 'ai', deletedAt: null },
         orderBy: { createdAt: 'asc' },
@@ -84,6 +85,7 @@ export default defineEventHandler(async (event) => {
     extraTranslationLanguages: _extraTranslationLanguages,
     stripeSubscriptionId,
     billingAccountId,
+    knowledgeOnly,
     users,
     features,
     searchConsoleConnection,
@@ -226,6 +228,7 @@ export default defineEventHandler(async (event) => {
     hasActiveSubscription: !!stripeSubscriptionId,
     // Plan, seats and packs are the agency's to change, on its own page.
     agencyBilled: !!billingAccountId,
+    knowledgeOnly,
     trial: {
       state,
       endsAt,

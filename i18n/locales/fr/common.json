@@ -1728,6 +1728,7 @@
       "autoRelease": {
         "title": "Publication automatique",
         "desc": "Les articles générés seront enregistrés comme brouillons pour validation.",
+        "planRequired": "La publication automatique est disponible à partir du forfait Pro.",
         "warning": "Les articles seront publiés immédiatement après leur génération.",
         "confirmTitle": "Activer la publication automatique ?",
         "confirmMessage": "Êtes-vous sûr ? L'IA peut parfois produire des inexactitudes. Nous recommandons toujours de relire les contenus avant publication. Si cette option est activée, ils seront publiés immédiatement sans votre validation."

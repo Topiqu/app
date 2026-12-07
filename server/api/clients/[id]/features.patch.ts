@@ -106,7 +106,7 @@ export default defineEventHandler(async (event) => {
       })
       .then((r) => r.map((x) => x.feature.code as FeatureCode))
 
-    await syncAutoRelease(tx, clientId, activeFeatures)
+    await syncAutoRelease(tx, clientId, activeFeatures, lockedSite.plan)
     await syncGenerationSchedule(tx, clientId, activeFeatures)
     await syncSeoAutopilot(tx, clientId, activeFeatures, lockedSite.plan)
 

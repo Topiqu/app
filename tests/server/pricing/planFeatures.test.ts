@@ -186,7 +186,7 @@ describe('syncAutoRelease', () => {
 
   it('switches autoRelease off once scheduled generation is gone', async () => {
     const tx = makeTx()
-    await syncAutoRelease(tx as any, 'cs1', ['AI'])
+    await syncAutoRelease(tx as any, 'cs1', ['AI'], 'PRO')
 
     expect(tx.clientSite.updateMany).toHaveBeenCalledWith({
       where: { id: 'cs1', autoRelease: true },
@@ -194,16 +194,27 @@ describe('syncAutoRelease', () => {
     })
   })
 
-  it('leaves autoRelease alone while ARTICLE_CRONS is active', async () => {
+  it('leaves autoRelease alone while ARTICLE_CRONS is active on Pro and above', async () => {
     const tx = makeTx()
-    await syncAutoRelease(tx as any, 'cs1', ['AI', 'ARTICLE_CRONS'])
+    for (const plan of ['PRO', 'PREMIUM', 'CUSTOM'] as const)
+      await syncAutoRelease(tx as any, 'cs1', ['AI', 'ARTICLE_CRONS'], plan)
 
     expect(tx.clientSite.updateMany).not.toHaveBeenCalled()
   })
 
+  it('switches it off below Pro, where every article waits for approval', async () => {
+    const tx = makeTx()
+    await syncAutoRelease(tx as any, 'cs1', ['AI', 'ARTICLE_CRONS'], 'STARTER')
+
+    expect(tx.clientSite.updateMany).toHaveBeenCalledWith({
+      where: { id: 'cs1', autoRelease: true },
+      data: { autoRelease: false },
+    })
+  })
+
   it('clears it on a full revocation', async () => {
     const tx = makeTx()
-    await syncAutoRelease(tx as any, 'cs1', [])
+    await syncAutoRelease(tx as any, 'cs1', [], 'PRO')
 
     expect(tx.clientSite.updateMany).toHaveBeenCalled()
   })

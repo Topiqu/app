@@ -128,6 +128,28 @@
       "used": "Verwendet",
       "skipped": "Nicht relevant"
     },
+    "brands": {
+      "title": "Ihre Marken",
+      "description": "Tragen Sie die Marken ein, die Sie selbst herstellen. Einmal im Monat finden wir Websites und Shops, die sie nennen, aber nicht auf Ihre Website verlinken.",
+      "planRequired": "Die Suche nach Websites und Shops anhand Ihrer Marken ist ab dem Tarif Pro verfügbar.",
+      "placeholder": "Marke eingeben und Enter drücken",
+      "save": "Speichern",
+      "saved": "Marken gespeichert.",
+      "fromProducts": "Aus Ihren Produkten:",
+      "suggestion": "{brand} | {brand} · {n} Produkt | {brand} · {n} Produkte"
+    },
+    "writingSources": {
+      "title": "Woraus Topiqu schreibt",
+      "web": {
+        "label": "Aus Ihren Unterlagen und dem Internet",
+        "description": "Ihre Unterlagen haben Vorrang. Was darin fehlt, recherchiert Topiqu im Internet und prüft es."
+      },
+      "knowledge": {
+        "label": "Nur aus Ihren Unterlagen",
+        "description": "Keine Suche im Internet. Zahlen, Grenzwerte und Abläufe stammen nur von Ihnen. Allgemeine Erklärungen ergänzt Topiqu, wenn sie Ihren Unterlagen nicht widersprechen."
+      },
+      "saved": "Gespeichert."
+    },
     "sitemapProgress": "Seite {done} von {total} wird importiert",
     "sitemapImported": "{added} Seiten importiert, {skipped} übersprungen. Die Verarbeitung hat begonnen.",
     "sitemap": {

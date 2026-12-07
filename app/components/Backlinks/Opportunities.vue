@@ -24,6 +24,12 @@
         @run="run(opportunity, $event)"
       />
     </ul>
+    <p v-if="data?.allowance.kinds.includes('RESELLER') && !data.ownBrands.length" class="text-xs text-muted">
+      {{ $t('backlinks.opportunities.addBrands') }}
+      <ULink :to="localePath({ name: 'admin-knowledge', hash: '#brands' })">{{
+        $t('backlinks.opportunities.addBrandsLink')
+      }}</ULink>
+    </p>
     <p v-if="data && !data.allowance.kinds.includes('SUPPLIER')" class="text-xs text-muted">
       {{ $t('backlinks.opportunities.suppliersLocked') }}
     </p>
@@ -32,6 +38,7 @@
 
 <script setup lang="ts">
 const { t } = useI18n()
+const localePath = useLocalePath()
 const toast = useToast()
 const headingId = useId()
 const busy = shallowRef<string | null>(null)

@@ -147,6 +147,22 @@ describe('GET /api/v1/knowledge', () => {
     })
   })
 
+  it('needs the member’s right to the Knowledge page, since the brief quotes internal notes and files', async () => {
+    query = { query: 'habanero' }
+    requireTenantScope
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(createError({ statusCode: 403, message: 'Missing scope' }))
+    await expect((await route('knowledge.get'))({})).rejects.toMatchObject({ statusCode: 403 })
+    expect(tenantScopes()).toEqual([
+      ['AI_USE', 'site-1'],
+      ['ARTICLE_WRITE', 'site-1'],
+      ['TENANT_SETTINGS', 'site-1'],
+    ])
+    expect(consumeRateLimit).not.toHaveBeenCalled()
+    expect(retrieveKnowledge).not.toHaveBeenCalled()
+  })
+
   it('limits searches per site, not per IP, since each one is embedded at our cost', async () => {
     query = { query: 'habanero' }
     consumeRateLimit.mockResolvedValueOnce(false)
@@ -164,6 +180,11 @@ describe('GET /api/v1/knowledge', () => {
 
 describe('GET /api/v1/results', () => {
   beforeEach(() => {
+    vi.stubGlobal('visibilityProviderStatuses', () => [
+      { provider: 'OPENAI', configured: true },
+      { provider: 'GOOGLE', configured: true },
+      { provider: 'ANTHROPIC', configured: false },
+    ])
     db.$queryRaw
       .mockResolvedValueOnce(
         Array.from({ length: 25 }, (_, index) => ({ id: `p${index}`, name: `Product ${index}`, clicks: 2 })),
@@ -219,6 +240,27 @@ describe('GET /api/v1/results', () => {
       }),
       expect.objectContaining({ id: 'q2', answers: [] }),
     ])
+  })
+
+  it('drops the last answer of an assistant whose key was removed, as the app does', async () => {
+    db.aiVisibilityRun.findMany.mockResolvedValue([
+      {
+        promptId: 'q1',
+        provider: 'ANTHROPIC',
+        executedAt: new Date('2026-09-01'),
+        brandMentioned: true,
+        citations: [],
+      },
+    ])
+    const { data } = await (await route('results.get'))({})
+    expect(data.aiVisibility.questions[0].answers).toEqual([])
+  })
+
+  it('leaves deleted articles out of the clicks by article', async () => {
+    await (
+      await route('results.get')
+    )({})
+    expect(db.$queryRaw.mock.calls[1]![0].join('')).toContain('a."deletedAt" IS NULL')
   })
 
   it('reads no visibility on a plan without monitoring', async () => {

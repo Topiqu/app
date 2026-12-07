@@ -594,6 +594,8 @@
         "depthLabel": "Hloubka výzkumu",
         "researchFallback": "Pokračovat bez zdrojů",
         "researchOff": "bez výzkumu",
+        "knowledgeOnly": "Topiqu tu píše jen z vašich podkladů a na internetu nehledá.",
+        "knowledgeOnlySummary": "jen z podkladů",
         "modulesLabel": "Součásti článku",
         "elapsed": "Uplynulo {seconds} s",
         "reservedDuringRun": "Dočasně rezervován: {count} kredit | Dočasně rezervovány: {count} kredity | Dočasně rezervováno: {count} kreditů",

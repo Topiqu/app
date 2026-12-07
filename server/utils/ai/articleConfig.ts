@@ -243,6 +243,7 @@ export const buildArticleConfig = async (
     websiteUrl,
     voiceProfile,
     voiceProfileAt,
+    knowledgeOnly,
   } = await auditArticleStep(audit, 'configuration', () =>
     prisma.clientSite.findFirstOrThrow({
       select: {
@@ -262,6 +263,7 @@ export const buildArticleConfig = async (
         communityInsight: true,
         voiceProfile: true,
         voiceProfileAt: true,
+        knowledgeOnly: true,
       },
       where: { id: clientSiteId },
     }),
@@ -280,8 +282,20 @@ export const buildArticleConfig = async (
     voice && voiceDirection(voice, prompt),
   )
 
-  const researchQuery = researchOption === undefined ? prompt : researchOption ? researchOption.query : null
-  const knowledgeQuery = knowledgeQueryOption === undefined ? researchQuery : knowledgeQueryOption
+  // A knowledge-only blog never researches, whatever the caller asked, and always reads its knowledge:
+  // without it there is nothing to write from.
+  const researchQuery = knowledgeOnly
+    ? null
+    : researchOption === undefined
+      ? prompt
+      : researchOption
+        ? researchOption.query
+        : null
+  const knowledgeQuery = knowledgeOnly
+    ? knowledgeQueryOption || (researchOption ? researchOption.query : prompt)
+    : knowledgeQueryOption === undefined
+      ? researchQuery
+      : knowledgeQueryOption
   const selectedModules = format ? selectedModulesFor(format, modules) : null
   const youtubeRequested = selectedModules?.includes('youtube') ?? false
   const imagesRequested = selectedModules?.includes('images') ?? false
@@ -352,6 +366,11 @@ For our own products the first-party entry is the specification: state its figur
       ? `\nYou have no live search results for this article. "sources" may contain only citable first-party URLs; otherwise return it empty. Do not state specific statistics, percentages, study results or named-organisation findings that the first-party knowledge does not ground.`
       : `\nYou have no live search results for this article. Return an empty "sources" array rather than inventing URLs. Do not state specific statistics, percentages, study results or named-organisation findings you cannot ground — write about the topic without inventing figures.`
 
+  // The restriction narrows where facts come from, not how fully or confidently the article is written.
+  const knowledgeOnlyPrompt = knowledgeOnly
+    ? `\nThe publisher writes only from its own materials. Every specific fact (figure, limit, price, norm, product data, procedure, recommendation or named source) comes from the first-party knowledge${knowledgeBrief ? '' : ', and there is none for this topic, so the article states no such specifics'}. Around those facts, write as an experienced professional of the field: explain how things work and why a step matters, in general terms that hold everywhere and contradict nothing in the knowledge. Where the knowledge lacks a fact, leave the point out or write around it. Never tell the reader that something is missing from our materials, never hedge ("according to available information", "we do not state"), and never send the reader elsewhere to find it. The article is as complete, direct and confident as any other.`
+    : ''
+
   const insight = readCommunityInsight(communityInsight)
   const communityPrompt = insight
     ? `\nCommunity Insights to consider:\n- Audience mood summary: ${insight.summary}\n- Frequently discussed points: ${insight.topPoints.join(', ')}\nEnsure the article subtly addresses or acknowledges these current community feelings and discussion points where relevant.`
@@ -377,7 +396,7 @@ For our own products the first-party entry is the specification: state its figur
       Write a detailed, well-structured article based on the user prompt aiming on ${audience || 'wide audience'}.
       Use appropriate headings, subheadings, and formatting.
       ${editorialDirection}
-      ${communityPrompt}${knowledgePrompt}${researchPrompt}
+      ${communityPrompt}${knowledgePrompt}${researchPrompt}${knowledgeOnlyPrompt}
       Respond ONLY in valid JSON format with the structure:
       {
         "title": "engaging title, 30-65 characters",
@@ -496,6 +515,7 @@ For our own products the first-party entry is the specification: state its figur
   return {
     language: articleLanguage,
     articleQuality: writingQuality,
+    knowledgeOnly,
     allowGeneratedImages: allowGeneratedImages && hasAiPlan(plan) && !features?.some((feature) => !feature.isActive),
     officialMediaPages: researchResult.officialMediaPages,
     publisherMediaPages: publisherPages([...(knowledge?.linkTargets ?? []), ...(knowledge?.pages ?? [])], {

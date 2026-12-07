@@ -72,7 +72,8 @@
       "SPREAD": {
         "label": "Rédiger et publier progressivement",
         "description": "Chaque article est rédigé peu avant sa date et publié s’il passe les mêmes contrôles que le pilote automatique. Les autres vous attendent.",
-        "unavailable": "Nécessite la publication sur votre blog Topiqu et l’autorisation de publier."
+        "unavailable": "Nécessite la publication sur votre blog Topiqu et l’autorisation de publier.",
+        "planRequired": "La publication progressive est disponible à partir du forfait Pro."
       },
       "DRAFTS": {
         "label": "Rédiger maintenant en brouillons",

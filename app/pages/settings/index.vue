@@ -189,6 +189,7 @@
               v-model:schedule="releaseScheduleModel"
               v-model:autoRelease="form.autoRelease"
               v-model:aiSeriesEnabled="form.aiSeriesEnabled"
+              :plan="client?.plan ?? 'BASIC'"
               :articlesRemaining="client?.articlesRemaining ?? null"
               :articleQuality="form.articleQuality"
               :nextReleaseAt="releaseScheduleDirty ? null : (client?.nextReleaseAt ?? null)"

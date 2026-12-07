@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { reportCrmFirstArticle } from '../utils/crm'
+import { hasProPlan } from '../../shared/utils/plans'
 import { uiLanguageOf } from '../../shared/utils/language'
 import { articleWriterId } from '../utils/ai/modelRegistry'
 import { isAiAllowanceError } from '../../shared/utils/aiAllowanceError'
@@ -124,7 +125,9 @@ export const processClient = async (client: ScheduledClient, slot: Date, request
     mode,
   })
   // A release slot exists for the schedule and SPREAD batches; any other requested article never publishes itself.
-  const autoRelease = (request ? batchItem?.autoRelease === true : client.autoRelease) && client.publishToWeb
+  // The plan is checked here too, so a downgrade stops releases already planned.
+  const autoRelease =
+    (request ? batchItem?.autoRelease === true : client.autoRelease) && client.publishToWeb && hasProPlan(client.plan)
   return withArticleCreditReservation(
     client.id,
     request ? 'MANUAL_ARTICLE' : 'SCHEDULED_ARTICLE',
@@ -231,7 +234,7 @@ export const processClient = async (client: ScheduledClient, slot: Date, request
       // A feed that chases every headline stops being a blog: at most two of the last five follow the news.
       const newsLed = client.articles.slice(0, 5).filter((a) => a.newsUrl).length
       let news: Awaited<ReturnType<typeof fetchNews>> | null = null
-      if (!request && hasDataForSeo() && newsLed < 2) {
+      if (!request && hasProPlan(client.plan) && !client.knowledgeOnly && hasDataForSeo() && newsLed < 2) {
         try {
           news = await fetchNews({ ...client, language: defaultLang }, [
             client.keywords ?? [],
@@ -295,6 +298,7 @@ export const processClient = async (client: ScheduledClient, slot: Date, request
         ],
         requested: request ? { topic: request.topic, instructions: request.instructions } : undefined,
         plannedTopics: batchItem?.plannedTopics,
+        knowledgeOnly: client.knowledgeOnly,
         controversyLevel: client.aiControversyLevel,
         toneOfVoice: client.aiToneOfVoice,
       }
@@ -531,7 +535,8 @@ Respond ONLY in valid JSON (schema required).
         unit: 'words',
       }
 
-      const researchRequired = cronFormat === 'news' || topic?.needsResearch === true
+      // A knowledge-only blog never researches, so it is never held for lacking research.
+      const researchRequired = !client.knowledgeOnly && (cronFormat === 'news' || topic?.needsResearch === true)
       const review = generated.editorialReview
       const verifiedSources = review?.issues.some((issue) => issue.key === 'verificationIncomplete')
         ? []
@@ -922,6 +927,8 @@ Respond ONLY in valid JSON (schema required).
 
 const generationClientSelect = {
   id: true,
+  plan: true,
+  knowledgeOnly: true,
   articleQuality: true,
   humanHourlyRateUsd: true,
   humanWordsPerHour: true,

@@ -42,13 +42,17 @@
     "opportunities": {
       "title": "Chancen",
       "empty": "Keine Websites zum Kontaktieren.",
+      "addBrands": "Stellen Sie eigene Marken her? Dann finden wir auch Shops, die sie verkaufen.",
+      "addBrandsLink": "Marken hinzufügen",
       "suppliersLocked": "Herstellerseiten der Marken, die Sie verkaufen, suchen wir im Premium-Tarif.",
       "kind": {
         "UNLINKED_MENTION": "Erwähnung ohne Link",
+        "RESELLER": "Händler",
         "SUPPLIER": "Hersteller"
       },
       "reason": {
         "mention": "Die Seite erwähnt „{term}“, verlinkt aber nicht auf Ihre Website. Sie können den Autor bitten, einen Link hinzuzufügen.",
+        "reseller": "Dieser Shop verkauft Ihre Produkte der Marke {brand}, verlinkt aber nicht auf Ihre Website. Sie können ihn um einen Link bitten.",
         "dealers": "Der Hersteller von {brand} nennt Händler, Sie sind nicht dabei. | Der Hersteller von {brand} nennt Händler, Sie sind nicht dabei. Sie verkaufen {n} seiner Produkte. | Der Hersteller von {brand} nennt Händler, Sie sind nicht dabei. Sie verkaufen {n} seiner Produkte.",
         "official": "Die offizielle Website von {brand}. Fragen Sie, ob dort Händler genannt werden. | Die offizielle Website von {brand}. Sie verkaufen {n} seiner Produkte; fragen Sie, ob dort Händler genannt werden. | Die offizielle Website von {brand}. Sie verkaufen {n} seiner Produkte; fragen Sie, ob dort Händler genannt werden."
       },

@@ -207,7 +207,7 @@ const document = {
         'x-required-scopes': ['GENERATE'],
         summary: 'Search the publisher’s knowledge',
         description:
-          'Needs the GENERATE scope. The grounding Topiqu’s writer gets for a topic: passages of the publisher’s own pages and its products with current prices and availability, and the pages an article may link. At most 300 searches per site and hour.',
+          'Needs the GENERATE scope, and the member who created the key needs access to the Knowledge page: the passages include internal notes and files. The grounding Topiqu’s writer gets for a topic: passages of the publisher’s own pages and its products with current prices and availability, and the pages an article may link. At most 300 searches per site and hour.',
         tags: ['Agents'],
         parameters: [
           {

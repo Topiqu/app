@@ -43,6 +43,8 @@ export interface ArticleBatchOverview {
   /** ARTICLE_CRONS is active, so the autopilot levers can do anything. */
   autopilot: boolean
   autoRelease: boolean
+  /** Publishing without review (SPREAD) is Pro and above. */
+  autoReleaseAllowed: boolean
   publishToWeb: boolean
   quality: 'STANDARD' | 'HIGH' | 'ULTRA'
   credits: {

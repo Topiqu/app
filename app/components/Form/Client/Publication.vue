@@ -8,18 +8,25 @@
     <div class="overflow-hidden rounded-(--topiqu-surface-radius) border border-default bg-default">
       <div class="flex items-center gap-3 border-b border-default px-4 py-4 sm:px-5">
         <UIcon
-          :name="autoRelease ? 'mdi:publish' : 'mdi:file-document-edit-outline'"
+          :name="!allowed ? 'mdi:lock-outline' : autoRelease ? 'mdi:publish' : 'mdi:file-document-edit-outline'"
           class="hidden size-5 shrink-0 text-muted sm:block"
           aria-hidden="true"
         />
         <div class="min-w-0 flex-1">
           <p class="text-sm font-semibold text-highlighted">{{ $t('common.preferences.autoRelease.title') }}</p>
           <p class="mt-0.5 text-sm leading-5 text-muted">
-            {{ autoRelease ? $t('common.preferences.autoRelease.warning') : $t('common.preferences.autoRelease.desc') }}
+            {{
+              !allowed
+                ? $t('common.preferences.autoRelease.planRequired')
+                : autoRelease
+                  ? $t('common.preferences.autoRelease.warning')
+                  : $t('common.preferences.autoRelease.desc')
+            }}
           </p>
         </div>
         <USwitch
-          :modelValue="autoRelease"
+          :modelValue="allowed && autoRelease"
+          :disabled="!allowed"
           :aria-label="$t('common.preferences.autoRelease.title')"
           @update:modelValue="setAutoRelease($event as boolean)"
         />
@@ -73,7 +80,8 @@ import type { ArticleQuality } from '~~/shared/utils/articleQuality'
 import type { GenerationFrequency } from '~~/generated/zenstack/models'
 import type { ReleaseScheduleSettings } from '~~/shared/utils/releaseSchedule'
 
-defineProps<{
+const props = defineProps<{
+  plan: string
   articlesRemaining?: number | null
   articleQuality?: ArticleQuality
   nextReleaseAt?: string | null
@@ -83,6 +91,7 @@ const schedule = defineModel<ReleaseScheduleSettings>('schedule', { required: tr
 const autoRelease = defineModel<boolean>('autoRelease', { required: true })
 const aiSeriesEnabled = defineModel<boolean>('aiSeriesEnabled', { required: true })
 
+const allowed = computed(() => hasProPlan(props.plan))
 const confirmingAutoRelease = shallowRef(false)
 // Releasing without a review is the risky direction, so only turning it on asks first.
 const setAutoRelease = (value: boolean) => {
