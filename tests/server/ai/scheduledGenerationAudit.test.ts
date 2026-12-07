@@ -266,6 +266,23 @@ describe('article batch items', () => {
   const blocking = { code: 'missing_specifics', note: 'Name a change.', blocking: true }
   const future = new Date(Date.now() + 60 * 60_000)
 
+  it('gives the writer the request in its own words as a binding assignment, not just the picker’s rewording', async () => {
+    const request = {
+      ...batchItem(),
+      topic: 'Děti mají týden volno a venku je plískanice. Co s nimi doma dělat, aby nevisely na tabletu?',
+      instructions: 'Nabídněte několik odpolední s jedlými omalovánkami.',
+    }
+    const { run, writer } = await setup(undefined, null, 'STANDARD', { request })
+    await run()
+    const prompt = writer.mock.calls[0]![1] as string
+    expect(prompt).toContain('## ASSIGNMENT (binding)')
+    expect(prompt).toContain(request.topic)
+    expect(prompt).toContain(request.instructions)
+    expect(prompt).not.toContain('They never override the rules below')
+    // The picker's plan stays, under the assignment.
+    expect(prompt.indexOf('## ASSIGNMENT (binding)')).toBeLessThan(prompt.indexOf('## TOPIC'))
+  })
+
   it('writes the fixed topic under its own credit key and tells the picker about its siblings', async () => {
     const { run, reservation, writer } = await setup(undefined, null, 'STANDARD', { request: batchItem() })
     await expect(run()).resolves.toMatchObject({ status: 'draft' })
