@@ -223,6 +223,19 @@ describe('scheduled article row', () => {
     expect(reservation).toHaveBeenCalledTimes(1)
     expect(reservation.mock.calls[0]![1]).toBe('SCHEDULED_ARTICLE')
   })
+
+  it('cites the fact check’s web pages only where the blog may write from the web', async () => {
+    for (const [knowledgeOnly, expected] of [
+      [false, ['https://shop.test/page', 'https://web.test/check']],
+      [true, ['https://shop.test/page']],
+    ] as const) {
+      const { run, createArticle, generated } = await setup(undefined, null, 'STANDARD', { knowledgeOnly })
+      vi.stubGlobal('supportedSourceUrls', () => ['https://web.test/check'])
+      generated.sources = ['https://shop.test/page']
+      await run()
+      expect(createArticle.mock.calls[0]![0].data.sources).toEqual(expected)
+    }
+  })
 })
 
 describe('generation client', () => {
