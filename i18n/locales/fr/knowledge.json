@@ -145,8 +145,8 @@
         "description": "Vos documents passent en premier. Ce qui y manque, Topiqu le recherche sur le web et le vérifie."
       },
       "knowledge": {
-        "label": "Uniquement vos documents",
-        "description": "Aucune recherche sur le web. Les chiffres, limites et procédures viennent uniquement de vous. Les explications générales sont ajoutées si elles ne contredisent pas vos documents."
+        "label": "Vos documents et le savoir-faire du métier",
+        "description": "Aucune recherche sur le web. Ce que disent vos documents prime toujours. Ce qui manque est complété par la pratique courante du métier et vérifié avant publication."
       },
       "saved": "Enregistré."
     },

@@ -135,7 +135,7 @@ describe('independent verification of the written draft', () => {
     expect(vi.mocked(generatePlainText).mock.calls[0]![0].instructions).toContain('report LISTING DIFFERS')
   })
 
-  it('lets a knowledge-only blog’s own materials outrank every outside source in the live check', async () => {
+  it('lets a knowledge-only blog’s own materials outrank every outside source, and checks what they do not state', async () => {
     vi.mocked(generatePlainText).mockResolvedValue({
       text: `SUPPORTED: Ciri is the protagonist. ${url}`,
       sources: [{ sourceType: 'url', url }],
@@ -144,12 +144,18 @@ describe('independent verification of the written draft', () => {
     const knowledge = '[K1] Povrch podlahy nesmí překročit 27 °C.'
     await reviewArticle(draft, { ...context, knowledgeBrief: knowledge, knowledgeOnly: true })
     const strict = vi.mocked(generatePlainText).mock.calls[0]![0].instructions
-    expect(strict).toContain('outside fact on a knowledge-only blog')
+    expect(strict).toContain("This publisher's own materials outrank every outside source")
     expect(strict).toContain('This replaces the official-source exception above')
+    expect(strict).toContain("contradicts the publisher's materials")
+    // A professional's figure the materials lack is verified, not removed for being absent.
+    expect(strict).toContain('never report it merely for being absent from the materials')
+    expect(strict).not.toContain('even where the web supports it')
 
     vi.mocked(generatePlainText).mockClear()
     await reviewArticle(draft, { ...context, knowledgeBrief: knowledge })
-    expect(vi.mocked(generatePlainText).mock.calls[0]![0].instructions).not.toContain('knowledge-only')
+    expect(vi.mocked(generatePlainText).mock.calls[0]![0].instructions).not.toContain(
+      "This publisher's own materials outrank",
+    )
   })
 
   it('rejects a contradicted claim even if the copy desk approves, and supplies the correction to revision', async () => {

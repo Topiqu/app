@@ -594,7 +594,7 @@
         "depthLabel": "Profondeur de la recherche",
         "researchFallback": "Continuer sans sources",
         "researchOff": "sans recherche",
-        "knowledgeOnly": "Ici, Topiqu écrit uniquement à partir de vos documents, sans recherche sur le web.",
+        "knowledgeOnly": "Ici, Topiqu ne cherche pas sur le web : il écrit à partir de vos documents et du savoir-faire du métier.",
         "knowledgeOnlySummary": "vos documents uniquement",
         "modulesLabel": "Éléments de l'article",
         "elapsed": "Temps écoulé : {seconds} s",

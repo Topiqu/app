@@ -114,7 +114,12 @@ describe('knowledge-only writing', () => {
     expect(researchTopic).not.toHaveBeenCalled()
     expect(retrieveKnowledge).toHaveBeenCalledWith('site-1', 'Spáry v podlaze po zapnutí topení', expect.anything())
     expect(result.knowledgeOnly).toBe(true)
-    expect(result.config.instructions).toContain('The publisher writes only from its own materials')
+    expect(result.config.instructions).toContain("The publisher's own materials are the authority")
+    // The materials rule what they state; a professional's figures fill the rest instead of being left out.
+    expect(result.config.instructions).toContain(
+      'write as an experienced professional of the field from your own knowledge',
+    )
+    expect(result.config.instructions).not.toContain('Every specific fact')
     expect(result.config.instructions).toContain('never hedge')
     expect(result.config.instructions).toContain('as complete, direct and confident as any other')
   })
@@ -157,6 +162,8 @@ describe('free writing', () => {
     expect(instructions).toContain('Povrch podlahy nesmí překročit 27 °C.')
     expect(instructions).toContain('Write everything in Czech')
     expect(instructions).toContain('Never recommend another company')
+    expect(instructions).toContain('a professional of the field gives a customer')
+    expect(instructions).toContain('Never tell the reader what our materials lack')
     // The full prompt's rules, from the generic opening to the format contract, stay out.
     expect(instructions).not.toContain('Use appropriate headings')
     expect(instructions).not.toContain('resurrection')

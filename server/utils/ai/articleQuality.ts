@@ -186,10 +186,11 @@ export const AUTHOR_ACCOUNT_VERIFICATION = `
 The assignment may contain the author's own first-hand account of their project, business, customer or experience. A draft claim that restates that account is SUPPORTED as author testimony without a web source; never report it as UNSUPPORTED MATERIAL for lacking one. A specific about that case which the account does not contain (a name, amount, date, duration, quote or decision) is UNSUPPORTED MATERIAL (invented detail of the author's case). Claims about third parties, law, products or public events are verified normally even when the assignment states them.
 `.trim()
 
-// The publisher chose its own materials as the authority, so an outside source never overrules them:
-// a conflict is an audit note (LISTING DIFFERS), and a specific they do not state is removed.
+// The publisher chose its own materials as the authority, so an outside source never overrules them (a conflict is
+// an audit note, LISTING DIFFERS). What they do not state is the writer's professional knowledge, checked like any claim:
+// removing every such figure made the articles as thin as the materials.
 export const KNOWLEDGE_ONLY_VERIFICATION = `
-This publisher writes only from its own materials, which outrank every outside source here. Any claim firstPartyKnowledge states, a technical limit, procedure or rule included, is SUPPORTED; where an outside source, an official one included, states it otherwise, report LISTING DIFFERS with both values and that URL, never CONTRADICTED or UNSUPPORTED MATERIAL. This replaces the official-source exception above; the STALE exception still applies. A concrete figure, limit, price, norm, procedure step or named source that firstPartyKnowledge does not state is UNSUPPORTED MATERIAL (outside fact on a knowledge-only blog) even where the web supports it. A general explanation without such specifics is no finding.
+This publisher's own materials outrank every outside source here. Any claim firstPartyKnowledge states, a technical limit, procedure or rule included, is SUPPORTED; where an outside source, an official one included, states it otherwise, report LISTING DIFFERS with both values and that URL, never CONTRADICTED or UNSUPPORTED MATERIAL. This replaces the official-source exception above; the STALE exception still applies. A draft claim that contradicts firstPartyKnowledge is CONTRADICTED (contradicts the publisher's materials), with their value as the correction. A claim firstPartyKnowledge does not state is the writer's professional knowledge of the field: verify it like any other claim, never report it merely for being absent from the materials.
 `.trim()
 
 type ReviewDraft = {

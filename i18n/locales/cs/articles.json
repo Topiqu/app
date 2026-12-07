@@ -594,7 +594,7 @@
         "depthLabel": "Hloubka výzkumu",
         "researchFallback": "Pokračovat bez zdrojů",
         "researchOff": "bez výzkumu",
-        "knowledgeOnly": "Topiqu tu píše jen z vašich podkladů a na internetu nehledá.",
+        "knowledgeOnly": "Topiqu tu na internetu nehledá: píše z vašich podkladů a znalostí oboru.",
         "knowledgeOnlySummary": "jen z podkladů",
         "modulesLabel": "Součásti článku",
         "elapsed": "Uplynulo {seconds} s",
