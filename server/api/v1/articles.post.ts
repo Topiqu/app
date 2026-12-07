@@ -6,9 +6,11 @@ export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'X-API-Version', '1')
 
   return withIdempotency(event, key, input, async () => {
-    const { tags, coverMediaId, ...fields } = input
+    const { tags, coverMediaId, faq, ...fields } = input
     const article = await createArticle(event, {
       ...fields,
+      // A new article has no FAQ to remove, and its Json column takes no plain null.
+      ...(faq ? { faq } : {}),
       ...(await coverFromMedia(key.clientSiteId, coverMediaId)),
       tags: await resolveTagSlugs(key.clientSiteId, tags),
     })

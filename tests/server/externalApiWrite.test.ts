@@ -139,6 +139,40 @@ describe('POST /api/v1/articles', () => {
     },
   )
 
+  it('creates an article with its answer, key takeaways, FAQ and sources', async () => {
+    const parts = {
+      answer: 'Ano, ještě se dá zachránit.',
+      keyTakeaways: ['Vyfoukejte potrubí hned.', 'Na jaře zkontrolujte ventily.'],
+      faq: [{ question: 'Je pozdě?', answer: 'Většinou ne.' }],
+      sources: ['https://www.example.cz/zazimovani'],
+    }
+    const calls = stubRoute({ title: 'Hello', ...parts }, ['READ', 'WRITE'])
+    await (
+      await route()
+    )({})
+    expect(calls.createArticle).toHaveBeenCalledWith({}, expect.objectContaining(parts))
+  })
+
+  it('leaves out a null FAQ on a new article, whose Json column takes no plain null', async () => {
+    const calls = stubRoute({ title: 'Hello', faq: null }, ['READ', 'WRITE'])
+    await (
+      await route()
+    )({})
+    expect(calls.createArticle.mock.calls[0]![1]).not.toHaveProperty('faq')
+  })
+
+  it.each([
+    ['a source that is not a web page', { sources: ['javascript:alert(1)'] }],
+    ['an ftp source', { sources: ['ftp://example.cz/file'] }],
+    ['more than 20 key takeaways', { keyTakeaways: Array.from({ length: 21 }, (_, i) => `Bod ${i}`) }],
+    ['a question without an answer', { faq: [{ question: 'Je pozdě?', answer: ' ' }] }],
+    ['an answer over 600 characters', { answer: 'x'.repeat(601) }],
+  ])('rejects %s', async (_label, part) => {
+    const calls = stubRoute({ title: 'Hello', ...part }, ['READ', 'WRITE'])
+    await expect((await route())({})).rejects.toBeTruthy()
+    expect(calls.createArticle).not.toHaveBeenCalled()
+  })
+
   it('rejects fields the editor owns', async () => {
     const calls = stubRoute({ title: 'Hello', aiInvolvement: 'NONE', userId: 'someone' }, ['READ', 'WRITE'])
     await expect((await route())({})).rejects.toBeTruthy()
@@ -240,6 +274,16 @@ describe('PATCH /api/v1/articles/:id', () => {
       await route()
     )({})
     expect(publisher.updateArticle).toHaveBeenCalledOnce()
+  })
+
+  it('edits or removes the answer, key takeaways, FAQ and sources through the editor path', async () => {
+    const changes = { answer: null, keyTakeaways: [], faq: null, sources: ['https://www.example.cz/a'] }
+    const calls = stubRoute(changes, ['READ', 'WRITE'])
+    vi.stubGlobal('prisma', { article: { findFirst: vi.fn().mockResolvedValue({ editVersion: 3 }) } })
+    await (
+      await route()
+    )({})
+    expect(calls.updateArticle).toHaveBeenCalledWith({}, 'article-1', { ...changes, expectedVersion: 3 })
   })
 
   it('refuses an empty update', async () => {

@@ -94,7 +94,7 @@ export const MCP_TOOLS: McpTool[] = [
     scope: 'WRITE',
     readOnly: false,
     description:
-      'Saves an article you wrote. `content` is HTML and is sanitized. It is a draft unless `status` is `published` or `releaseAt` is set, and those need a key with the PUBLISH scope: publishing puts the article on the public site. Ask the person before you publish.',
+      'Saves an article you wrote. `content` is HTML and is sanitized. `answer`, `keyTakeaways`, `faq` and `sources` fill the parts shown around the body. It is a draft unless `status` is `published` or `releaseAt` is set, and those need a key with the PUBLISH scope: publishing puts the article on the public site. Ask the person before you publish.',
     input: z.object({ requestId: requestId.optional(), article: apiArticleCreateSchema }),
     call: ({ requestId, article }) => ({
       method: 'POST',
@@ -109,7 +109,7 @@ export const MCP_TOOLS: McpTool[] = [
     scope: 'WRITE',
     readOnly: false,
     description:
-      'Changes the fields you send and keeps the rest. Send `expectedVersion` from `get_article` so you do not overwrite an edit made meanwhile. Changing `status` or `releaseAt`, or editing a published article, needs the PUBLISH scope and changes the public site.',
+      'Changes the fields you send and keeps the rest; `null` or an empty list removes `answer`, `keyTakeaways`, `faq` or `sources`. Send `expectedVersion` from `get_article` so you do not overwrite an edit made meanwhile. Changing `status` or `releaseAt`, or editing a published article, needs the PUBLISH scope and changes the public site.',
     input: z.object({ id, changes: apiArticleUpdateSchema }),
     call: ({ id, changes }) => ({ method: 'PATCH', path: `/articles/${id}`, body: changes }),
   }),
