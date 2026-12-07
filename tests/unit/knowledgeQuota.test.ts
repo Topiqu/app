@@ -11,8 +11,9 @@ describe('knowledge quotas and freshness', () => {
     expect(knowledgeQuota('PRO').maxSources).toBeLessThan(knowledgeQuota('PREMIUM').maxSources)
     expect(knowledgeQuota('PREMIUM').maxCharacters).toBeLessThan(knowledgeQuota('CUSTOM').maxCharacters)
     expect(knowledgeQuota('BASIC').maxProducts).toBe(0)
-    // Product feeds start at PRO.
-    expect(knowledgeQuota('STARTER').maxProducts).toBe(0)
+    // Any quota above zero offers the feed source, so the entry AI plan must keep one.
+    expect(knowledgeQuota('STARTER').maxProducts).toBeGreaterThan(0)
+    expect(knowledgeQuota('STARTER').maxProducts).toBeLessThan(knowledgeQuota('PRO').maxProducts)
     expect(knowledgeQuota('PRO').maxProducts).toBeLessThan(knowledgeQuota('PREMIUM').maxProducts)
     expect(knowledgeQuota('PREMIUM').maxProducts).toBeLessThan(knowledgeQuota('CUSTOM').maxProducts)
   })

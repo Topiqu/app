@@ -8,6 +8,7 @@ vi.stubGlobal('TENANT_SCOPES', TENANT_SCOPES)
 const {
   actAsApiKeyMember,
   apiKeyTenantScopes,
+  authenticateApiKey,
   createApiKeySecret,
   hashApiKey,
   requireApiKey,
@@ -81,6 +82,8 @@ describe('API key scopes', () => {
 
   it('asks the creator only for what the key can do', () => {
     expect(requiredTenantScopes(['READ'])).toEqual([])
+    expect(requiredTenantScopes(['READ', 'ANALYTICS'])).toEqual(['ANALYTICS_READ'])
+    expect(apiKeyTenantScopes(['READ', 'ANALYTICS'], ['ARTICLE_WRITE'])).toEqual([])
     expect(requiredTenantScopes(['READ', 'WRITE', 'PUBLISH', 'GENERATE'])).toEqual([
       'ARTICLE_WRITE',
       'ARTICLE_PUBLISH',
@@ -144,6 +147,26 @@ describe('requireApiKey', () => {
     consumeRateLimit.mockResolvedValue(false)
     await expect(requireApiKey(event({ 'x-api-key': 'sk_x' }), 'READ')).rejects.toMatchObject({ statusCode: 429 })
     expect(consumeRateLimit).toHaveBeenCalledWith('api-key:key-1', 120, 60)
+  })
+
+  it('takes the key as a bearer token too, which is all an MCP client can send', async () => {
+    const secret = `sk_${'a1'.repeat(32)}`
+    await requireApiKey(event({ authorization: `Bearer ${secret}` }), 'READ')
+    expect(findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { hash: hashApiKey(secret) } }))
+  })
+
+  it.each(['Bearer session-token-of-a-reader', 'Basic c2tfYWJj', 'sk_abc'])(
+    'does not read %j as an API key',
+    async (authorization) => {
+      await expect(requireApiKey(event({ authorization }), 'READ')).rejects.toMatchObject({ statusCode: 401 })
+      expect(findUnique).not.toHaveBeenCalled()
+    },
+  )
+
+  it('authenticates without a scope only where each operation checks its own', async () => {
+    const { key } = await authenticateApiKey(event({ 'x-api-key': 'sk_x' }))
+    expect(key.scopes).toEqual(['READ', 'WRITE'])
+    expect(consumeRateLimit).toHaveBeenCalledTimes(1)
   })
 })
 

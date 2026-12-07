@@ -337,6 +337,19 @@ describe('grounded preparation', () => {
     expect(vi.mocked(generateText).mock.calls[0]![0].prompt).toContain('Ověřený postup')
     expect(providers.researchTopic).toHaveBeenCalledWith('káva doma', 'standard', false)
   })
+  it('grounds a knowledge-only blog’s update in its own knowledge, never in web research', async () => {
+    const retrieveKnowledge = vi.fn().mockResolvedValue({
+      brief: 'Ověřený postup podle našeho technika',
+      publicUrls: ['https://kava.cz/postup'],
+      tokens: 30,
+    })
+    vi.stubGlobal('retrieveKnowledge', retrieveKnowledge)
+    const result = await draftContentEdit(action, original, keywordLocation('cs', null), true)
+    expect(providers.researchTopic).not.toHaveBeenCalled()
+    expect(retrieveKnowledge).toHaveBeenCalledWith('site1', 'káva doma', { language: original.language })
+    expect(vi.mocked(generateText).mock.calls[0]![0].prompt).toContain("## GROUNDING (the publisher's own knowledge")
+    expect(result.proposal.sources).toEqual(['https://kava.cz/postup'])
+  })
   it('refuses missing SERP or unsupported research before writing', async () => {
     providers.dataForSeo.mockResolvedValueOnce({ cost: 0.002, result: { items: [] } })
     await expect(draftContentEdit(action, original, keywordLocation('cs', null))).rejects.toThrow('search results')

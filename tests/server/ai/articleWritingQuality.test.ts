@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubNitroImports } from '../../helpers/nitroImports'
 import { ARTICLE_QUALITY_EFFORT, ARTICLE_QUALITY_LEVELS } from '../../../shared/utils/articleQuality'
 
+// The config reads the publisher's own writing from the database; these tests have none.
+vi.mock('../../../server/utils/ai/voiceProfile', () => ({ voiceProfileFor: async () => null }))
+
 async function stubImports() {
   await stubNitroImports(import('../../../server/utils/ai/reasoning'), 'aiReasoning')
   await stubNitroImports(import('../../../server/utils/ai/insight'), 'insightSchema')
@@ -74,6 +77,46 @@ describe('article quality configuration', () => {
     const { config } = await buildArticleConfig('site-1', 'A useful article', { research: false })
     expect(model).toHaveBeenCalledWith('articleWriter', 'gpt-6-luna')
     expect(effortOf(config)).toBe('high')
+  })
+})
+
+describe('knowledge-only writing', () => {
+  it('reads the knowledge instead of researching, and keeps the article as full and direct as any other', async () => {
+    setup('STANDARD')
+    vi.stubGlobal('prisma', {
+      clientSite: {
+        findFirstOrThrow: async () => ({
+          language: 'cs',
+          plan: 'PRO',
+          features: [{ isActive: true }],
+          articleQuality: 'STANDARD',
+          knowledgeOnly: true,
+        }),
+      },
+      knowledgeSource: { findMany: async () => [] },
+      externalPublication: { findMany: async () => [] },
+    })
+    const researchTopic = vi.fn()
+    const retrieveKnowledge = vi.fn(async () => ({
+      brief: '[K1] Povrch podlahy nesmí překročit 27 °C.',
+      publicUrls: [],
+      linkTargets: [],
+      pages: [],
+      used: [],
+      names: [],
+      tokens: 0,
+    }))
+    vi.stubGlobal('researchTopic', researchTopic)
+    vi.stubGlobal('retrieveKnowledge', retrieveKnowledge)
+
+    // An editor run asks for research and no knowledge; the blog's setting wins on both.
+    const result = await buildArticleConfig('site-1', 'Spáry v podlaze po zapnutí topení', { knowledgeQuery: null })
+    expect(researchTopic).not.toHaveBeenCalled()
+    expect(retrieveKnowledge).toHaveBeenCalledWith('site-1', 'Spáry v podlaze po zapnutí topení', expect.anything())
+    expect(result.knowledgeOnly).toBe(true)
+    expect(result.config.instructions).toContain('The publisher writes only from its own materials')
+    expect(result.config.instructions).toContain('never hedge')
+    expect(result.config.instructions).toContain('as complete, direct and confident as any other')
   })
 })
 

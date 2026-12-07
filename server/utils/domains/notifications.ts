@@ -23,7 +23,7 @@ export const domainAdminNotifications = async (clientSiteId: string, key: string
         userId: member.userId,
         type: 'SYSTEM' as const,
         message,
-        link: `/${uiLanguageOf(member.user.language)}/settings?tab=branding`,
+        link: `/${uiLanguageOf(member.user.language)}/settings?tab=domain`,
       }
     }),
   )

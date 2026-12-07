@@ -25,17 +25,18 @@
           "15 crédits pour articles par mois ; ceux non utilisés sont reportés (jusqu’à 30)",
           "Génération par IA et publication planifiée",
           "Domaine personnalisé et optimisation SEO",
+          "Flux de produits jusqu’à 50 produits",
           "Des articles supplémentaires à tout moment grâce aux packs"
         ]
       },
       "toPro": {
         "title": "Développez votre blog avec l’offre PRO",
-        "description": "Tout ce qui est inclus dans STARTER, plus Search Console, les traductions et un flux de produits.",
+        "description": "Tout ce qui est inclus dans STARTER, plus Search Console, les traductions et Shopify.",
         "features": [
           "50 crédits pour articles par mois ; ceux non utilisés sont reportés (jusqu’à 100)",
           "Search Console et suggestions de mise à jour des articles",
           "Traductions en 2 langues incluses",
-          "Flux de produits, backlinks et Shopify"
+          "Jusqu’à 500 produits du flux, backlinks et Shopify"
         ]
       },
       "toPremium": {

@@ -6,7 +6,7 @@ const API = resolve(process.cwd(), 'server/api')
 // `createArticle` / `updateArticle` / `deleteArticle` check the tenant scope inside; `requireApiKey` (and
 // `requireWebhookApiAccess`, which starts with it) scopes an API request to its key's tenant.
 const GUARD =
-  /createArticle|updateArticle|deleteArticle|requireApiKey|requireWebhookApiAccess|requireTenantScope|requireTenantMember|requireArticleAccess|requireArticleBatchAccess|hasTenantScope|requireDomainAccess|requireShopifyAccess|requireWebhookAccess|requireKnowledgeAccess|requirePublicationDraft|resolveAiUser|createIntegrationTicket|requireIntegrationActor|requireAgencyMember/
+  /createArticle|updateArticle|deleteArticle|requireApiKey|authenticateApiKey|requireWebhookApiAccess|requireTenantScope|requireTenantMember|requireArticleAccess|requireArticleBatchAccess|hasTenantScope|requireDomainAccess|requireShopifyAccess|requireWebhookAccess|requireKnowledgeAccess|requirePublicationDraft|resolveAiUser|createIntegrationTicket|requireIntegrationActor|requireAgencyMember/
 
 // Routes that write without a tenant scope, each for a reason that is not "nobody checked".
 const exempt: Record<string, string> = {
@@ -40,6 +40,7 @@ const exempt: Record<string, string> = {
   'consent/analytics.delete.ts': 'visitor consent',
   'articles/draft/index.delete.ts': 'own recovery draft, pinned to user and tenant',
   'articles/[id]/feedback.post.ts': 'reader action',
+  'articles/[id]/product-click.post.ts': 'reader action',
   'articles/[id]/reaction.post.ts': 'reader action',
   'articles/[id]/share.post.ts': 'reader action',
   'articles/[id]/view.post.ts': 'reader action',

@@ -49,7 +49,7 @@ export const agencyAllowances = ({ blogs, premium, blocks }: AgencyQuantities) =
   SEO: blogs * AGENCY_SEO_MICROS_PER_BLOG + premium * AGENCY_SEO_MICROS_PER_PREMIUM,
   TRANSLATION: blocks * 60 + premium * AGENCY_TRANSLATIONS_PER_PREMIUM,
   EDIT: blocks * 200,
-  VISIBILITY: premium * AI_ALLOWANCES.PREMIUM.VISIBILITY,
+  VISIBILITY: premium * AI_ALLOWANCES.PREMIUM.VISIBILITY + (blogs - premium) * AI_ALLOWANCES.PRO.VISIBILITY,
 })
 
 /** Which slot the blogs' plans lack, if any. `plans` lists every blog billed by the agency. */

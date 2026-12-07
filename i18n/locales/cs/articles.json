@@ -114,7 +114,7 @@
         "MISSING": "Tento článek zatím nemá překlad do tohoto jazyka.",
         "PENDING": "Zařazeno do fronty — naplánovaná úloha překlad brzy zpracuje.",
         "TRANSLATING": "Překlad právě probíhá.",
-        "FAILED": "Poslední pokus o překlad selhal. Zkus to znovu.",
+        "FAILED": "Poslední pokus o překlad selhal. Zkuste to znovu.",
         "STALE": "Zdrojový článek se změnil, překlad se vygeneruje znovu.",
         "READY": "Tento překlad zatím nemá obsah.",
         "PUBLISHED": "Tento překlad zatím nemá obsah.",
@@ -594,9 +594,11 @@
         "depthLabel": "Hloubka výzkumu",
         "researchFallback": "Pokračovat bez zdrojů",
         "researchOff": "bez výzkumu",
+        "knowledgeOnly": "Topiqu tu píše jen z vašich podkladů a na internetu nehledá.",
+        "knowledgeOnlySummary": "jen z podkladů",
         "modulesLabel": "Součásti článku",
         "elapsed": "Uplynulo {seconds} s",
-        "reservedDuringRun": "Dočasně rezervováno: {count} kreditů",
+        "reservedDuringRun": "Dočasně rezervován: {count} kredit | Dočasně rezervovány: {count} kredity | Dočasně rezervováno: {count} kreditů",
         "writerIdleError": "Generování se zastavilo: 45 sekund nepřišel žádný text. Zkuste to znovu.",
         "writerDeadlineError": "Generování bylo zastaveno: za {minutes} minut psaní nevznikl text, který by šlo dokončit.",
         "writerThinkingError": "Generování bylo zastaveno: model ani po {minutes} minutách přemýšlení nezačal psát. Zkuste to znovu.",
@@ -675,7 +677,7 @@
         },
         "youtubeHint": "Video se vloží pouze tehdy, když rešerše najde ověřený odkaz na YouTube.",
         "reservationLabel": "Jak se články odečítají",
-        "reservationSummary": "Před spuštěním se rezervuje {count} kreditů. Kontrola i jedna automatická oprava jsou v ceně.",
+        "reservationSummary": "Před spuštěním se rezervuje {count} kredit. Kontrola i jedna automatická oprava jsou v ceně. | Před spuštěním se rezervují {count} kredity. Kontrola i jedna automatická oprava jsou v ceně. | Před spuštěním se rezervuje {count} kreditů. Kontrola i jedna automatická oprava jsou v ceně.",
         "billingDetails": "Podrobnosti účtování",
         "billingExplanation": "Kredity se odečtou za hotový článek. Při technické chybě se vrátí celá rezervace. Zastavené generování se účtuje jen tehdy, když zůstane uložený použitelný text.",
         "reviewFailed": "Článek neprošel redakční kontrolou ani po opravě.",
@@ -854,6 +856,8 @@
             },
             "repeatedTableSubjects": "Tabulka opakuje řádky pro: {subjects}. Každá položka patří do jednoho řádku.",
             "storyList": "Příběh obsahuje seznam. Převyprávějte ho tak, aby hlavní postava možnosti zvážila a jednala.",
+            "voiceCopied": "Článek opakuje slova z vaší ukázky („{phrase}“). Řekněte to jinak.",
+            "voiceOveruse": "Vaše slovo „{word}“ je v článku {count}×. Ponechte ho nejvýš dvakrát.",
             "correctClaim": "Opravte nebo odstraňte toto tvrzení: {claim}",
             "verificationIncomplete": "Ověření faktů nedoběhlo. Před publikací fakta zkontrolujte.",
             "reviewUnavailable": "Automatická kontrola nedoběhla.",
@@ -869,7 +873,7 @@
           "description": "Vytvořte článek z tématu včetně rešerše, zdrojů, obrázků a kontroly faktů.",
           "cta": "Zobrazit plány"
         },
-        "insufficientCredits": "Tento článek potřebuje {required} kreditů. K dispozici máte {available}."
+        "insufficientCredits": "Tento článek potřebuje {required} kredit. K dispozici máte {available}. | Tento článek potřebuje {required} kredity. K dispozici máte {available}. | Tento článek potřebuje {required} kreditů. K dispozici máte {available}."
       },
       "drafts": {
         "loadDrafts": "Načíst koncepty",

@@ -18,7 +18,7 @@ export const billingReturnUrl = async (
   origin: unknown,
   suppliedLocale?: unknown,
   accountLocale?: unknown,
-  tab: 'billing' | 'ai' | 'agency' = 'billing',
+  tab: 'billing' | 'content' | 'agency' = 'billing',
 ) => {
   const returnOrigin = await billingReturnOrigin(event, origin)
   if (suppliedLocale !== undefined && !isLanguage(suppliedLocale)) {

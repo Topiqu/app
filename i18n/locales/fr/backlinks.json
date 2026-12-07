@@ -3,6 +3,7 @@
     "title": "Backlinks",
     "description": "Découvrez qui renvoie vers votre site et où vous pourriez obtenir d’autres liens.",
     "refresh": "Relancer la recherche",
+    "search": "Rechercher",
     "running": "Recherche des pages…",
     "started": "La recherche est en cours. Les résultats apparaîtront ici d’ici quelques minutes.",
     "refreshedAt": "Dernière recherche le {date}",
@@ -41,13 +42,17 @@
     "opportunities": {
       "title": "Opportunités",
       "empty": "Aucun site à contacter.",
+      "addBrands": "Vous fabriquez vos propres marques ? Nous trouverons aussi les boutiques qui les vendent.",
+      "addBrandsLink": "Ajouter des marques",
       "suppliersLocked": "Les pages des fabricants des marques que vous vendez sont recherchées avec le forfait Premium.",
       "kind": {
         "UNLINKED_MENTION": "Mention sans lien",
+        "RESELLER": "Revendeur",
         "SUPPLIER": "Fabricant"
       },
       "reason": {
         "mention": "La page cite « {term} » mais ne renvoie pas vers votre site. Vous pouvez demander à l’auteur d’ajouter un lien.",
+        "reseller": "Cette boutique vend vos produits {brand} mais ne renvoie pas vers votre site. Vous pouvez lui demander un lien.",
         "dealers": "Le fabricant {brand} liste ses revendeurs et vous n’en faites pas partie. | Le fabricant {brand} liste ses revendeurs et vous n’en faites pas partie. Vous vendez {n} de ses produits. | Le fabricant {brand} liste ses revendeurs et vous n’en faites pas partie. Vous vendez {n} de ses produits.",
         "official": "Le site officiel de {brand}. Demandez s’il liste ses revendeurs. | Le site officiel de {brand}. Vous vendez {n} de ses produits ; demandez s’il liste ses revendeurs. | Le site officiel de {brand}. Vous vendez {n} de ses produits ; demandez s’il liste ses revendeurs."
       },

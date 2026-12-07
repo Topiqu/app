@@ -1,10 +1,12 @@
 import type { Language } from '~~/generated/zenstack/models'
+import type { VoiceProfile } from '~~/shared/utils/voiceProfile'
 import type { GenerationReviewStage } from '~~/shared/utils/articleGeneration'
 
 import { z } from 'zod'
 import { load } from 'cheerio'
 import { fitText } from '~~/shared/utils/articleOptimization'
 import { isAiAllowanceError } from '~~/shared/utils/aiAllowanceError'
+import { OWN_WORD_USES, voiceFindings } from '~~/shared/utils/voiceProfile'
 import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output, type LanguageModelUsage } from 'ai'
 
 import { repairArticleHtml } from './articleHtml'
@@ -113,6 +115,8 @@ export type ReviewNoteKey =
   | `module.${string}`
   | 'repeatedTableSubjects'
   | 'storyList'
+  | 'voiceCopied'
+  | 'voiceOveruse'
   | 'correctClaim'
   | 'verificationIncomplete'
   | 'reviewUnavailable'
@@ -182,6 +186,12 @@ export const AUTHOR_ACCOUNT_VERIFICATION = `
 The assignment may contain the author's own first-hand account of their project, business, customer or experience. A draft claim that restates that account is SUPPORTED as author testimony without a web source; never report it as UNSUPPORTED MATERIAL for lacking one. A specific about that case which the account does not contain (a name, amount, date, duration, quote or decision) is UNSUPPORTED MATERIAL (invented detail of the author's case). Claims about third parties, law, products or public events are verified normally even when the assignment states them.
 `.trim()
 
+// The publisher chose its own materials as the authority, so an outside source never overrules them:
+// a conflict is an audit note (LISTING DIFFERS), and a specific they do not state is removed.
+export const KNOWLEDGE_ONLY_VERIFICATION = `
+This publisher writes only from its own materials, which outrank every outside source here. Any claim firstPartyKnowledge states, a technical limit, procedure or rule included, is SUPPORTED; where an outside source, an official one included, states it otherwise, report LISTING DIFFERS with both values and that URL, never CONTRADICTED or UNSUPPORTED MATERIAL. This replaces the official-source exception above; the STALE exception still applies. A concrete figure, limit, price, norm, procedure step or named source that firstPartyKnowledge does not state is UNSUPPORTED MATERIAL (outside fact on a knowledge-only blog) even where the web supports it. A general explanation without such specifics is no finding.
+`.trim()
+
 type ReviewDraft = {
   title: string
   perex: string
@@ -201,10 +211,14 @@ export type ReviewContext = {
   researchBrief: string | null
   knowledgeBrief?: string | null
   editorialDirection?: string
+  /** The publisher's own passages: code checks the article against them for lifted phrases. */
+  voice?: VoiceProfile | null
   format?: string
   modules?: readonly string[]
   abortSignal?: AbortSignal
   verifyFacts?: boolean
+  /** The blog writes only from its knowledge base: its entries outrank every outside source. */
+  knowledgeOnly?: boolean
   /** A pass after revision: the claims were already verified live, only new specifics are in question. */
   factsChecked?: boolean
   /** The author asked for this in the editor, so an invented illustrative narrative is allowed. */
@@ -302,7 +316,7 @@ Limit factual repairs to the claims the findings actually identify. Do not dilut
 For assignment_mismatch, restore the assigned stance, genre and explicitly requested tone across the title, perex and body. Replace unsolicited civility or nonviolence lessons with the requested substantive argument. Do not merely add a swear word to an article that still argues against the assignment. Preserve factual corrections and do not invent allegations or threats to sound aggressive.
 For tone_mismatch, rewrite the named passages in the voice the authorial policy sets: where it asks for force, restore it and delete concessions that soften the position; where it asks for restraint, replace the unrequested verdict, polemic or irony with explanation; where it asks for a warm, personal, playful or emotional voice, rewrite each named paragraph whole as the publisher speaking to the reader. Keep the facts, figures, names, links, structure and every other passage, and add no fact.
 For missing_specifics caused by a circular or empty angle, rebuild the thesis and section progression from the available facts. Replace repeated caveats with a substantive comparison, mechanism, counterargument or conditional consequence appropriate to the requested format. Merely paraphrasing the same absence of confirmation is not a revision. Keep valid authorial reasoning and the requested strength of opinion; do not turn a supported argument into a neutral fact inventory.
-New text states only facts from the research brief, the verification or the assignment; never introduce a number, date, quotation or name they do not contain.
+New text states only facts from the research brief, the first-party knowledge, the verification or the assignment; never introduce a number, date, quotation or name they do not contain.
 ${OBLIGATION_SCOPE_RULE}
 ${SOURCE_CONFLICT_RULE}
 ${AUTHORIAL_REASONING}
@@ -683,10 +697,30 @@ const BLOCKABLE_CODES = new Set([
   'assignment_mismatch',
 ])
 
-/** Checked in code, so the same rules hold before and after a revision. Always blocking. */
-const structureIssues = (draft: ReviewDraft, context: Pick<ReviewContext, 'modules' | 'researchBrief' | 'format'>) => {
+const VOICE_NOTES = {
+  voiceCopied: (params: Record<string, string>) =>
+    `The article repeats a run of words from the publisher's own sample text ("${params.phrase}"). Say it in new words, in the same register.`,
+  voiceOveruse: (params: Record<string, string>) =>
+    `The publisher's own word "${params.word}" appears ${params.count} times. Keep it at most ${OWN_WORD_USES} times and use ordinary words in the same register elsewhere.`,
+}
+
+/** Checked in code, so the same rules hold before and after a revision. */
+const structureIssues = (
+  draft: ReviewDraft,
+  context: Pick<ReviewContext, 'modules' | 'researchBrief' | 'format' | 'voice'>,
+) => {
   const requested = new Set(context.modules ?? [])
   const requiredStructureIssues: ReviewIssue[] = []
+  // An imitation is a tone finding: it is revised, never a reason to hold the article.
+  for (const finding of context.voice ? voiceFindings(draft.content, context.voice) : [])
+    requiredStructureIssues.push({
+      code: 'tone_mismatch',
+      note: VOICE_NOTES[finding.key](finding.params),
+      key: finding.key,
+      params: finding.params,
+      passages: finding.passages,
+      blocking: false,
+    })
   const requireModule = (module: string, delivered: boolean, note: string, blocking = true) => {
     if (requested.has(module) && !delivered)
       requiredStructureIssues.push({ code: 'broken_structure', note, key: `module.${module}`, blocking })
@@ -742,7 +776,7 @@ const structureIssues = (draft: ReviewDraft, context: Pick<ReviewContext, 'modul
   }
   return requiredStructureIssues
 }
-const STRUCTURE_KEYS = /^(?:module\.|storyList$|repeatedTableSubjects$)/
+const STRUCTURE_KEYS = /^(?:module\.|storyList$|repeatedTableSubjects$|voiceCopied$|voiceOveruse$)/
 
 const normalText = (text: string) => text.replace(/\s+/g, ' ').trim().toLocaleLowerCase()
 
@@ -826,7 +860,7 @@ ${AUTHOR_ACCOUNT_VERIFICATION}${
             ? `
 firstPartyKnowledge is the publisher's own material, dated per entry. A claim about the publisher's own products, pricing, customers or internal figures that it supports is SUPPORTED without a web source; never report it as UNSUPPORTED MATERIAL for lacking one. A technical figure of our own product (output, capacity, dimensions, consumption, heated space) that its product entry gives is our specification: when a manufacturer or other source states it differently, report LISTING DIFFERS with both values and that URL, never CONTRADICTED or UNSUPPORTED MATERIAL. Two exceptions: a time-sensitive claim (price, plan, availability, current counts) resting only on an entry marked STALE is UNSUPPORTED MATERIAL (stale first-party knowledge); and when a retrieved official source contradicts any other first-party knowledge about the publisher, report UNSUPPORTED MATERIAL (first-party and web conflict, needs human confirmation) rather than choosing a side.`
             : ''
-        }`,
+        }${context.knowledgeOnly ? KNOWLEDGE_ONLY_VERIFICATION : ''}`,
         prompt: JSON.stringify({
           assignment: context.prompt,
           draft,
@@ -927,7 +961,7 @@ ${
 - Evaluate original reasoning on its stated premises and logic, not whether a source states the conclusion verbatim. Respect the requested controversy level and format: a sharp, supported contrast or a clearly conditional theory is useful content, not a factual defect. Do not demand more neutrality than the controversy level asks for.
 - Avoid excessive recaps, but allow a short useful summary. Dedicated perex, answer, key-takeaway and FAQ fields and a table may overlap with the body by design; repetition is two body passages saying the same thing, with the later one quoted in excerpt.
 - Dates appear only when the date changes the fact. Phrases such as "for readers in September 2026" are stale framing unless that month creates a real deadline or condition.
-- The prose never turns missing research into copy such as "available sources do not confirm", "the exact extent must be assessed individually", or repeated advice to check elsewhere. Missing evidence means omitting or narrowing the claim. Report each such passage outside the exceptions of the authorial policy above as hedging, naming the sentence to delete or replace with a supported fact.
+- The prose never turns missing research into copy such as "available sources do not confirm", "the exact extent must be assessed individually", "our materials do not cover this", or repeated advice to check elsewhere. Missing evidence means omitting or narrowing the claim. Report each such passage outside the exceptions of the authorial policy above as hedging, naming the sentence to delete or replace with a supported fact.
 - A passage listing which outlets or authorities give which date, figure or rule is hedging: name it and the single best-supported value (primary or official source first) that replaces it.
 - When the research brief contains named examples, exceptions, figures or primary sources relevant to the angle, the article uses the useful specifics instead of replacing them with generalities.
 - An edit that adds content asks only for a fact the research brief, the first-party knowledge or a verified claim states, with that fact's conditions and scope. The verification establishes only the draft claims it rates; content a finding proposes beyond them is not evidence, so never pass it on.

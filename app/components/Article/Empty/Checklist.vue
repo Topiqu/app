@@ -50,7 +50,7 @@ const { data: status } = await useClientSiteStatus()
 const stepMeta: Record<SetupStepId, { icon: string; to: () => RouteLocationRaw }> = {
   branding: {
     icon: 'mdi:palette-outline',
-    to: () => localePath({ name: 'settings', query: { tab: 'branding' } }),
+    to: () => localePath({ name: 'settings', query: { tab: 'blog' } }),
   },
   voice: {
     icon: 'mdi:robot-outline',
@@ -58,7 +58,7 @@ const stepMeta: Record<SetupStepId, { icon: string; to: () => RouteLocationRaw }
   },
   domain: {
     icon: 'mdi:web-check',
-    to: () => localePath({ name: 'admin' }),
+    to: () => localePath({ name: 'settings', query: { tab: 'domain' } }),
   },
   article: {
     icon: 'mdi:file-document-edit-outline',

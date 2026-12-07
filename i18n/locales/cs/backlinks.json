@@ -3,6 +3,7 @@
     "title": "Zpětné odkazy",
     "description": "Zjistěte, kdo na váš web odkazuje a kde můžete získat další odkazy.",
     "refresh": "Hledat znovu",
+    "search": "Hledat",
     "running": "Hledáme stránky…",
     "started": "Hledání běží. Výsledky se tu objeví během pár minut.",
     "refreshedAt": "Naposledy hledáno {date}",
@@ -41,13 +42,17 @@
     "opportunities": {
       "title": "Příležitosti",
       "empty": "Žádné weby k oslovení.",
+      "addBrands": "Vyrábíte vlastní značky? Najdeme i e-shopy, které je prodávají.",
+      "addBrandsLink": "Přidat značky",
       "suppliersLocked": "Stránky výrobců značek, které prodáváte, hledáme v tarifu Premium.",
       "kind": {
         "UNLINKED_MENTION": "Zmínka bez odkazu",
+        "RESELLER": "Prodejce",
         "SUPPLIER": "Výrobce"
       },
       "reason": {
         "mention": "Stránka zmiňuje „{term}“, ale na váš web neodkazuje. Můžete požádat autora o doplnění odkazu.",
+        "reseller": "Tento e-shop prodává vaše výrobky značky {brand}, ale na váš web neodkazuje. Můžete ho požádat o odkaz.",
         "dealers": "Výrobce značky {brand} uvádí prodejce a vy mezi nimi nejste. | Výrobce značky {brand} uvádí prodejce a vy mezi nimi nejste. Prodáváte {n} jeho produkt. | Výrobce značky {brand} uvádí prodejce a vy mezi nimi nejste. Prodáváte {n} jeho produkty. | Výrobce značky {brand} uvádí prodejce a vy mezi nimi nejste. Prodáváte {n} jeho produktů.",
         "official": "Oficiální web značky {brand}. Zeptejte se, jestli uvádí prodejce. | Oficiální web značky {brand}. Prodáváte {n} jeho produkt, zeptejte se, jestli uvádí prodejce. | Oficiální web značky {brand}. Prodáváte {n} jeho produkty, zeptejte se, jestli uvádí prodejce. | Oficiální web značky {brand}. Prodáváte {n} jeho produktů, zeptejte se, jestli uvádí prodejce."
       },

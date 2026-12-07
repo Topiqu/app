@@ -78,7 +78,14 @@ const candidates = (items: Citation[] | null | undefined, term: string, ambiguou
 export const findMentions = async (site: MatchSite, owned: string[]) => {
   const name = site.name.trim()
   const terms = [...owned.map((host) => ({ term: host, ambiguous: false }))]
-  if (name.length >= 3 && !owned.some((host) => mentionsTerm(host, name))) terms.push({ term: name, ambiguous: true })
+  // A name or brand the domain already spells would only repeat the domain's search.
+  for (const term of [name, ...(site.ownBrands ?? [])])
+    if (
+      term.length >= 3 &&
+      !owned.some((host) => mentionsTerm(host, term)) &&
+      !terms.some((entry) => foldText(entry.term) === foldText(term))
+    )
+      terms.push({ term, ambiguous: true })
 
   const searches = await Promise.allSettled(terms.map(({ term }) => search(term, site.id)))
   if (searches.every((outcome) => outcome.status === 'rejected')) throw (searches[0] as PromiseRejectedResult).reason

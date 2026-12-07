@@ -1,6 +1,6 @@
 import { toHostname } from './domain'
 
-export type BacklinkOpportunityKind = 'UNLINKED_MENTION' | 'SUPPLIER'
+export type BacklinkOpportunityKind = 'UNLINKED_MENTION' | 'SUPPLIER' | 'RESELLER'
 export type BacklinkOpportunityStatus = 'OPEN' | 'SENT' | 'WON' | 'DISMISSED' | 'EXPIRED'
 
 export const BACKLINK_DAY_MS = 86_400_000
@@ -13,12 +13,30 @@ export const BACKLINK_CHECK_DAYS = 7
 /** Misses in a row before a link counts as lost: one failed render must not cry wolf. */
 export const BACKLINK_LOST_AFTER = 2
 
-const ALL_KINDS: BacklinkOpportunityKind[] = ['UNLINKED_MENTION', 'SUPPLIER']
+const ALL_KINDS: BacklinkOpportunityKind[] = ['UNLINKED_MENTION', 'RESELLER', 'SUPPLIER']
 
+// Pro finds what to ask for; Premium also writes the request.
 export const backlinkAllowance = (plan: string | null | undefined) => {
   if (plan === 'PREMIUM' || plan === 'CUSTOM') return { kinds: ALL_KINDS, drafts: true }
-  if (plan === 'PRO') return { kinds: ['UNLINKED_MENTION'] as BacklinkOpportunityKind[], drafts: false }
+  if (plan === 'PRO') return { kinds: ['UNLINKED_MENTION', 'RESELLER'] as BacklinkOpportunityKind[], drafts: false }
   return { kinds: [] as BacklinkOpportunityKind[], drafts: false }
+}
+
+/** Each brand costs one Google search and one mention search a month. */
+export const MAX_OWN_BRANDS = 5
+const BRAND_LENGTH = { min: 2, max: 60 }
+
+/** Trimmed, one per spelling ("OPLAART" and "Oplaart" are one brand), at most `MAX_OWN_BRANDS`. */
+export const ownBrandsOf = (values: readonly string[]) => {
+  const brands: string[] = []
+  for (const value of values) {
+    const brand = value.replace(/\s+/g, ' ').trim()
+    if (brand.length < BRAND_LENGTH.min || brand.length > BRAND_LENGTH.max) continue
+    if (brands.some((kept) => foldText(kept) === foldText(brand))) continue
+    brands.push(brand)
+    if (brands.length === MAX_OWN_BRANDS) break
+  }
+  return brands
 }
 
 export const urlHost = (value: string | null | undefined) => {

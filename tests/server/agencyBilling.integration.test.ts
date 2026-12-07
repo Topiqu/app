@@ -274,11 +274,11 @@ describe.skipIf(!enabled)('agency billing accounts on PostgreSQL', () => {
     await expect(reserveAiAllowance(f.b, 'BUDGET', 1)).resolves.toBeTruthy()
   })
 
-  it('funds AI visibility for each PREMIUM add-on, shared by the PREMIUM blogs', async () => {
+  it('funds AI visibility for each blog at its plan, shared across the agency', async () => {
     const f = await agency({ premium: 2 })
     await db!.clientSite.update({ where: { id: f.a }, data: { agencyPlan: 'PREMIUM', plan: 'PREMIUM' } })
     const visibility = (await getAiAllowance(f.a)).allowances.find((row) => row.kind === 'VISIBILITY')
-    expect(visibility?.total).toBe(2 * AI_ALLOWANCES.PREMIUM.VISIBILITY)
+    expect(visibility?.total).toBe(2 * AI_ALLOWANCES.PREMIUM.VISIBILITY + AI_ALLOWANCES.PRO.VISIBILITY)
     expect(agencyAllowances({ blogs: 3, premium: 2, blocks: 4 }).BUDGET).toBe((3 * 1000 + 2 * 2000 + 4 * 3000) * 5000)
   })
 

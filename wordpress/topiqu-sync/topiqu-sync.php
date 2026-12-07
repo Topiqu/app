@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Topiqu Sync
  * Description: Synchronizes published Topiqu articles into native WordPress posts.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Author: Topiqu
@@ -14,7 +14,7 @@
 
 defined('ABSPATH') || exit;
 
-define('TOPIQU_SYNC_VERSION', '1.1.0');
+define('TOPIQU_SYNC_VERSION', '1.2.0');
 define('TOPIQU_SYNC_FILE', __FILE__);
 define('TOPIQU_SYNC_DIR', plugin_dir_path(__FILE__));
 

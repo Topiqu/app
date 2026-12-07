@@ -80,6 +80,7 @@ describe('POST /api/stripe/translation-languages', () => {
     checkout: { sessions: { create: vi.fn(async () => ({ url: 'https://checkout.example/lang' })) } },
   }
   const sync = vi.fn()
+  const returnUrl = vi.fn(async () => 'https://blog.example/en/settings?tab=content')
 
   const run = async (site: Record<string, unknown>, quantity: number) => {
     vi.stubEnv('STRIPE_PRICE_TRANSLATION_LANGUAGE', 'price_lang')
@@ -113,7 +114,7 @@ describe('POST /api/stripe/translation-languages', () => {
     })
     vi.stubGlobal('useStripe', () => stripe)
     vi.stubGlobal('syncTranslationLanguageSubscription', sync)
-    vi.stubGlobal('billingReturnUrl', async () => 'https://blog.example/en/settings?tab=ai')
+    vi.stubGlobal('billingReturnUrl', returnUrl)
     vi.stubGlobal('logAction', vi.fn())
     vi.stubGlobal('getIp', () => '192.0.2.1')
     const { default: route } = await import('../../../server/api/stripe/translation-languages.post')
@@ -136,6 +137,8 @@ describe('POST /api/stripe/translation-languages', () => {
       }),
       expect.anything(),
     )
+    // Translations live on the Content tab, so Checkout returns there.
+    expect(returnUrl).toHaveBeenCalledWith(expect.anything(), 'https://blog.example', undefined, 'en', 'content')
   })
 
   it('changes the quantity of an existing add-on in place', async () => {

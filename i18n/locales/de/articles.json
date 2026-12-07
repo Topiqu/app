@@ -599,9 +599,11 @@
         "depthLabel": "Recherchetiefe",
         "researchFallback": "Ohne Quellen fortfahren",
         "researchOff": "ohne Recherche",
+        "knowledgeOnly": "Topiqu schreibt hier nur aus Ihren Unterlagen und sucht nicht im Internet.",
+        "knowledgeOnlySummary": "nur Ihre Unterlagen",
         "modulesLabel": "Artikelbausteine",
         "elapsed": "Vergangen: {seconds} s",
-        "reservedDuringRun": "Vorübergehend reserviert: {count} Credits",
+        "reservedDuringRun": "Vorübergehend reserviert: {count} Credit | Vorübergehend reserviert: {count} Credits",
         "writerIdleError": "Die Generierung wurde gestoppt: 45 Sekunden lang kam kein Text. Versuchen Sie es erneut.",
         "writerDeadlineError": "Die Generierung wurde gestoppt: In {minutes} Minuten Schreiben ist kein Text entstanden, der sich fertigstellen ließ.",
         "writerThinkingError": "Die Generierung wurde gestoppt: Das Modell hat nach {minutes} Minuten Nachdenken noch nicht zu schreiben begonnen. Versuchen Sie es erneut.",
@@ -680,7 +682,7 @@
         },
         "youtubeHint": "Ein Video wird nur eingebettet, wenn die Recherche eine bestätigte YouTube-URL findet.",
         "reservationLabel": "So werden Artikel berechnet",
-        "reservationSummary": "Vor dem Start werden {count} Credits reserviert. Prüfung und eine automatische Überarbeitung sind enthalten.",
+        "reservationSummary": "Vor dem Start wird {count} Credit reserviert. Prüfung und eine automatische Überarbeitung sind enthalten. | Vor dem Start werden {count} Credits reserviert. Prüfung und eine automatische Überarbeitung sind enthalten.",
         "billingDetails": "Abrechnungsdetails",
         "billingExplanation": "Credits werden für einen fertigen Artikel abgezogen. Bei einem technischen Fehler wird die gesamte Reservierung freigegeben. Ein gestoppter Lauf wird nur berechnet, wenn nutzbarer Text zur Wiederherstellung gespeichert wurde.",
         "reviewFailed": "Der Artikel hat die redaktionelle Prüfung auch nach der Überarbeitung nicht bestanden.",
@@ -859,6 +861,8 @@
             },
             "repeatedTableSubjects": "Die Tabelle wiederholt Zeilen für: {subjects}. Verwenden Sie eine Zeile pro Eintrag.",
             "storyList": "Die Geschichte enthält eine Liste. Erzählen Sie stattdessen, wie die Hauptfigur die Optionen abwägt und handelt.",
+            "voiceCopied": "Der Artikel wiederholt Worte aus Ihrer Probe („{phrase}“). Formulieren Sie es anders.",
+            "voiceOveruse": "Ihr Wort „{word}“ kommt {count}-mal vor. Belassen Sie es bei höchstens zwei.",
             "correctClaim": "Korrigieren oder entfernen Sie diese Aussage: {claim}",
             "verificationIncomplete": "Die Faktenprüfung wurde nicht abgeschlossen. Prüfen Sie die Fakten vor der Veröffentlichung.",
             "reviewUnavailable": "Die automatische Prüfung wurde nicht abgeschlossen.",
@@ -874,7 +878,7 @@
           "description": "Machen Sie aus einem Thema einen Artikel mit Recherche, Quellen, Bildern und Faktencheck.",
           "cta": "Pläne ansehen"
         },
-        "insufficientCredits": "Dieser Artikel benötigt {required} Credits. Verfügbar sind {available}."
+        "insufficientCredits": "Dieser Artikel benötigt {required} Credit. Verfügbar sind {available}. | Dieser Artikel benötigt {required} Credits. Verfügbar sind {available}."
       },
       "drafts": {
         "loadDrafts": "Entwürfe laden",

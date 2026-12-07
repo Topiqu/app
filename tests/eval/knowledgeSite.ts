@@ -97,17 +97,48 @@ const seed = async (slug: string, db: any) => {
   return site.id as string
 }
 
-/** What production's `retrieveKnowledge` returns for this topic on the locally indexed site. */
-export const retrieveSiteKnowledge = async (slug: string, topic: string) => {
+const withSite = async <T>(slug: string, run: (clientSiteId: string, db: any) => Promise<T>) => {
   const { createDatabaseClient } = await import('../../server/utils/database')
   const db = createDatabaseClient()
   try {
     vi.stubGlobal('logAction', async () => {})
     if (!ready.has(slug)) ready.set(slug, seed(slug, db))
     const clientSiteId = await ready.get(slug)!
-    const { retrieveKnowledge } = await import('../../server/utils/knowledge/retrieve')
-    return await withDatabase(db, () => retrieveKnowledge(clientSiteId, topic, { track: false, language: 'cs' }))
+    return await withDatabase(db, () => run(clientSiteId, db))
   } finally {
     await (db as { $disconnect?: () => Promise<void> }).$disconnect?.()
   }
+}
+
+/** What production's `retrieveKnowledge` returns for this topic on the locally indexed site. */
+export const retrieveSiteKnowledge = (slug: string, topic: string) =>
+  withSite(slug, async (clientSiteId) => {
+    const { retrieveKnowledge } = await import('../../server/utils/knowledge/retrieve')
+    return retrieveKnowledge(clientSiteId, topic, { track: false, language: 'cs' })
+  })
+
+const voices = new Map<string, Promise<unknown>>()
+
+/** The voice profile production reads from the same pages: one paid reading per site, then the stored one. */
+export const siteVoice = (slug: string) => {
+  if (!voices.has(slug))
+    voices.set(
+      slug,
+      withSite(slug, async (id, db) => {
+        const site = await db.clientSite.findUniqueOrThrow({
+          where: { id },
+          select: { id: true, voiceProfile: true, voiceProfileAt: true },
+        })
+        const { voiceProfileFor } = await import('../../server/utils/ai/voiceProfile')
+        vi.stubGlobal('withAiSpend', (_site: string, call: () => unknown) => call())
+        // Production writes the article without samples when the reading fails; an eval of the samples must not.
+        vi.stubGlobal('logger', {
+          error: async (message: string, meta: { error?: string }) => {
+            throw new Error(`${message}: ${meta.error}`)
+          },
+        })
+        return voiceProfileFor(site)
+      }),
+    )
+  return voices.get(slug)!
 }

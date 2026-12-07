@@ -141,6 +141,9 @@ recursive deletion, broad globs, and commands whose resolved target has not been
 - Run the i18n completeness tests when locale keys change.
 - User-facing terminology must follow the current product model. In particular, customer balances
   are articles, not internal provider tokens or credits.
+- The UI must be ultra clear, copy included, to a non-technical person: name what the user gets in
+  everyday words, not the mechanism behind it. Only strictly technical surfaces (API, MCP, connectors,
+  webhooks) keep their established technical terms, and use them consistently.
 
 ## 7. Server, security, and multi-tenancy
 

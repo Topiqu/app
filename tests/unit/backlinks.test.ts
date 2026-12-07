@@ -1,21 +1,33 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  MAX_OWN_BRANDS,
   backlinkAllowance,
   backlinkTarget,
   isFollowed,
   isOwnedHost,
   mentionsTerm,
+  ownBrandsOf,
   ownedHosts,
 } from '../../shared/utils/backlinks'
 
 describe('backlinkAllowance', () => {
-  it('gives Pro unlinked mentions without drafts and Premium/Custom everything', () => {
+  it('gives Pro mentions and resellers without drafts, Premium/Custom manufacturers and drafts too', () => {
     expect(backlinkAllowance('BASIC')).toEqual({ kinds: [], drafts: false })
+    expect(backlinkAllowance('STARTER')).toEqual({ kinds: [], drafts: false })
     expect(backlinkAllowance(null)).toEqual({ kinds: [], drafts: false })
-    expect(backlinkAllowance('PRO')).toEqual({ kinds: ['UNLINKED_MENTION'], drafts: false })
-    expect(backlinkAllowance('PREMIUM')).toEqual({ kinds: ['UNLINKED_MENTION', 'SUPPLIER'], drafts: true })
-    expect(backlinkAllowance('CUSTOM')).toEqual({ kinds: ['UNLINKED_MENTION', 'SUPPLIER'], drafts: true })
+    expect(backlinkAllowance('PRO')).toEqual({ kinds: ['UNLINKED_MENTION', 'RESELLER'], drafts: false })
+    const all = { kinds: ['UNLINKED_MENTION', 'RESELLER', 'SUPPLIER'], drafts: true }
+    expect(backlinkAllowance('PREMIUM')).toEqual(all)
+    expect(backlinkAllowance('CUSTOM')).toEqual(all)
+  })
+})
+
+describe('ownBrandsOf', () => {
+  it('trims, keeps one per spelling and caps the list', () => {
+    expect(ownBrandsOf(['  OPLAART ', 'Oplaart', 'oplaárt', 'Oplatky   Mini'])).toEqual(['OPLAART', 'Oplatky Mini'])
+    expect(ownBrandsOf(['A', 'x'.repeat(61), ''])).toEqual([])
+    expect(ownBrandsOf(['a1', 'a2', 'a3', 'a4', 'a5', 'a6'])).toHaveLength(MAX_OWN_BRANDS)
   })
 })
 

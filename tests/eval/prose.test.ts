@@ -21,7 +21,7 @@ import type { ArticleQuality } from '../../shared/utils/articleQuality'
 import { proseCases } from './proseCases'
 import { prosePhrases } from './prosePhrases'
 import { stubArticlePipeline } from './articlePipeline'
-import { localCases, retrieveSiteKnowledge } from './knowledgeSite'
+import { localCases, retrieveSiteKnowledge, siteVoice } from './knowledgeSite'
 import { PROSE, PROSE_REVIEW, PROSE_REVISION, REVISION_GROUNDING } from '../../server/utils/ai/prose'
 import { candidateProvider, candidateWriter, evalTextPrice, isCandidateWriter } from './candidateWriter'
 
@@ -381,6 +381,13 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
       names: current.knowledge ? ['Internal fixture'] : [],
       tokens: 0,
     })
+    // PROSE_VOICE=0 writes from the tone description alone, as before the profile existed.
+    const evalVoice = async () => {
+      if (!current.site || process.env.PROSE_VOICE === '0') return null
+      const voice = await siteVoice(current.site)
+      results.push({ stage, voice })
+      return voice
+    }
     vi.stubGlobal('recordAiUsage', async (_site: string, _tokens: number, _action: string, meta: unknown) => {
       results.push({ stage, usage: meta })
     })
@@ -390,6 +397,9 @@ describe.skipIf(!enabled)('concrete prose through writer and revision', () => {
     vi.stubGlobal('prisma', {
       clientSite: {
         findFirstOrThrow: async () => ({
+          id: 'eval',
+          voiceProfile: await evalVoice(),
+          voiceProfileAt: new Date(),
           name:
             current.name ??
             (current.id === 'eudr'

@@ -258,6 +258,7 @@ export const articleBatchOverview = async (
     hasProfile: hasPlanProfile(site),
     autopilot,
     autoRelease: site.autoRelease,
+    autoReleaseAllowed: hasProPlan(site.plan),
     publishToWeb: site.publishToWeb,
     quality,
     credits,
@@ -444,6 +445,7 @@ export const confirmArticleBatch = async (input: {
       select: BATCH_SITE_SELECT,
     })
     if (input.mode === 'SPREAD' && !site.publishToWeb) throw batchError(400, 'NO_WEB_PUBLISHING')
+    if (input.mode === 'SPREAD' && !hasProPlan(site.plan)) throw batchError(403, 'PLAN_UPGRADE_REQUIRED')
 
     const proposal = proposalOf(batch.proposal)
     const external = await tx.externalPublication.findMany({

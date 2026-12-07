@@ -341,7 +341,7 @@
         },
         "branding": {
           "action": "Dodaj opis bloga",
-          "description": "W sekcji Ustawienia → Branding opisz, co publikujesz na blogu.",
+          "description": "W sekcji Ustawienia → Blog opisz, co publikujesz na blogu.",
           "title": "Dodaj opis bloga"
         },
         "domain": {

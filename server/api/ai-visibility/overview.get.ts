@@ -1,5 +1,7 @@
 import { subDays } from 'date-fns'
 
+const EFFECT_DAYS = 180
+
 export default defineEventHandler(async (event) => {
   const { user, db } = await requireDb(event, { clientSite: true })
   await requireTenantScope(event, 'ANALYTICS_READ', user.clientSiteId)
@@ -7,7 +9,7 @@ export default defineEventHandler(async (event) => {
   const since = subDays(new Date(), 30)
   since.setUTCHours(0, 0, 0, 0)
 
-  const [crawlerDays, referrals, runs, latestRuns, prompts, opportunities, marks] = await Promise.all([
+  const [crawlerDays, referrals, runs, latestRuns, prompts, opportunities, marks, history] = await Promise.all([
     db.aiCrawlerDaily.findMany({
       where: { clientSiteId, date: { gte: since } },
       select: {
@@ -49,7 +51,7 @@ export default defineEventHandler(async (event) => {
         executedAt: true,
         responseText: true,
         citations: {
-          select: { url: true, normalizedUrl: true, domain: true, title: true, owned: true },
+          select: { url: true, normalizedUrl: true, domain: true, title: true, owned: true, productName: true },
           orderBy: { position: 'asc' },
         },
       },
@@ -66,7 +68,7 @@ export default defineEventHandler(async (event) => {
         source: true,
         active: true,
         lastRunAt: true,
-        article: { select: { id: true, title: true } },
+        article: { select: { id: true, title: true, slug: true, language: true, publishedAt: true } },
         _count: { select: { runs: true } },
       },
       orderBy: [{ active: 'desc' }, { createdAt: 'asc' }],
@@ -90,7 +92,48 @@ export default defineEventHandler(async (event) => {
       orderBy: [{ status: 'asc' }, { lastSeenAt: 'desc' }],
     }),
     db.aiVisibilityDomain.findMany({ where: { clientSiteId }, select: { domain: true, mark: true } }),
+    // Half a year of answers per question: the span a before/after around one article needs.
+    db.aiVisibilityRun.findMany({
+      where: { clientSiteId, status: 'SUCCEEDED', executedAt: { gte: subDays(new Date(), EFFECT_DAYS) } },
+      select: {
+        promptId: true,
+        executedAt: true,
+        citations: { where: { owned: true }, select: { articleId: true } },
+      },
+      orderBy: { executedAt: 'desc' },
+    }),
   ])
+
+  // The article written for a question, else the one answer engines last cited for it.
+  const historyByPrompt = Map.groupBy(history, (run) => run.promptId)
+  const lastCited = new Map(
+    [...historyByPrompt].flatMap(([promptId, rows]) => {
+      const articleId = rows.flatMap((run) => run.citations.map((citation) => citation.articleId)).find(Boolean)
+      return articleId ? [[promptId, articleId] as const] : []
+    }),
+  )
+  const citedArticles = new Map(
+    (
+      await db.article.findMany({
+        where: { clientSiteId, id: { in: [...new Set(lastCited.values())] } },
+        select: { id: true, title: true, slug: true, language: true, publishedAt: true },
+      })
+    ).map((article) => [article.id, article]),
+  )
+  const effectOf = (prompt: (typeof prompts)[number]) => {
+    const article = prompt.article?.publishedAt ? prompt.article : citedArticles.get(lastCited.get(prompt.id) ?? '')
+    if (!article?.publishedAt) return null
+    const counts = articleEffect(
+      (historyByPrompt.get(prompt.id) ?? []).map((run) => ({
+        executedAt: run.executedAt,
+        cited: run.citations.length > 0,
+      })),
+      article.publishedAt,
+    )
+    return counts
+      ? { article: { id: article.id, title: article.title, slug: article.slug, language: article.language }, ...counts }
+      : null
+  }
 
   const byBot = new Map<string, { bot: string; kind: string; requests: number; pages: Set<string>; lastSeenAt: Date }>()
   for (const row of crawlerDays) {
@@ -155,8 +198,10 @@ export default defineEventHandler(async (event) => {
       ownedPages: ownedPages.size,
     },
     // A removed provider key would otherwise pin its last result to every prompt forever.
-    prompts: prompts.map((prompt) => ({
+    prompts: prompts.map(({ article, ...prompt }) => ({
       ...prompt,
+      article: article && { id: article.id, title: article.title },
+      effect: effectOf({ ...prompt, article }),
       latestRuns: latestRuns.filter((run) => run.promptId === prompt.id && configured.has(run.provider)),
     })),
     opportunities,

@@ -295,6 +295,13 @@ export default defineEventHandler(async (event) => {
   )
   const valueSince = valueTrackingRows[0]?.since ?? null
   const publishedTotal = await db.article.count({ where: { clientSiteId, status: 'published' } })
+  // Blog and embedded copies together: the owner asks what the shop got, not where the card stood.
+  const clickedProducts = await db.$queryRaw<{ id: string; name: string; clicks: number }[]>`
+    SELECT "productId" AS id, (array_agg("productName" ORDER BY "date" DESC))[1] AS name, SUM("count")::int AS clicks
+    FROM "ProductClickDaily"
+    WHERE "clientSiteId" = ${clientSiteId} AND (${isAllTime} OR "date" >= ${trendStart}::date)
+    GROUP BY "productId" ORDER BY clicks DESC
+  `
   const savings = {
     words: value.generatedWords,
     minutes: value.estimatedMinutes,
@@ -376,6 +383,10 @@ export default defineEventHandler(async (event) => {
     topCommentedArticle: commentsHighlight,
     topLikedArticle: likesHighlight,
     topTags: tagRows as { name: string; views: number; articleCount: number }[],
+    productClicks: {
+      total: clickedProducts.reduce((sum, product) => sum + product.clicks, 0),
+      products: clickedProducts.slice(0, 5),
+    },
     // Dates stay ISO; the client localises.
     viewsHistory: isAllTime
       ? fillMonthlySeries(monthlyViewRows as { date: Date; views: number }[])

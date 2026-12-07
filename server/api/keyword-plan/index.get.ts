@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
         focus: true,
         audience: true,
         keywords: true,
+        generationFrequency: true,
       },
     }),
     Promise.all(
@@ -60,7 +61,7 @@ export default defineEventHandler(async (event) => {
   const profile = site ? planProfile({ id: clientSiteId, ...site }) : null
   return {
     // The plan only feeds scheduled articles; without them the page explains how to turn them on.
-    enabled: aiEnabled && cronsEnabled,
+    enabled: aiEnabled && cronsEnabled && site?.generationFrequency !== 'NONE',
     written: { topics: totals._count, volume: totals._sum.volume ?? 0 },
     refreshedAt: site?.keywordPlanRefreshedAt ?? null,
     market: keywordMarketFor(language, site?.keywordMarket),

@@ -71,9 +71,8 @@ test('empty tenant publication has a complete empty state', async ({ page }) => 
   await preparePage(page)
   await page.goto('http://empty.localhost:4173/cs')
   await expect(page.locator('main')).toBeVisible()
-  const primaryCta = page.locator('[data-primary-cta]')
-  await expect(primaryCta).toHaveCount(1)
-  await expect(primaryCta).toHaveAttribute('href', '#articles')
+  // Nothing to browse yet, so no "browse articles" call to action.
+  await expect(page.locator('[data-primary-cta]')).toHaveCount(0)
   await expectNoHorizontalOverflow(page)
   await expectAccessible(page)
 })

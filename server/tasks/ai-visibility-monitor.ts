@@ -1,10 +1,11 @@
+import type { ClientPlan } from '~~/generated/zenstack/models'
+
 import { subHours } from 'date-fns'
 
 const CONCURRENCY = 2
 // Daily runs with a weekly cadence per prompt; the hour of slack keeps a prompt from slipping a day.
 const RUN_INTERVAL_HOURS = 7 * 24 - 1
 const MAX_PROMPTS_PER_RUN = 300
-const PLANS = ['PREMIUM', 'CUSTOM'] as const
 
 export default defineMonitoredTask({
   meta: { name: 'ai-visibility-monitor', description: 'Daily AI citation monitoring, each prompt weekly' },
@@ -12,7 +13,7 @@ export default defineMonitoredTask({
     const retired = await retireSilentPrompts()
 
     const tenants = await prisma.clientSite.findMany({
-      where: { plan: { in: [...PLANS] }, deletedAt: null },
+      where: { plan: { in: MONITORED_PLANS as ClientPlan[] }, deletedAt: null },
       select: { id: true, aiPromptsSeededAt: true },
     })
     let seeded = 0
@@ -28,7 +29,7 @@ export default defineMonitoredTask({
       where: {
         active: true,
         OR: [{ lastRunAt: null }, { lastRunAt: { lte: subHours(new Date(), RUN_INTERVAL_HOURS) } }],
-        clientSite: { plan: { in: [...PLANS] } },
+        clientSite: { plan: { in: MONITORED_PLANS as ClientPlan[] } },
       },
       select: { id: true, clientSiteId: true },
       orderBy: [{ lastRunAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],

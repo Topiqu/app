@@ -28,10 +28,6 @@
         {{ $t('articles.empty.message') }}
       </p>
     </div>
-
-    <UButton to="#articles" color="neutral" variant="solid" class="publication-primary-cta" data-primary-cta>
-      {{ $t('articles.home.browseArticles') }}
-    </UButton>
   </div>
 </template>
 

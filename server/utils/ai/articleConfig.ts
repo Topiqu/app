@@ -2,10 +2,11 @@ import type { Language } from '~~/generated/zenstack/models'
 
 import { z } from 'zod'
 import { Output } from 'ai'
+import { voiceDirection } from '~~/shared/utils/voiceProfile'
 import { urlHost, ownedHosts, isOwnedHost } from '~~/shared/utils/backlinks'
 
+import { voiceProfileFor } from './voiceProfile'
 import { articleWriterId } from './modelRegistry'
-import { loadVoiceSamples } from '../knowledge/voice'
 
 const imageInstruction = z.object({
   type: z
@@ -240,6 +241,9 @@ export const buildArticleConfig = async (
     name: publisherName,
     domain: publisherDomain,
     websiteUrl,
+    voiceProfile,
+    voiceProfileAt,
+    knowledgeOnly,
   } = await auditArticleStep(audit, 'configuration', () =>
     prisma.clientSite.findFirstOrThrow({
       select: {
@@ -257,6 +261,9 @@ export const buildArticleConfig = async (
         aiControversyLevel: true,
         articleQuality: true,
         communityInsight: true,
+        voiceProfile: true,
+        voiceProfileAt: true,
+        knowledgeOnly: true,
       },
       where: { id: clientSiteId },
     }),
@@ -264,18 +271,31 @@ export const buildArticleConfig = async (
   const articleLanguage = requestedLanguage ?? language
   const writingQuality = requestedQuality ?? articleQualityOf(articleQuality)
 
-  // The site's pages are in its own language; an article in another one keeps only the described tone.
-  const voiceSamples =
-    articleLanguage === language
-      ? await loadVoiceSamples(clientSiteId, articleLanguage).catch(async (error: unknown) => {
-          await reportCaughtError('Voice samples failed, writing from the described tone', error, { clientSiteId })
-          return []
-        })
-      : []
-  const editorialDirection = editorialPolicy(format, aiControversyLevel, illustrative, aiToneOfVoice, voiceSamples)
+  // The samples are in the blog's language; an article in another one keeps only the tone description.
+  const voice =
+    articleLanguage === language ? await voiceProfileFor({ id: clientSiteId, voiceProfile, voiceProfileAt }) : null
+  const editorialDirection = editorialPolicy(
+    format,
+    aiControversyLevel,
+    illustrative,
+    aiToneOfVoice,
+    voice && voiceDirection(voice, prompt),
+  )
 
-  const researchQuery = researchOption === undefined ? prompt : researchOption ? researchOption.query : null
-  const knowledgeQuery = knowledgeQueryOption === undefined ? researchQuery : knowledgeQueryOption
+  // A knowledge-only blog never researches, whatever the caller asked, and always reads its knowledge:
+  // without it there is nothing to write from.
+  const researchQuery = knowledgeOnly
+    ? null
+    : researchOption === undefined
+      ? prompt
+      : researchOption
+        ? researchOption.query
+        : null
+  const knowledgeQuery = knowledgeOnly
+    ? knowledgeQueryOption || (researchOption ? researchOption.query : prompt)
+    : knowledgeQueryOption === undefined
+      ? researchQuery
+      : knowledgeQueryOption
   const selectedModules = format ? selectedModulesFor(format, modules) : null
   const youtubeRequested = selectedModules?.includes('youtube') ?? false
   const imagesRequested = selectedModules?.includes('images') ?? false
@@ -346,6 +366,11 @@ For our own products the first-party entry is the specification: state its figur
       ? `\nYou have no live search results for this article. "sources" may contain only citable first-party URLs; otherwise return it empty. Do not state specific statistics, percentages, study results or named-organisation findings that the first-party knowledge does not ground.`
       : `\nYou have no live search results for this article. Return an empty "sources" array rather than inventing URLs. Do not state specific statistics, percentages, study results or named-organisation findings you cannot ground — write about the topic without inventing figures.`
 
+  // The restriction narrows where facts come from, not how fully or confidently the article is written.
+  const knowledgeOnlyPrompt = knowledgeOnly
+    ? `\nThe publisher writes only from its own materials. Every specific fact (figure, limit, price, norm, product data, procedure, recommendation or named source) comes from the first-party knowledge${knowledgeBrief ? '' : ', and there is none for this topic, so the article states no such specifics'}. Around those facts, write as an experienced professional of the field: explain how things work and why a step matters, in general terms that hold everywhere and contradict nothing in the knowledge. Where the knowledge lacks a fact, leave the point out or write around it. Never tell the reader that something is missing from our materials, never hedge ("according to available information", "we do not state"), and never send the reader elsewhere to find it. The article is as complete, direct and confident as any other.`
+    : ''
+
   const insight = readCommunityInsight(communityInsight)
   const communityPrompt = insight
     ? `\nCommunity Insights to consider:\n- Audience mood summary: ${insight.summary}\n- Frequently discussed points: ${insight.topPoints.join(', ')}\nEnsure the article subtly addresses or acknowledges these current community feelings and discussion points where relevant.`
@@ -363,7 +388,7 @@ For our own products the first-party entry is the specification: state its figur
 
   const instructions = `
       ${
-        aiToneOfVoice?.trim() || voiceSamples.length
+        aiToneOfVoice?.trim() || voice
           ? `You write for ${publisherName} in its own voice${aiToneOfVoice?.trim() ? `: ${JSON.stringify(aiToneOfVoice.trim())}` : ', shown in its quoted writing below'}. A reader hears that voice in every section. The rules below decide what the article may claim and how it is built, never how alive it may sound. The publication focuses on ${focus || 'common topics'}.`
           : `You are a professional content writer focusing on ${focus || 'common topics'}.`
       }
@@ -371,7 +396,7 @@ For our own products the first-party entry is the specification: state its figur
       Write a detailed, well-structured article based on the user prompt aiming on ${audience || 'wide audience'}.
       Use appropriate headings, subheadings, and formatting.
       ${editorialDirection}
-      ${communityPrompt}${knowledgePrompt}${researchPrompt}
+      ${communityPrompt}${knowledgePrompt}${researchPrompt}${knowledgeOnlyPrompt}
       Respond ONLY in valid JSON format with the structure:
       {
         "title": "engaging title, 30-65 characters",
@@ -490,6 +515,7 @@ For our own products the first-party entry is the specification: state its figur
   return {
     language: articleLanguage,
     articleQuality: writingQuality,
+    knowledgeOnly,
     allowGeneratedImages: allowGeneratedImages && hasAiPlan(plan) && !features?.some((feature) => !feature.isActive),
     officialMediaPages: researchResult.officialMediaPages,
     publisherMediaPages: publisherPages([...(knowledge?.linkTargets ?? []), ...(knowledge?.pages ?? [])], {
@@ -499,6 +525,7 @@ For our own products the first-party entry is the specification: state its figur
     researchBrief: brief,
     knowledgeBrief,
     editorialDirection,
+    voice,
     // Citable first-party URLs join the citation allowlist; internal entries never had a URL to leak.
     citationAllowlist: [brief, ...(knowledge?.publicUrls ?? [])].filter(Boolean).join('\n') || null,
     knowledge: knowledge?.used ?? [],

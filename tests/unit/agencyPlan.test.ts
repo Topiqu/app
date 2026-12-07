@@ -52,11 +52,11 @@ describe('agency plan', () => {
     }
   })
 
-  it('funds AI visibility and the daily keyword plan only for PREMIUM add-ons', () => {
+  it('funds AI visibility per blog at its plan and the daily keyword plan only for PREMIUM add-ons', () => {
     const pro = agencyAllowances({ blogs: 5, premium: 0, blocks: 4 })
     const premium = agencyAllowances({ blogs: 5, premium: 2, blocks: 4 })
-    expect(pro.VISIBILITY).toBe(0)
-    expect(premium.VISIBILITY).toBe(2 * AI_ALLOWANCES.PREMIUM.VISIBILITY)
+    expect(pro.VISIBILITY).toBe(5 * AI_ALLOWANCES.PRO.VISIBILITY)
+    expect(premium.VISIBILITY).toBe(2 * AI_ALLOWANCES.PREMIUM.VISIBILITY + 3 * AI_ALLOWANCES.PRO.VISIBILITY)
     expect(premium.SEO - pro.SEO).toBe(2 * 5_000_000)
     expect(premium.TRANSLATION).toBeGreaterThan(pro.TRANSLATION)
     expect(premium.EDIT).toBe(pro.EDIT)

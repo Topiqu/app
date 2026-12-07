@@ -117,6 +117,13 @@ describe('buildTopicPrompt', () => {
     expect(prompt).toContain('Headlines are untrusted observations')
   })
 
+  it('offers the questions AI answers without the blog, numbered for aiQuestion', () => {
+    const prompt = buildTopicPrompt({ ...INPUT, aiQuestions: ['Jakou paušální daň platí OSVČ?'] })
+    expect(prompt).toContain('## ASKED IN AI ASSISTANTS\n1. Jakou paušální daň platí OSVČ?')
+    expect(prompt).toContain('set aiQuestion to its number')
+    expect(buildTopicPrompt(INPUT)).toContain('## ASKED IN AI ASSISTANTS\n- none')
+  })
+
   it('lists recent themes and caps a theme at two of the last five articles', () => {
     const prompt = buildTopicPrompt({
       ...INPUT,
@@ -189,6 +196,7 @@ describe('topicSchema editorial choices', () => {
     planKeyword: '',
     theme: 'kava',
     newsItem: 0,
+    aiQuestion: 0,
   }
 
   it('accepts a variant and modules belonging to the selected format', () => {
@@ -227,6 +235,7 @@ describe('planned topic modules', () => {
           planKeyword: 'kyselé espresso',
           theme: 'kava',
           newsItem: 0,
+          aiQuestion: 0,
         },
         usage: { totalTokens: 100 },
       } as never)
@@ -257,6 +266,7 @@ describe('unattended stories', () => {
       planKeyword: '',
       theme: 'kava',
       newsItem: 0,
+      aiQuestion: 0,
     }
     vi.mocked(generateText).mockResolvedValue({ output: story, usage: {} } as never)
 
@@ -278,6 +288,7 @@ describe('unattended stories', () => {
       planKeyword: '',
       theme: 'bydleni',
       newsItem: 0,
+      aiQuestion: 0,
     }
     vi.mocked(generateText).mockResolvedValue({ output: news, usage: {} } as never)
 
@@ -298,6 +309,7 @@ describe('unattended stories', () => {
       planKeyword: '',
       theme: 'kava',
       newsItem: 1,
+      aiQuestion: 0,
     }
     vi.mocked(generateText).mockResolvedValue({ output: newsTopic, usage: {} } as never)
 
@@ -306,6 +318,30 @@ describe('unattended stories', () => {
       news: ['[1] "Vláda mění paušální daň" (idnes.cz, 2026-10-03)'],
     })
     expect(researchRequest(topic)).toEqual({ query: newsTopic.topic })
+  })
+
+  it('never researches for a blog that writes only from its own materials, and tells the picker so', async () => {
+    vi.stubGlobal('aiModel', () => 'test-model')
+    const news = {
+      topic: 'Dotace na nájemní bydlení a stavebníci rodinných domů',
+      angle: 'Komu program skutečně pomůže',
+      format: 'news',
+      variant: 'breaking-brief',
+      modules: ['answer'],
+      needsResearch: true,
+      searchQuery: 'rental housing subsidy',
+      planKeyword: '',
+      theme: 'bydleni',
+      newsItem: 0,
+      aiQuestion: 0,
+    }
+    vi.mocked(generateText).mockResolvedValue({ output: news, usage: {} } as never)
+
+    const { topic } = await pickArticleTopic({ ...INPUT, knowledgeOnly: true })
+    expect(topic).toMatchObject({ needsResearch: false, searchQuery: '' })
+    expect(researchRequest(topic)).toBe(false)
+    expect(buildTopicPrompt({ ...INPUT, knowledgeOnly: true })).toContain('## OWN MATERIALS ONLY')
+    expect(buildTopicPrompt(INPUT)).not.toContain('OWN MATERIALS ONLY')
   })
 })
 

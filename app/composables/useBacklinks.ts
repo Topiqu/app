@@ -35,6 +35,7 @@ export interface BacklinkView {
 
 interface Backlinks {
   allowance: { kinds: BacklinkOpportunityKind[]; drafts: boolean }
+  ownBrands: string[]
   available: boolean
   refreshedAt: string | null
   running: boolean

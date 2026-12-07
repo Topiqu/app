@@ -1,6 +1,5 @@
 {
   "knowledge": {
-    "title": "Base de connaissances",
     "description": "Vos propres faits, tarifs et positionnement. Topiqu sélectionne automatiquement les informations pertinentes lorsqu'il rédige un article.",
     "add": "Ajouter une source",
     "addTitle": "Ajouter une source",
@@ -128,6 +127,28 @@
       "none": "Aucune de vos sources ne correspond à ce sujet.",
       "used": "Utilisée",
       "skipped": "Non pertinente"
+    },
+    "brands": {
+      "title": "Vos marques",
+      "description": "Indiquez les marques que vous fabriquez vous-même. Une fois par mois, nous trouvons les sites et boutiques qui les citent sans renvoyer vers votre site.",
+      "planRequired": "La recherche de sites et de boutiques à partir de vos marques est disponible à partir du forfait Pro.",
+      "placeholder": "Saisissez une marque et appuyez sur Entrée",
+      "save": "Enregistrer",
+      "saved": "Marques enregistrées.",
+      "fromProducts": "Depuis vos produits :",
+      "suggestion": "{brand} | {brand} · {n} produit | {brand} · {n} produits"
+    },
+    "writingSources": {
+      "title": "D’où Topiqu tire ses informations",
+      "web": {
+        "label": "Vos documents et le web",
+        "description": "Vos documents passent en premier. Ce qui y manque, Topiqu le recherche sur le web et le vérifie."
+      },
+      "knowledge": {
+        "label": "Uniquement vos documents",
+        "description": "Aucune recherche sur le web. Les chiffres, limites et procédures viennent uniquement de vous. Les explications générales sont ajoutées si elles ne contredisent pas vos documents."
+      },
+      "saved": "Enregistré."
     },
     "sitemapProgress": "Importation de la page {done} sur {total}",
     "sitemapImported": "{added} pages importées, {skipped} ignorées. Le traitement a commencé.",

@@ -218,7 +218,7 @@ const start = async () => {
   Object.assign(form, { email: '', password: '', totp: '', blogs: {} })
   preview.value = null
   try {
-    preview.value = await $fetch<Preview>('/api/users/deletion')
+    preview.value = await $fetch<Preview, '/api/users/deletion'>('/api/users/deletion')
   } catch {
     loadFailed.value = true
   }
@@ -229,7 +229,7 @@ const submit = async () => {
   busy.value = true
   errorMessage.value = ''
   try {
-    result.value = await $fetch<Result>('/api/users/deletion', {
+    result.value = await $fetch<Result, '/api/users/deletion'>('/api/users/deletion', {
       method: 'POST',
       body: {
         email: form.email,

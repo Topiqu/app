@@ -484,6 +484,15 @@ describe('article batches', () => {
       })
     })
 
+    it('refuses to publish gradually below Pro, where every article waits for approval', async () => {
+      mocks.siteFindFirst.mockResolvedValue({ ...site, plan: 'STARTER' })
+      await expect(batches.confirmArticleBatch({ ...confirmInput, mode: 'SPREAD' })).rejects.toMatchObject({
+        statusCode: 403,
+        data: { code: 'PLAN_UPGRADE_REQUIRED' },
+      })
+      expect(mocks.itemCreateMany).not.toHaveBeenCalled()
+    })
+
     it('spreads the articles by the chosen pace', async () => {
       await batches.confirmArticleBatch({
         ...confirmInput,

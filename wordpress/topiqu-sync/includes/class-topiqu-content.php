@@ -33,6 +33,7 @@ final class Topiqu_Content {
         if ('' === $source) return $content;
         // Archives and feeds that print full posts never ran the singular check above.
         $this->enqueue_style();
+        if (str_contains($content, 'data-topiqu-product')) $this->enqueue_cards();
         return $this->rewrite_links($content, $source);
     }
 
@@ -72,6 +73,13 @@ final class Topiqu_Content {
             $this->permalinks[$source] = $known;
         }
         return array_filter(array_intersect_key($known, array_flip($ids)));
+    }
+
+    /** Off unless the administrator turned it on: the script contacts Topiqu from the reader's browser. */
+    private function enqueue_cards(): void {
+        $settings = get_option('topiqu_sync_settings', array());
+        if (empty($settings['live_cards'])) return;
+        wp_enqueue_script('topiqu-sync-cards', plugins_url('assets/topiqu-cards.js', TOPIQU_SYNC_FILE), array(), TOPIQU_SYNC_VERSION, array('strategy' => 'defer', 'in_footer' => true));
     }
 
     private function enqueue_style(): void {

@@ -7,6 +7,7 @@ async function stubImports() {
   await stubNitroImports(import('../../../server/utils/backlinks/suppliers'), 'findSuppliers')
   await stubNitroImports(import('../../../server/utils/keywords/dataforseo'), 'hasDataForSeo')
   await stubNitroImports(import('../../../server/utils/backlinks/mentions'), 'findMentions')
+  await stubNitroImports(import('../../../server/utils/backlinks/resellers'), 'findResellers')
 }
 
 vi.mock('../../../server/utils/keywords/dataforseo', () => ({ dataForSeo: vi.fn(), hasDataForSeo: () => true }))
@@ -14,6 +15,8 @@ const findMentions = vi.fn()
 vi.mock('../../../server/utils/backlinks/mentions', () => ({ findMentions }))
 const findSuppliers = vi.fn()
 vi.mock('../../../server/utils/backlinks/suppliers', () => ({ findSuppliers }))
+const findResellers = vi.fn()
+vi.mock('../../../server/utils/backlinks/resellers', () => ({ findResellers }))
 
 await stubImports()
 
@@ -29,6 +32,7 @@ const site = {
   keywordMarket: null,
   focus: 'káva',
   plan: 'PREMIUM',
+  ownBrands: [] as string[],
 }
 const link = { href: 'https://kavovar-alfa.cz/', rel: [], anchor: 'Alfa' }
 const opportunity = (sourceUrl: string) => ({
@@ -60,6 +64,7 @@ beforeEach(() => {
   vi.stubGlobal('logAction', vi.fn())
   findMentions.mockResolvedValue({ found: [], opportunities: [], costUsd: 0.05, searched: 3 })
   findSuppliers.mockResolvedValue({ found: [], opportunities: [], costUsd: 0.01, searched: 2 })
+  findResellers.mockResolvedValue({ found: [], opportunities: [], costUsd: 0.02, searched: 1 })
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -88,6 +93,39 @@ describe('discoverBacklinks', () => {
       'kavovar-alfa.cz',
     ])
     expect(findSuppliers).not.toHaveBeenCalled()
+    expect(findResellers).not.toHaveBeenCalled()
+  })
+
+  it('looks for shops selling the tenant’s own brands from Pro, once it named them', async () => {
+    db.clientSite.findUnique!.mockResolvedValue({ ...site, plan: 'PRO', ownBrands: ['Alfa Crema'] })
+    const summary = await discoverBacklinks('s1', { now: NOW })
+    expect(findResellers).toHaveBeenCalledWith(expect.objectContaining({ ownBrands: ['Alfa Crema'] }), [
+      'alfa.topiqu.com',
+      'kavovar-alfa.cz',
+    ])
+    expect(summary).toMatchObject({ resellers: 1, costUsd: 0.07 })
+  })
+
+  it('files a shop both searches found as a reseller, not as a mention', async () => {
+    db.clientSite.findUnique!.mockResolvedValue({ ...site, ownBrands: ['Alfa Crema'] })
+    findMentions.mockResolvedValue({
+      found: [],
+      opportunities: [opportunity('https://shop.cz/alfa-crema'), opportunity('https://blog.cz/a')],
+      costUsd: 0,
+      searched: 2,
+    })
+    findResellers.mockResolvedValue({
+      found: [],
+      opportunities: [{ ...opportunity('https://shop.cz/alfa-crema'), evidence: { brand: 'Alfa Crema' } }],
+      costUsd: 0,
+      searched: 1,
+    })
+    await discoverBacklinks('s1', { now: NOW })
+    const created = db.backlinkOpportunity.create!.mock.calls.map(([{ data }]) => [data.kind, data.sourceUrl])
+    expect(created).toEqual([
+      ['UNLINKED_MENTION', 'https://blog.cz/a'],
+      ['RESELLER', 'https://shop.cz/alfa-crema'],
+    ])
   })
 
   it('opens new opportunities pointing at the company website and keeps decided ones untouched', async () => {

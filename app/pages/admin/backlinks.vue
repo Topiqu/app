@@ -10,7 +10,9 @@
           icon="mdi:magnify"
           :loading="starting || data?.running"
           :disabled="!canRefresh"
-          :label="data?.running ? $t('backlinks.running') : $t('backlinks.refresh')"
+          :label="
+            $t(data?.running ? 'backlinks.running' : data?.refreshedAt ? 'backlinks.refresh' : 'backlinks.search')
+          "
           @click="start"
         />
         <p class="text-xs text-muted">{{ refreshNote }}</p>
@@ -50,7 +52,15 @@
         :title="$t('backlinks.unavailable')"
       />
       <AppStatTiles :items="stats" />
-      <BacklinksEmpty v-if="empty" :canRefresh :busy="starting" :running="data.running" :refreshNote @search="start" />
+      <BacklinksEmpty
+        v-if="empty"
+        :canRefresh
+        :busy="starting"
+        :running="data.running"
+        :searched="!!data.refreshedAt"
+        :refreshNote
+        @search="start"
+      />
       <template v-else>
         <BacklinksOpportunities />
         <BacklinksLinks />

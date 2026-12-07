@@ -47,6 +47,7 @@ const KEY_TENANT_SCOPES: Record<ApiKeyScope, TenantScope[]> = {
   PUBLISH: ['ARTICLE_PUBLISH'],
   GENERATE: ['AI_USE', 'ARTICLE_WRITE'],
   WEBHOOKS: ['INTEGRATION_CONTROL'],
+  ANALYTICS: ['ANALYTICS_READ'],
 }
 
 /** A key never grants more than its creator holds right now, nor more than its own scopes. */
@@ -60,11 +61,26 @@ export const requiredTenantScopes = (keyScopes: readonly ApiKeyScope[]) => [
   ),
 ]
 
-export const requireApiKey = async (event: H3Event, scope: ApiKeyScope) => {
-  setResponseHeader(event, 'Cache-Control', 'private, no-store')
-  setResponseHeader(event, 'Vary', 'x-api-key')
+/** `x-api-key`, or `Authorization: Bearer sk_…`: a bearer token is the only credential an MCP client can be given. */
+export const sentApiKey = (event: H3Event) =>
+  getHeader(event, 'x-api-key')?.trim() ||
+  getHeader(event, 'authorization')
+    ?.trim()
+    .match(/^Bearer\s+(sk_[a-f0-9]+)$/i)?.[1]
 
-  const raw = getHeader(event, 'x-api-key')?.trim()
+export const requireApiKey = async (event: H3Event, scope: ApiKeyScope) => {
+  const authenticated = await authenticateApiKey(event)
+  if (!authenticated.key.scopes.includes(scope))
+    throw createError({ statusCode: 403, message: `API key lacks the ${scope} scope` })
+  return authenticated
+}
+
+/** Who the key is, before any scope: only for an endpoint whose operations each check their own. */
+export const authenticateApiKey = async (event: H3Event) => {
+  setResponseHeader(event, 'Cache-Control', 'private, no-store')
+  setResponseHeader(event, 'Vary', 'x-api-key, authorization')
+
+  const raw = sentApiKey(event)
   if (!raw) throw createError({ statusCode: 401, message: 'Missing API Key' })
 
   const key = await prisma.apiKey.findUnique({
@@ -99,7 +115,6 @@ export const requireApiKey = async (event: H3Event, scope: ApiKeyScope) => {
     setResponseHeader(event, 'Retry-After', API_RATE_LIMIT.windowSeconds)
     throw createError({ statusCode: 429, message: 'Rate limit exceeded' })
   }
-  if (!key.scopes.includes(scope)) throw createError({ statusCode: 403, message: `API key lacks the ${scope} scope` })
 
   if (!key.lastUsedAt || Date.now() - key.lastUsedAt.getTime() > LAST_USED_RESOLUTION_MS)
     prisma.apiKey

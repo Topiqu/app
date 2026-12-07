@@ -20,7 +20,8 @@ async function stubImports() {
 
 await stubImports()
 
-const { recheckEdits, recheckRevision, reviewArticle } = await import('../../../server/utils/ai/articleQuality')
+const { recheckEdits, recheckRevision, reviewArticle, reviewWithStructure } =
+  await import('../../../server/utils/ai/articleQuality')
 
 vi.mock('ai', async (importOriginal) => ({
   ...(await importOriginal<typeof import('ai')>()),
@@ -34,6 +35,39 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.mocked(generateText).mockReset()
+})
+
+describe("imitation of the publisher's samples", () => {
+  const sample =
+    'Vymyslíme si omajdu, uvaříme jí jednu várku a recepturu rituálně spálíme, abychom ji už nikdy neuvařili znova.'
+  const voice = {
+    samples: [{ text: sample, source: 'Blog' }],
+    address: 'INFORMAL' as const,
+    register: 'COLLOQUIAL' as const,
+    speaker: 'WE' as const,
+    ownWords: ['omajda'],
+    edited: false,
+  }
+  const context = { prompt: 'Dárek pro tátu', researchBrief: null, verifyFacts: false, voice }
+
+  it('reports a lifted phrase and an overused coinage as tone findings that never hold the article', () => {
+    const content =
+      '<p>Uvaříme jí jednu várku a recepturu rituálně spálíme.</p><p>Omajda sem, omajdu tam, omajdy všude.</p>'
+    const review = reviewWithStructure({ title: 'Dárek', perex: 'Tip.', content }, context, [])
+    expect(review.approved).toBe(true)
+    expect(review.issues.map(({ code, key, blocking }) => [code, key, blocking])).toEqual([
+      ['tone_mismatch', 'voiceCopied', false],
+      ['tone_mismatch', 'voiceOveruse', false],
+    ])
+    expect(review.issues[1]!.params).toEqual({ word: 'omajda', count: '3' })
+    expect(review.issues[1]!.note).toContain('at most 2 times')
+  })
+
+  it('is read from the text each time, so a fixed article loses the finding', () => {
+    const fixed = { title: 'Dárek', perex: 'Tip.', content: '<p>Tahle omajda se hodí ke grilu.</p>' }
+    const carried = [{ code: 'tone_mismatch' as const, note: 'old', key: 'voiceCopied' as const, blocking: false }]
+    expect(reviewWithStructure(fixed, context, carried).issues).toEqual([])
+  })
 })
 
 describe('copy desk per quality', () => {

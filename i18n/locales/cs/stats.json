@@ -21,6 +21,7 @@
       "export": "Stáhnout CSV"
     },
     "loading": "Načítání dat...",
+    "refresh": "Obnovit statistiky",
     "noArticles": {
       "title": "Blog zatím nemá žádné články",
       "description": "Statistiky budou dostupné po přidání prvního článku"
@@ -93,6 +94,10 @@
       "title": "Nejpopulárnější štítek",
       "noTags": "Zatím nebyly použity žádné štítky",
       "showAll": "Zobrazit vše"
+    },
+    "productClicks": {
+      "title": "Prokliky na produkty",
+      "unit": "0 prokliků | {count} proklik | {count} prokliky | {count} prokliků"
     },
     "topLikedArticle": {
       "likes": "0 lajků | {count} lajk | {count} lajky | {count} lajků"

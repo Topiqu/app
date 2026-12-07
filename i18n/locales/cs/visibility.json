@@ -24,7 +24,7 @@
       "note": "Návštěvy AI botů a čtenářů z AI se tu objeví samy, jakmile nějaké zaznamenáme."
     },
     "upgrade": {
-      "description": "Ověřování citací je součástí tarifů Premium a Custom.",
+      "description": "Ověřování citací je součástí tarifů Pro, Premium a Custom.",
       "cta": "Zobrazit tarify"
     },
     "prompts": {
@@ -46,7 +46,8 @@
         "GENERATED": "Podle zaměření",
         "SEARCH_CONSOLE": "Z Googlu",
         "ARTICLE": "Z článku",
-        "COMMENT": "Od čtenářů"
+        "COMMENT": "Od čtenářů",
+        "PRODUCT": "Z nabídky e-shopu"
       },
       "schedule": "Ověřujeme každý týden",
       "showAll": "Zobrazit všechny ({count})"
@@ -64,14 +65,16 @@
       "RUNNING": "Probíhá",
       "FAILED": "Selhalo",
       "citations": "Citované zdroje",
-      "response": "Odpověď"
+      "response": "Odpověď",
+      "product": "Váš produkt: {name}"
     },
     "opportunities": {
       "enableAi": "Zapnout AI generování",
       "update": "Vylepšit článek",
       "create": "Vytvořit článek",
       "dismiss": "Skrýt doporučení",
-      "citing": "AI cituje:"
+      "citing": "AI cituje:",
+      "effect": "Po článku „{title}“ citováno v {after} z {afterTotal} odpovědí, předtím v {before} z {beforeTotal}"
     },
     "domains": {
       "title": "Koho AI cituje místo vás",

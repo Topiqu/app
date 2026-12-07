@@ -3,6 +3,7 @@
     "title": "Backlinks",
     "description": "See who links to your site and where you could earn more links.",
     "refresh": "Search again",
+    "search": "Search",
     "running": "Searching pages…",
     "started": "The search is running. Results will appear here within a few minutes.",
     "refreshedAt": "Last searched {date}",
@@ -41,13 +42,17 @@
     "opportunities": {
       "title": "Opportunities",
       "empty": "No sites to contact.",
+      "addBrands": "Do you make your own brands? We will also find shops that sell them.",
+      "addBrandsLink": "Add brands",
       "suppliersLocked": "Manufacturer pages for the brands you sell are searched on the Premium plan.",
       "kind": {
         "UNLINKED_MENTION": "Unlinked mention",
+        "RESELLER": "Reseller",
         "SUPPLIER": "Manufacturer"
       },
       "reason": {
         "mention": "The page mentions “{term}” but does not link to your site. You could ask the author to add a link.",
+        "reseller": "This shop sells your {brand} products but does not link to your site. You could ask it for a link.",
         "dealers": "The {brand} manufacturer lists retailers and you are not among them. | The {brand} manufacturer lists retailers and you are not among them. You sell {n} of its products. | The {brand} manufacturer lists retailers and you are not among them. You sell {n} of its products.",
         "official": "The official {brand} site. Ask whether it lists retailers. | The official {brand} site. You sell {n} of its products; ask whether it lists retailers. | The official {brand} site. You sell {n} of its products; ask whether it lists retailers."
       },

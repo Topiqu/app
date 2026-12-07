@@ -43,12 +43,15 @@
         <div class="flex flex-col gap-5 pb-4 pt-2">
           <div class="flex flex-col gap-3">
             <USwitch
-              v-model="aiOptions.research.enabled"
+              :modelValue="!knowledgeOnly && aiOptions.research.enabled"
+              :disabled="knowledgeOnly"
               :aria-label="$t('articles.editor.ai.researchLabel')"
               :label="$t('articles.editor.ai.researchLabel')"
               :ui="{ root: 'flex-row-reverse justify-between', wrapper: 'ms-0 me-3' }"
+              @update:modelValue="aiOptions.research.enabled = $event"
             />
-            <template v-if="aiOptions.research.enabled">
+            <p v-if="knowledgeOnly" class="text-xs text-muted">{{ $t('articles.editor.ai.knowledgeOnly') }}</p>
+            <template v-else-if="aiOptions.research.enabled">
               <fieldset>
                 <legend class="sr-only">{{ $t('articles.editor.ai.depthLabel') }}</legend>
                 <div class="flex rounded-md bg-elevated p-1">
@@ -76,7 +79,8 @@
 
           <!-- Options saved before this switch existed lack the field; they meant "use it". -->
           <USwitch
-            :modelValue="aiOptions.useKnowledge !== false"
+            :modelValue="knowledgeOnly || aiOptions.useKnowledge !== false"
+            :disabled="knowledgeOnly"
             :aria-label="$t('articles.editor.ai.useKnowledge')"
             :label="$t('articles.editor.ai.useKnowledge')"
             :ui="{ root: 'flex-row-reverse justify-between', wrapper: 'ms-0 me-3' }"
@@ -118,10 +122,11 @@
 
     <p v-if="!aiGenerating && insufficientCredits" role="status" class="text-sm text-warning">
       {{
-        $t('articles.editor.ai.insufficientCredits', {
-          required: creditCost,
-          available: status?.articlesRemaining ?? 0,
-        })
+        $t(
+          'articles.editor.ai.insufficientCredits',
+          { required: creditCost, available: status?.articlesRemaining ?? 0 },
+          creditCost,
+        )
       }}
     </p>
     <div class="flex items-center gap-2 pt-2">
@@ -145,7 +150,7 @@
         />
         <template #content>
           <div class="max-w-72 space-y-1 p-3 text-xs leading-5 text-muted">
-            <p>{{ $t('articles.editor.ai.reservationSummary', { count: creditCost }) }}</p>
+            <p>{{ $t('articles.editor.ai.reservationSummary', creditCost) }}</p>
             <p>{{ $t('articles.editor.ai.billingExplanation') }}</p>
           </div>
         </template>
@@ -166,6 +171,8 @@ const { t } = useI18n()
 const { data: status } = useNuxtData<ClientSiteStatus | null>('clientsite-status')
 const creditCost = computed(() => articleCreditCost(status.value?.articleQuality))
 const insufficientCredits = computed(() => !!status.value && (status.value.articlesRemaining ?? 0) < creditCost.value)
+// The server ignores research and always reads the knowledge for such a blog; the form says so.
+const knowledgeOnly = computed(() => status.value?.knowledgeOnly === true)
 const researchDepthName = useId()
 const advancedOpen = shallowRef(false)
 
@@ -185,10 +192,12 @@ const moduleItems = computed(() =>
 )
 const advancedSummary = computed(() =>
   [
-    aiOptions.value.research.enabled
-      ? t(`articles.editor.ai.depth.${aiOptions.value.research.depth}`)
-      : t('articles.editor.ai.researchOff'),
-    aiOptions.value.useKnowledge !== false && t('articles.editor.ai.useKnowledge'),
+    knowledgeOnly.value
+      ? t('articles.editor.ai.knowledgeOnlySummary')
+      : aiOptions.value.research.enabled
+        ? t(`articles.editor.ai.depth.${aiOptions.value.research.depth}`)
+        : t('articles.editor.ai.researchOff'),
+    !knowledgeOnly.value && aiOptions.value.useKnowledge !== false && t('articles.editor.ai.useKnowledge'),
     t('articles.editor.ai.modulesCount', aiOptions.value.modules.length),
   ]
     .filter(Boolean)

@@ -25,6 +25,19 @@ export const productCardHtml = ({ productId, url, name }: ProductCardRef) => {
   return `<div data-type="product" data-product-id="${id}" data-url="${href}" data-name="${label}"><p><a href="${href}">${escapeText(name)}</a></p></div>`
 }
 
+/**
+ * A product link that tells the shop's analytics which article sent the visitor. A link that
+ * already names a campaign keeps it.
+ */
+export const articleUtmUrl = (url: string, slug: string) => {
+  const parsed = URL.parse(url)
+  if (!parsed || parsed.searchParams.has('utm_source')) return url
+  parsed.searchParams.set('utm_source', 'topiqu')
+  parsed.searchParams.set('utm_medium', 'article')
+  parsed.searchParams.set('utm_campaign', slug)
+  return parsed.href
+}
+
 export type XPostData = {
   url: string
   author: string

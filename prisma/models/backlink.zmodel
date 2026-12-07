@@ -4,6 +4,7 @@ import "./client"
 enum BacklinkOpportunityKind {
     UNLINKED_MENTION
     SUPPLIER
+    RESELLER
 }
 
 enum BacklinkOpportunityStatus {
@@ -14,8 +15,9 @@ enum BacklinkOpportunityStatus {
     EXPIRED
 }
 
-/// A page that should link to the tenant: it mentions the business without a link, or it is the
-/// manufacturer of a brand the shop sells. Found by `server/utils/backlinks/discover.ts`.
+/// A page that should link to the tenant: it mentions the business without a link, it is the
+/// manufacturer of a brand the shop sells, or a shop selling one of the tenant's own brands.
+/// Found by `server/utils/backlinks/discover.ts`.
 model BacklinkOpportunity with Base {
     clientSiteId String
     clientSite   ClientSite                @relation(fields: [clientSiteId], references: [id], onDelete: Cascade)
@@ -24,7 +26,8 @@ model BacklinkOpportunity with Base {
     sourceUrl    String                    @length(1, 2048)
     sourceDomain String                    @length(1, 253)
     title        String?                   @length(0, 500)
-    /// UNLINKED_MENTION `{ snippet, language, published }`; SUPPLIER `{ brand, products, page }`.
+    /// UNLINKED_MENTION `{ snippet, term, language, published }`; SUPPLIER `{ brand, products, page }`;
+    /// RESELLER `{ brand }`.
     evidence     Json
     /// The tenant page the link should point to.
     targetUrl    String                    @length(1, 2048)

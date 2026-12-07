@@ -25,7 +25,7 @@
         inline
         class="not-prose my-8"
       />
-      <ArticleProductCard v-else-if="block.type === 'product'" :product="block.product" />
+      <ArticleProductCard v-else-if="block.type === 'product'" :product="block.product" :articleId="articleId" />
       <ArticleXPost v-else-if="block.type === 'xPost'" :post="block.post" />
       <template v-else-if="block.type === 'ad'">
         <ArticleBodyAd v-if="ad" :articleId="articleId" />

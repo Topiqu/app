@@ -1,6 +1,5 @@
 {
   "knowledge": {
-    "title": "Znalosti",
     "description": "Vaše vlastní fakta, ceny a positioning. Topiqu z nich při psaní každého článku samo vybere to, co se k tématu hodí.",
     "add": "Přidat zdroj",
     "addTitle": "Přidat zdroj",
@@ -128,6 +127,28 @@
       "none": "K tomuto tématu se nehodí žádný z vašich zdrojů.",
       "used": "Použito",
       "skipped": "Nerelevantní"
+    },
+    "brands": {
+      "title": "Vaše značky",
+      "description": "Zapište značky, které sami vyrábíte. Jednou za měsíc najdeme weby a e-shopy, které je uvádějí, ale na váš web neodkazují.",
+      "planRequired": "Hledání webů a e-shopů podle vašich značek je dostupné od tarifu Pro.",
+      "placeholder": "Napište značku a stiskněte Enter",
+      "save": "Uložit",
+      "saved": "Značky jsou uložené.",
+      "fromProducts": "Z vašich produktů:",
+      "suggestion": "{brand} | {brand} · {n} produkt | {brand} · {n} produkty | {brand} · {n} produktů"
+    },
+    "writingSources": {
+      "title": "Z čeho Topiqu píše",
+      "web": {
+        "label": "Z vašich podkladů a z internetu",
+        "description": "Vaše podklady mají přednost. Co v nich chybí, Topiqu dohledá na internetu a ověří."
+      },
+      "knowledge": {
+        "label": "Jen z vašich podkladů",
+        "description": "Na internetu nehledá. Čísla, limity a postupy bere jen od vás. Obecný výklad doplní, pokud vašim podkladům neodporuje."
+      },
+      "saved": "Uloženo."
     },
     "sitemapProgress": "Importuji stránku {done} z {total}",
     "sitemapImported": "Importováno stránek: {added}, přeskočeno: {skipped}. Zpracování začalo.",

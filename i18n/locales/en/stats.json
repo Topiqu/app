@@ -21,6 +21,7 @@
       "export": "Download CSV"
     },
     "loading": "Loading data...",
+    "refresh": "Refresh statistics",
     "noArticles": {
       "title": "Blog has no articles yet",
       "description": "Statistics will be available after adding the first article"
@@ -93,6 +94,10 @@
       "title": "Most Popular Tag",
       "noTags": "No tags used yet",
       "showAll": "Show all"
+    },
+    "productClicks": {
+      "title": "Product clicks",
+      "unit": "no clicks | {count} click | {count} clicks"
     },
     "topLikedArticle": {
       "likes": "no likes | {count} like | {count} likes"

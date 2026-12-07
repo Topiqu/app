@@ -188,7 +188,7 @@
     },
     "setup": {
       "checklist": {
-        "title": "Nastavení blogu",
+        "title": "Průvodce nastavením",
         "description": "Tři kroky k prvnímu publikovanému článku. Zbytek můžete doladit, kdykoli budete chtít.",
         "laterDescription": "První článek je venku. Zbytek blogu můžete doladit, kdykoli budete chtít.",
         "phases": {
@@ -199,7 +199,6 @@
         "collapse": "Sbalit průvodce nastavením blogu",
         "processing": "Zpracovává se",
         "attention": "Vyžaduje pozornost",
-        "saved": "Uložené změny se v checklistu projeví automaticky.",
         "permission": "Tento krok musí dokončit člen týmu s příslušným oprávněním.",
         "resumeDraft": "Otevřít rozepsaný článek",
         "resumeDescription": "Máte rozepsaný článek. Otevřete ho, zkontrolujte náhled a publikujte.",
@@ -229,14 +228,13 @@
           "article": "Publikovaný článek",
           "publishingMode": "Zvolený způsob publikování",
           "schedule": "Platný harmonogram tvorby",
-          "measurement": "Zapnuté Analytics nebo připojená služba Search Console",
           "teammate": "Další člen týmu nebo platná pozvánka",
-          "channel": "Připojený a zapnutý Shopify blog nebo LinkedIn profil",
           "design": "Vlastní barva, písmo nebo podtitul",
           "plan": "Zvolený tarif"
         },
         "steps": {
           "website": {
+            "startTitle": "Začněte svým webem",
             "title": "Zkontrolujte, co jsme zjistili o vašem webu",
             "description": "Z vašeho webu připravujeme zaměření blogu, publikum, styl psaní a zdroje pro AI.",
             "readyDescription": "Prošli jsme váš web a připravili tato nastavení. Přijměte je, nebo je nejdřív zkontrolujte jednotlivě.",
@@ -253,7 +251,7 @@
           "branding": {
             "title": "Doplňte profil blogu",
             "description": "Nahrajte logo a napište krátký popis, aby čtenáři věděli, čí blog čtou a co tu najdou.",
-            "action": "Upravit branding"
+            "action": "Doplnit profil"
           },
           "author": {
             "title": "Představte AI autora",
@@ -287,8 +285,7 @@
           },
           "measurement": {
             "title": "Zapojte měření",
-            "description": "Zapněte Google Analytics s ID měření, nebo připojte Search Console a vyberte web. Dostupnost služeb závisí na vašem tarifu.",
-            "action": "Nastavit měření"
+            "description": "Zapněte Google Analytics s ID měření, nebo připojte Search Console a vyberte web."
           },
           "team": {
             "title": "Pozvěte kolegu",
@@ -297,8 +294,7 @@
           },
           "channels": {
             "title": "Propojte publikační kanál",
-            "description": "Připojte Shopify a vyberte cílový blog, nebo propojte LinkedIn profil. Propojený kanál musí mít zapnuté publikování.",
-            "action": "Propojit kanál"
+            "description": "Připojte Shopify a vyberte cílový blog, nebo propojte LinkedIn profil. Propojený kanál musí mít zapnuté publikování."
           },
           "design": {
             "title": "Upravte vzhled blogu",
@@ -307,7 +303,7 @@
           },
           "plan": {
             "title": "Vyberte tarif",
-            "description": "Zkušební verze končí dnes, pak blog přejde na Free bez AI. | Zkušební verze končí za {count} den, pak blog přejde na Free bez AI. | Zkušební verze končí za {count} dny, pak blog přejde na Free bez AI. | Zkušební verze končí za {count} dní, pak blog přejde na Free bez AI.",
+            "description": "Zkušební verze končí dnes, pak blog přejde na bezplatný tarif bez AI. | Zkušební verze končí za {count} den, pak blog přejde na bezplatný tarif bez AI. | Zkušební verze končí za {count} dny, pak blog přejde na bezplatný tarif bez AI. | Zkušební verze končí za {count} dní, pak blog přejde na bezplatný tarif bez AI.",
             "action": "Vybrat tarif"
           }
         },
@@ -337,7 +333,7 @@
       "steps": {
         "branding": {
           "title": "Doplňte popis blogu",
-          "description": "V Nastavení → Branding vyplňte popis toho, co na blogu publikujete.",
+          "description": "V Nastavení → Blog vyplňte popis toho, co na blogu publikujete.",
           "action": "Doplnit popis blogu"
         },
         "voice": {
@@ -534,7 +530,7 @@
       "planRequired": "Vlastní doména je součástí každého placeného plánu.",
       "failed": "Změna domény selhala.",
       "errors": {
-        "paymentRequired": "Pro připojení vlastní domény přejděte na placený plán nebo přidejte platební kartu přes fakturaci. Subdomény Topiqu zůstávají zdarma, během trialu i po něm.",
+        "paymentRequired": "Pro připojení vlastní domény přejděte na placený plán nebo přidejte platební kartu přes fakturaci. Subdomény Topiqu zůstávají zdarma, během zkušební verze i po ní.",
         "billingUnavailable": "Platební údaje se nepodařilo ověřit. Zkuste to znovu; současná doména zůstává připojená.",
         "invalid": "Zadejte platnou doménu, například blog.example.com.",
         "reserved": "Tato doména patří Topiqu.",
@@ -608,12 +604,11 @@
       "resultAfter": "Pozice po úpravě: {after}"
     },
     "keywords": {
-      "title": "Témata",
       "description": "O čem lidé ve vašem oboru opravdu hledají. Automatické články tato témata postupně pokrývají a my měříme, kde se v Googlu umístí.",
       "waiting": "Pozice v Googlu změříme 7 dní po vydání prvního článku z plánu, návrhy úprav přibudou po měsíci ve vyhledávání.",
       "disabledTitle": "Zapněte automatické články",
       "disabledDescription": "Plán témat vybírá, o čem psát, podle skutečné hledanosti a pak měří pozice v Googlu. Pracuje s automatickými články.",
-      "openSettings": "Otevřít nastavení AI",
+      "openSettings": "Otevřít nastavení publikování",
       "stats": {
         "demand": {
           "label": "Hledanost pokrytých témat",
@@ -740,6 +735,7 @@
       "starterDescription": "Dostupné ve všech placených plánech.",
       "proTitle": "Integrace v plánu Pro",
       "proDescription": "Dostupné v plánu Pro a Premium.",
+      "developers": "Pro vývojáře",
       "gscDescription": "Proměňte výkon ve vyhledávání na konkrétní obsahové příležitosti.",
       "gscBenefitOne": "Uvidíte dotazy, kliknutí, míru prokliku a průměrné pozice článků.",
       "gscBenefitTwo": "Topiqu odhalí obsah těsně pod nejlepšími pozicemi a články, na které se ve výsledcích málo kliká.",
@@ -860,7 +856,7 @@
       "sentimentDesc": "Podrobná analýza nálady a zpětné vazby čtenářů",
       "articleCrons": "Plánované generování článků",
       "articleCronsDesc": "Automatické vydávání článků pomocí AI na základě vašich preferencí",
-      "includedInPlan": "Součástí tvého tarifu",
+      "includedInPlan": "Součástí vašeho tarifu",
       "enableTitle": "Zapnout {name}?",
       "disableTitle": "Vypnout {name}?",
       "toggleMessage": "Změna funkce {name} se projeví ihned po potvrzení a uloží se samostatně od ostatního nastavení.",
@@ -1038,8 +1034,8 @@
       "commentIdRequired": "ID komentáře je povinné",
       "articleIdRequired": "ID článku je povinné",
       "articleEditForbidden": "Tento článek nemůžete upravovat",
-      "notificationIdRequired": "ID notifikace je povinné",
-      "notificationNotFound": "Notifikace nenalezena",
+      "notificationIdRequired": "ID oznámení je povinné",
+      "notificationNotFound": "Oznámení nenalezeno",
       "invalidReleaseDate": "Neplatné datum vydání",
       "missing": "Něco chybí",
       "alreadyVoted": "Už jste hlasovali v této anketě",
@@ -1067,7 +1063,7 @@
       "featureNotInPlan": "Tato funkce není dostupná ve vašem tarifu",
       "aiRequired": "Nejdřív zapněte AI",
       "followNotFound": "Tento follow vztah neexistuje",
-      "emailNotVerified": "Nejdřív potvrď svůj e-mail. Poslali jsme ti nový ověřovací kód.",
+      "emailNotVerified": "Nejdřív potvrďte svůj e-mail. Poslali jsme vám nový ověřovací kód.",
       "commentGifsDisabled": "GIFy jsou pro tuto publikaci vypnuté.",
       "publicationChannelDisabled": "Tento publikační kanál je vypnutý v nastavení publikace."
     },
@@ -1082,11 +1078,11 @@
       "articlePublished": "Váš článek „{0}“ byl úspěšně publikován!",
       "articleHeld": "Autopilot pozdržel článek „{0}“. Zkontrolujte ho v editoru.",
       "newArticleFromFollowed": "{0} publikoval nový článek: {1}",
-      "pollingRetrying": "Aktualizace notifikací se nedaří. Připojení zkusíme obnovit automaticky.",
-      "pollingUnavailable": "Aktualizace notifikací je pro tento web nedostupná. Zkuste to znovu později.",
-      "pollingSignIn": "Pro aktualizaci notifikací se prosím znovu přihlaste.",
-      "noMore": "Žádné další notifikace",
-      "empty": "Žádné nové notifikace",
+      "pollingRetrying": "Aktualizace oznámení se nedaří. Připojení zkusíme obnovit automaticky.",
+      "pollingUnavailable": "Aktualizace oznámení je pro tento web nedostupná. Zkuste to znovu později.",
+      "pollingSignIn": "Pro aktualizaci oznámení se prosím znovu přihlaste.",
+      "noMore": "Žádná další oznámení",
+      "empty": "Žádná nová oznámení",
       "loginPrompt": "Přihlaste se a sledujte novinky a aktivity na platformě.",
       "newNotification": "Nové oznámení: {message}",
       "title": "Oznámení",
@@ -1260,10 +1256,10 @@
       "onboardingLoginExpired": "Účet je vytvořený, ale automatické přihlášení vypršelo. Přihlaste se prosím ručně.",
       "verifySuccess": "E-mail ověřen",
       "verifyFailed": "Ověření selhalo",
-      "codeExpired": "Ověřovací kód vypršel. Pošli si nový.",
-      "codeMismatch": "Špatný kód. Zkus to znovu.",
+      "codeExpired": "Ověřovací kód vypršel. Pošlete si nový.",
+      "codeMismatch": "Špatný kód. Zkuste to znovu.",
       "disposableEmail": "Jednorázové e-mailové adresy nejsou povoleny.",
-      "accountTooNew": "Počkej prosím chvíli, než tuto akci provedeš.",
+      "accountTooNew": "Počkejte prosím chvíli, než tuto akci provedete.",
       "googleSignInFailed": "Přihlášení přes Google selhalo",
       "githubSignInFailed": "Přihlášení přes GitHub selhalo",
       "signInFailedTitle": "Přihlášení se nepodařilo dokončit",
@@ -1403,23 +1399,28 @@
         "invalidUrl": "Použijte HTTPS adresu nebo místní cestu začínající /.",
         "addLink": "Přidat odkaz"
       },
-      "title": "Vaše preference",
+      "title": "Nastavení blogu",
       "unsaved": "Neuložené změny",
       "unsavedDescription": "Provedené změny ještě nejsou uložené.",
       "tabs": {
-        "branding": "Branding",
+        "blog": "Blog",
+        "branding": "Vzhled",
+        "domain": "Doména",
         "content": "Obsah",
+        "publishing": "Publikování",
+        "ai": "AI autor",
         "integrations": "Integrace",
-        "ai": "AI",
-        "billing": "Fakturace",
-        "members": "Členové",
-        "widgets": "Widgety"
+        "widgets": "Widgety",
+        "members": "Tým",
+        "billing": "Fakturace"
       },
       "softGate": {
         "contentTitle": "Obsahovou strategii si můžete připravit už nyní",
         "contentDescription": "Nastavení se uloží i v tarifu Basic. Až budete chtít podle něj generovat články pomocí AI, stačí přejít na placený tarif.",
         "aiTitle": "Připravte si AI autora předem",
-        "aiDescription": "Profil, styl psaní i překlady si můžete nastavit a uložit. Samotné generování a automatizace se zpřístupní po přechodu na placený tarif.",
+        "aiDescription": "Profil a styl psaní si můžete nastavit a uložit. Samotné generování se zpřístupní po přechodu na placený tarif.",
+        "publishingTitle": "Plánované články jsou v placených tarifech",
+        "publishingDescription": "Po přechodu na placený tarif zde nastavíte, jak často AI píše nové články a zda se publikují automaticky.",
         "action": "Porovnat tarify"
       },
       "currentPlan": "Aktuální tarif",
@@ -1521,6 +1522,10 @@
           "WEBHOOKS": {
             "label": "Webhooky",
             "description": "Vytváření a mazání webhooků, třeba pro spouštěče v Zapieru, Make nebo n8n."
+          },
+          "ANALYTICS": {
+            "label": "Výsledky",
+            "description": "Prokliky na produkty a viditelnost webu v AI."
           }
         },
         "empty": "Zatím nemáte žádný API klíč.",
@@ -1723,6 +1728,7 @@
       "autoRelease": {
         "title": "Automatické publikování",
         "desc": "Vygenerované články se uloží jako koncepty ke schválení.",
+        "planRequired": "Automatické publikování je dostupné od tarifu Pro.",
         "warning": "Články budou veřejně publikovány ihned po vygenerování.",
         "confirmTitle": "Povolit automatické publikování?",
         "confirmMessage": "Jste si jistí? AI může občas generovat nepřesnosti. Důrazně doporučujeme články před vydáním kontrolovat."
@@ -1731,6 +1737,7 @@
         "label": "Frekvence článků",
         "description": "Jak často má AI autor připravit nový článek.",
         "options": {
+          "NONE": "Vypnuto",
           "DAILY": "Denně",
           "WEEKLY": "Týdně",
           "INTERVAL": "Nepravidelně"
@@ -1791,8 +1798,8 @@
         "desc": "Veřejně zobrazí míru zapojení AI u článku a označí obrázky vygenerované AI."
       },
       "aiPage": {
-        "title": "AI a automatizace",
-        "description": "Nastavte autora, styl psaní a způsob, jakým se obsah připravuje a publikuje.",
+        "title": "AI autor a funkce",
+        "description": "Nastavte autora, styl psaní a funkce, které AI používá.",
         "capabilities": "Dostupné funkce",
         "capabilitiesDescription": "Zapněte funkce, které má AI při správě obsahu používat.",
         "automation": "Plánované publikování",
@@ -1861,6 +1868,26 @@
             "technical": "Odborný",
             "inspiring": "Inspirativní"
           }
+        },
+        "voice": {
+          "title": "Ukázky vašeho psaní",
+          "description": "Pasáže z vašeho webu, podle kterých AI píše.",
+          "remove": "Odebrat ukázku",
+          "address": {
+            "label": "Oslovení čtenáře",
+            "INFORMAL": "Tykání",
+            "FORMAL": "Vykání",
+            "NONE": "Neurčeno"
+          },
+          "register": {
+            "label": "Jazyk",
+            "STANDARD": "Spisovný",
+            "COLLOQUIAL": "Hovorový",
+            "NONE": "Neurčeno"
+          },
+          "reread": "Načíst znovu z webu",
+          "saved": "Ukázky uloženy",
+          "failed": "Ukázky se nepodařilo uložit"
         },
         "controversyLevel": {
           "label": "Síla názoru",
@@ -2007,7 +2034,7 @@
       "you": "Vy",
       "agency": "Agentura",
       "agencyManaged": "Přístup spravuje agentura",
-      "joined": "Připojení {date}",
+      "joined": "Členem od {date}",
       "permissions": "Oprávnění",
       "remove": "Odebrat",
       "noResults": "Žádní členové",
