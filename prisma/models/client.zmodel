@@ -228,6 +228,9 @@ model ClientSite with Base {
     aiControversyLevel   String?
     /// Write only from the knowledge base: no web research, news or outside facts (`knowledgeOnly` in MAP.md).
     knowledgeOnly        Boolean             @default(false)
+    /// The writer gets the assignment, the publisher and its materials with a few hard rules and no format, structure
+    /// or style rules; the copy desk checks only facts (`freeWriting` in MAP.md).
+    freeWriting          Boolean             @default(false)
     discloseAiContent   Boolean             @default(false)
     communityInsight     Json?
     insightUpdatedAt     DateTime?

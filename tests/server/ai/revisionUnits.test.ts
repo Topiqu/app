@@ -11,7 +11,8 @@ await stubNitroImports(
   'retrievedResearchSources',
 )
 
-const { applyRevisionEdits, repetitionEdits, revisionUnits } = await import('../../../server/utils/ai/articleQuality')
+const { applyRevisionEdits, factFindings, repetitionEdits, revisionUnits } =
+  await import('../../../server/utils/ai/articleQuality')
 const { applyModules, missingModules } = await import('../../../server/utils/ai/articleModules')
 
 const draft = {
@@ -113,7 +114,33 @@ describe('repetition deleted by code', () => {
   })
 })
 
+describe('free writing', () => {
+  it('revises only fact findings and the code check against copied samples', () => {
+    const issues = [
+      { code: 'tone_mismatch' as const, note: 'Too formal for the samples.', blocking: false },
+      { code: 'repetition' as const, note: 'The point repeats.', blocking: false },
+      { code: 'unsupported_claim' as const, note: 'The 29 °C limit is not in the materials.', blocking: true },
+      { code: 'tone_mismatch' as const, note: 'A run of the sample.', key: 'voiceCopied' as const, blocking: false },
+      { code: 'assignment_mismatch' as const, note: 'Another genre.', blocking: true },
+    ]
+    const facts = factFindings({ approved: false, issues })
+
+    expect(facts.issues).toEqual([issues[2], issues[3]])
+    expect(facts.approved).toBe(false)
+    // A style or assignment finding alone no longer holds the article.
+    expect(factFindings({ approved: false, issues: [issues[0]!, issues[4]!] })).toEqual({ approved: true, issues: [] })
+  })
+})
+
 describe('fields written from the finished article', () => {
+  it('asks for every free-writing part when there is no format', () => {
+    expect(missingModules(draft, undefined, ['answer', 'takeaways', 'faq', 'images'])).toEqual({
+      answer: true,
+      keyTakeaways: true,
+      faq: true,
+    })
+  })
+
   it('asks only for what the format selected and the draft lacks', () => {
     expect(missingModules(draft)).toBeNull()
     expect(missingModules({ ...draft, answer: 'BBQ.' }, 'guide', ['answer'])).toBeNull()

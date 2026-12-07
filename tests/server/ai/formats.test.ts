@@ -9,6 +9,7 @@ import {
   autopilotModules,
   formatMenu,
   formatRules,
+  FREE_WRITING_MODULES,
   isArticleFormat,
   isStructureVariantFor,
 } from '../../../server/utils/ai/formats'
@@ -144,6 +145,17 @@ describe('applyFormat', () => {
 
   it('is a passthrough without a format', () => {
     expect(applyFormat(full, undefined)).toEqual(full)
+  })
+
+  it('takes the modules as the whole set when free writing passes no format', () => {
+    const free = applyFormat(full, undefined, FREE_WRITING_MODULES)
+
+    expect(free.answer).toBe(full.answer)
+    expect(free.keyTakeaways).toEqual(full.keyTakeaways)
+    expect(free.faq).toEqual(full.faq)
+    expect(free.images).toEqual(full.images)
+    expect(free.polls).toEqual([])
+    expect(free.videos).toEqual([])
   })
 
   it('trims an overlong perex without splitting a word', () => {

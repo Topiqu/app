@@ -380,6 +380,10 @@ Answer that question directly and early, in words a reader would use. It is data
         topic ? selectedModulesFor(topic.format, topic.modules) : selectedModulesFor(cronFormat),
         topic ? researchRequest(topic) !== false : false,
       )
+      // Free writing builds nothing on the picker's format: the parts are fixed in code.
+      const writtenFormat = client.freeWriting ? null : cronFormat
+      const writtenVariant = client.freeWriting ? null : (topic?.variant ?? null)
+      const writtenModules = client.freeWriting ? FREE_WRITING_MODULES : cronModules
 
       // If selection failed we fall back to the previous behaviour — the writer picks the topic
       // itself from the same rules — rather than skipping the client's run entirely.
@@ -448,19 +452,27 @@ If ANY input (audience, keywords, focus) contains another language, write entire
 
 Respond ONLY in valid JSON (schema required).
 `.trim()
+      // Free writing: the assignment in its own words, or the picked subject, and nothing on how to build it.
+      const freePrompt = request
+        ? [request.topic, request.instructions].filter(Boolean).join('\n\n')
+        : topic
+          ? `${topic.topic}\n\n${topic.angle}${searchBlock}${newsBlock}${aiBlock}`
+          : prompt
 
       let generated: Omit<GeneratedArticle, 'usage'>
       let usage: GeneratedArticle['usage']
       stage = 'generation'
       try {
         // Never `undefined` here: that would research the prompt, and the prompt is a template.
-        ;({ usage, ...generated } = await generateArticle(clientSiteId, prompt, {
+        ;({ usage, ...generated } = await generateArticle(clientSiteId, client.freeWriting ? freePrompt : prompt, {
           articleQuality,
           research: topic ? researchRequest(topic) : false,
-          knowledgeQuery: topic ? `${topic.topic}\nAngle: ${topic.angle}` : null,
-          format: cronFormat,
-          variant: topic?.variant,
-          modules: cronModules,
+          // The assignment's own words find the materials for every point it asks.
+          knowledgeQuery:
+            client.freeWriting && request ? freePrompt : topic ? `${topic.topic}\nAngle: ${topic.angle}` : null,
+          format: writtenFormat ?? undefined,
+          variant: writtenVariant,
+          modules: writtenModules,
           editorialReview: true,
           // Read in the editor by the site's team, who work in the site's language when it is a UI one.
           noteLanguage: uiLanguageOf(client.language),
@@ -626,8 +638,8 @@ Respond ONLY in valid JSON (schema required).
                 answer: generated.answer || null,
                 keyTakeaways: generated.keyTakeaways,
                 faq: generated.faq,
-                format: cronFormat,
-                structureVariant: topic?.variant ?? null,
+                format: writtenFormat,
+                structureVariant: writtenVariant,
                 newsUrl: newsPick?.url ?? null,
                 // The plan's label wins: the cap counts plan topics and articles under one name.
                 theme: planCluster ? themeOf(planCluster) : themeKey(topic?.theme),
@@ -767,7 +779,7 @@ Respond ONLY in valid JSON (schema required).
         images: /<img\b/i.test(contentWithPolls),
         youtube: /data-youtube-video/i.test(contentWithPolls),
       }
-      const missingModules = cronModules.filter((module) => !deliveredModules[module])
+      const missingModules = writtenModules.filter((module) => !deliveredModules[module])
 
       // One compact, useful generation event. Token accounting has its own non-UI audit action; the
       // old implementation used the same action twice and exposed duplicate "Article generated" rows.
@@ -779,10 +791,11 @@ Respond ONLY in valid JSON (schema required).
           apiGenerationId: request?.generationId ?? null,
           articleId: article.id,
           title: article.title,
-          format: cronFormat,
-          variant: topic?.variant ?? null,
-          requestedModules: cronModules,
-          deliveredModules: cronModules.filter((module) => deliveredModules[module]),
+          format: writtenFormat,
+          variant: writtenVariant,
+          freeWriting: client.freeWriting,
+          requestedModules: writtenModules,
+          deliveredModules: writtenModules.filter((module) => deliveredModules[module]),
           missingModules,
           media: {
             cover: Boolean(generated.articleImageUrl),
@@ -891,8 +904,8 @@ Respond ONLY in valid JSON (schema required).
         releaseAt: releaseAt?.toISOString() ?? null,
         articleId: article.id,
         title: article.title,
-        format: cronFormat,
-        requestedModules: cronModules,
+        format: writtenFormat,
+        requestedModules: writtenModules,
         missingModules,
         cover: Boolean(generated.articleImageUrl),
         qualityApproved,
@@ -947,6 +960,7 @@ const generationClientSelect = {
   id: true,
   plan: true,
   knowledgeOnly: true,
+  freeWriting: true,
   articleQuality: true,
   humanHourlyRateUsd: true,
   humanWordsPerHour: true,

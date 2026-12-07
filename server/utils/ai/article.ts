@@ -43,6 +43,7 @@ export const generateArticle = async (
     research,
     articleQuality,
     knowledgeOnly,
+    freeWriting,
     allowGeneratedImages,
     officialMediaPages,
     publisherMediaPages,
@@ -70,6 +71,7 @@ export const generateArticle = async (
         config,
         groundingBrief,
         audit,
+        freeWriting,
         context: {
           prompt,
           researchBrief,
@@ -148,6 +150,7 @@ type EditorialPassInput = {
   context: ReviewContext
   audit?: ArticleGenerationAudit
   abortSignal?: AbortSignal
+  freeWriting?: boolean
 }
 
 /** The notes, not only the codes: a code alone never told which sentence the copy desk meant. */
@@ -360,7 +363,7 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
   const content = repairArticleHtml(written.content)
   const modules = await writeModules(content === written.content ? written : { ...written, content }, input)
   const draft = modules.draft
-  const first = await auditArticleStep(
+  const reviewed = await auditArticleStep(
     audit,
     'review',
     () => reviewArticle(draft, context),
@@ -374,6 +377,8 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
     }),
     { pass: 1 },
   )
+  // The audit keeps every finding the desk made; free writing revises only the facts.
+  const first = input.freeWriting ? { ...reviewed, review: factFindings(reviewed.review) } : reviewed
   const groundingBrief = [input.groundingBrief, first.verificationBrief].filter(Boolean).join('\n') || null
   const verification = first.verdicts ? [first.verdicts] : []
   let tokens = (first.usage.totalTokens ?? 0) + modules.tokens
@@ -635,6 +640,7 @@ export const streamArticle = async (
     research,
     articleQuality,
     knowledgeOnly,
+    freeWriting,
     allowGeneratedImages,
     officialMediaPages,
     publisherMediaPages,
@@ -696,6 +702,7 @@ export const streamArticle = async (
       config,
       groundingBrief,
       audit,
+      freeWriting,
       abortSignal: opts.abortSignal,
       context: {
         prompt,
