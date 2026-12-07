@@ -226,10 +226,10 @@ describe.skipIf(!enabled)('knowledge retrieval on PostgreSQL', () => {
 
   it('caps the relevance gate’s answer instead of rejecting a longer one', async () => {
     const site = await tenant()
-    for (let index = 0; index < 10; index++) await indexedSource(site, `Heat pump fact number ${index}.`, axis(0))
+    for (let index = 0; index < 14; index++) await indexedSource(site, `Heat pump fact number ${index}.`, axis(0))
 
     const result = await retrieveKnowledge(site, 'heat pump')
-    expect(result.used).toHaveLength(8)
+    expect(result.used).toHaveLength(12)
   })
 
   it('keeps the closest excerpts when the relevance gate fails', async () => {
