@@ -9,12 +9,12 @@
       </p>
     </div>
     <URadioGroup
-      v-model="quality"
+      v-model="choice"
       :items="items"
       :aria-labelledby="titleId"
       :aria-describedby="helpId"
       variant="card"
-      :ui="{ fieldset: 'grid gap-3 sm:grid-cols-3' }"
+      :ui="{ fieldset: 'grid gap-3 sm:grid-cols-2' }"
     />
   </section>
 </template>
@@ -26,8 +26,13 @@ const quality = defineModel<ArticleQuality>({ required: true })
 const { t } = useI18n()
 const titleId = useId()
 const helpId = useId()
+// A blog saved on the former middle level shows the base one, which it now is.
+const choice = computed({
+  get: () => articleQualityOf(quality.value),
+  set: (value) => (quality.value = value),
+})
 const items = computed(() =>
-  ARTICLE_QUALITY_LEVELS.map((value) => ({
+  ARTICLE_QUALITY_CHOICES.map((value) => ({
     value,
     label: t(`common.preferences.articleQuality.options.${value}`),
     description: t('common.preferences.articleQuality.cost', articleCreditCost(value)),

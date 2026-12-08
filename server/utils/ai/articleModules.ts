@@ -23,6 +23,17 @@ type Modular = {
   faq?: { question: string; answer: string }[]
 }
 
+/** What the `answer` column holds. Forty to sixty words take about 400 characters in every language measured. */
+export const ANSWER_MAX = 600
+
+/**
+ * An answer past the column's length is a paragraph, not the direct answer. It is emptied, so it is written
+ * again from the article like a missing one: cutting it would end mid-thought, and the schema's old limit of
+ * 600 failed the whole generation on one such answer.
+ */
+export const dropLongAnswer = <T extends { answer?: string }>(draft: T): T =>
+  (draft.answer?.length ?? 0) > ANSWER_MAX ? { ...draft, answer: '' } : draft
+
 /** Which of the fields the article still needs; null when none, so no call is made. Without a format, `modules` is the set. */
 export const missingModules = (draft: Modular, format?: ArticleFormat, modules?: readonly ArticleModule[]) => {
   const selected = format ? selectedModulesFor(format, modules) : modules
@@ -65,7 +76,7 @@ export const applyModules = <T extends Modular>(draft: T, output: ModuleOutput, 
     .filter((entry) => entry.question && entry.answer && supported(`${entry.question} ${entry.answer}`))
   return {
     ...draft,
-    ...(answer && !draft.answer?.trim() && supported(answer) ? { answer } : {}),
+    ...(answer && answer.length <= ANSWER_MAX && !draft.answer?.trim() && supported(answer) ? { answer } : {}),
     ...(keyTakeaways.length >= 2 && (draft.keyTakeaways?.length ?? 0) < 2 && keyTakeaways.every(supported)
       ? { keyTakeaways: keyTakeaways.slice(0, 4) }
       : {}),

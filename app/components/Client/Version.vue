@@ -84,7 +84,9 @@
                     'common.wallet.affordableArticles',
                     {
                       count: affordableArticles,
-                      quality: $t(`common.preferences.articleQuality.options.${status?.articleQuality ?? 'STANDARD'}`),
+                      quality: $t(
+                        `common.preferences.articleQuality.options.${articleQualityOf(status?.articleQuality)}`,
+                      ),
                     },
                     affordableArticles,
                   )

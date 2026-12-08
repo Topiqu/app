@@ -13,7 +13,7 @@ await stubNitroImports(
 
 const { applyRevisionEdits, freeWritingFindings, repetitionEdits, revisionUnits } =
   await import('../../../server/utils/ai/articleQuality')
-const { applyModules, missingModules } = await import('../../../server/utils/ai/articleModules')
+const { applyModules, dropLongAnswer, missingModules } = await import('../../../server/utils/ai/articleModules')
 
 const draft = {
   title: 'Sauces',
@@ -170,6 +170,17 @@ describe('fields written from the finished article', () => {
       ],
     }
     expect(missingModules(complete, 'guide', ['answer', 'faq', 'takeaways'])).toBeNull()
+  })
+
+  it('has an answer past the column written again instead of cutting it or failing the generation', () => {
+    const paragraph = 'Barbecue sauce suits ribs. '.repeat(30)
+    expect(paragraph.length).toBeGreaterThan(600)
+    const emptied = dropLongAnswer({ ...draft, answer: paragraph })
+    expect(emptied.answer).toBe('')
+    expect(missingModules(emptied, undefined, ['answer'])).toMatchObject({ answer: true })
+    expect(dropLongAnswer({ ...draft, answer: 'Barbecue sauce suits ribs.' }).answer).toBe('Barbecue sauce suits ribs.')
+    // A second paragraph from the module writer is no answer either.
+    expect(applyModules(emptied, { answer: paragraph, keyTakeaways: null, faq: null }, '').answer).toBe('')
   })
 
   it('fills a missing field and drops one that carries a specific the article lacks', () => {

@@ -99,6 +99,10 @@ const { generateStructuredText, generatePlainText } = vi.hoisted(() => ({
 
 // The config reads the publisher's own writing from the database; these tests have none.
 vi.mock('../../../server/utils/ai/voiceProfile', () => ({ voiceProfileFor: async () => null }))
+// Every article is proofread now; these tests count the review's own calls, and `proofread.test.ts` covers the pass.
+vi.mock('../../../server/utils/ai/proofread', () => ({
+  proofreadArticle: async <T>(draft: T) => ({ draft, applied: [], skipped: [], tokens: 0 }),
+}))
 vi.mock('ai', async (importOriginal) => {
   const sdk = await importOriginal<typeof import('ai')>()
   return {

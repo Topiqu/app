@@ -1,4 +1,4 @@
-import { ARTICLE_QUALITY_LEVELS, type ArticleQuality } from './articleQuality'
+import { ARTICLE_QUALITY_CHOICES, type ArticleQuality } from './articleQuality'
 import { articleCreditCost, articleCreditsForPlan, articleRolloverCap } from './articleCredits'
 import {
   MIN_INTERVAL_HOURS,
@@ -70,7 +70,7 @@ export type ArticleCreditOverview = ReturnType<typeof articleCreditOverview>
 /** The best quality the monthly allowance can sustain at the current rhythm, when above the current one. */
 export const recommendedArticleQuality = (overview: ArticleCreditOverview, quality: ArticleQuality) => {
   if (!overview.autopilotPerMonth) return null
-  const best = [...ARTICLE_QUALITY_LEVELS]
+  const best = [...ARTICLE_QUALITY_CHOICES]
     .reverse()
     .find((level) => articleCreditCost(level) * overview.autopilotPerMonth <= overview.monthlyAllowance)
   return best && articleCreditCost(best) > articleCreditCost(quality) ? best : null

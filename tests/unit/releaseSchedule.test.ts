@@ -135,11 +135,11 @@ describe('releaseScheduleError', () => {
 })
 
 describe('releaseForecast', () => {
-  it('uses only affordable whole articles at High and Ultra quality', () => {
+  it('uses only affordable whole articles at Ultra quality, and the former High as the base one', () => {
     const now = new Date('2026-10-05T06:00:00Z')
     expect(releaseForecast(schedule(), 5, now, 'HIGH')).toMatchObject({
-      affordableArticles: 2,
-      creditsLastUntil: releaseForecast(schedule(), 2, now).creditsLastUntil,
+      affordableArticles: 5,
+      creditsLastUntil: releaseForecast(schedule(), 5, now).creditsLastUntil,
     })
     expect(releaseForecast(schedule(), 5, now, 'ULTRA')).toMatchObject({
       affordableArticles: 1,

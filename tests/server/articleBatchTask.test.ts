@@ -81,7 +81,7 @@ describe('article-batches task', () => {
     vi.stubGlobal('firstRankCheck', () => new Date('2026-12-01T00:00:00.000Z'))
     vi.stubGlobal('GENERATION_LEAD_MS', 3 * 60 * 60_000)
     vi.stubGlobal('reportCaughtError', vi.fn())
-    vi.mocked(loadGenerationClient).mockResolvedValue({ id: 'site-1', articleQuality: 'HIGH' } as never)
+    vi.mocked(loadGenerationClient).mockResolvedValue({ id: 'site-1', articleQuality: 'ULTRA' } as never)
   })
   afterEach(() => {
     vi.unstubAllGlobals()

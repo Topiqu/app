@@ -8,6 +8,16 @@ import { existsSync, readFileSync } from 'node:fs'
 
 /** A page of the site; without a URL it is a note the publisher wrote for its articles. */
 type Page = { url?: string | null; title: string; text: string }
+/** What the owner of a new blog enters about it. */
+export type SiteProfile = {
+  name: string
+  language: string
+  websiteUrl: string
+  focus: string
+  audience: string
+  keywords: string[]
+  toneOfVoice: string
+}
 const LOCAL = join('tests', 'eval', '.local')
 
 export const localCases = <T>(): T[] => {
@@ -31,14 +41,34 @@ const withDatabase = async <T>(db: unknown, run: () => Promise<T>) => {
 const seed = async (slug: string, db: any) => {
   const file = join(LOCAL, 'sites', `${slug}.json`)
   if (!existsSync(file)) throw new Error(`No pages for eval site ${slug}: ${file}`)
-  // Either the pages alone, or the pages with the shop's product feed, as a tenant with products has it.
-  const stored = JSON.parse(readFileSync(file, 'utf8')) as Page[] | { feed?: string; currency?: string; pages: Page[] }
-  const { pages, feed, currency = 'CZK' } = Array.isArray(stored) ? { pages: stored, feed: undefined } : stored
+  // Either the pages alone, or the pages with the shop's product feed and what its owner would enter about the
+  // blog (`profile`), as a tenant with products has it.
+  const stored = JSON.parse(readFileSync(file, 'utf8')) as
+    Page[] | { feed?: string; currency?: string; profile?: SiteProfile; pages: Page[] }
+  const {
+    pages,
+    feed,
+    currency = 'CZK',
+    profile,
+  } = Array.isArray(stored) ? { pages: stored, feed: undefined, profile: undefined } : stored
   const domain = `${slug}.eval.local`
+  const entered = profile
+    ? {
+        name: profile.name,
+        language: profile.language,
+        websiteUrl: profile.websiteUrl,
+        focus: profile.focus,
+        audience: profile.audience,
+        keywords: profile.keywords,
+        aiToneOfVoice: profile.toneOfVoice,
+      }
+    : {}
+  const found = await db.clientSite.findUnique({ where: { domain }, select: { id: true } })
+  if (found && profile) await db.clientSite.update({ where: { id: found.id }, data: entered })
   const site =
-    (await db.clientSite.findUnique({ where: { domain }, select: { id: true } })) ??
+    found ??
     (await db.clientSite.create({
-      data: { name: `Eval ${slug}`, domain, plan: 'PREMIUM', language: 'cs' },
+      data: { name: `Eval ${slug}`, domain, plan: 'PREMIUM', language: 'cs', ...entered },
       select: { id: true },
     }))
   const existing = new Set(
@@ -109,6 +139,19 @@ const withSite = async <T>(slug: string, run: (clientSiteId: string, db: any) =>
   } finally {
     await (db as { $disconnect?: () => Promise<void> }).$disconnect?.()
   }
+}
+
+/**
+ * A site as a tenant of the local database for a whole run: `prisma` is that database from here on, so the
+ * pipeline reads the tenant, its knowledge and its voice the way production does. The caller disconnects.
+ */
+export const openSite = async (slug: string) => {
+  const { createDatabaseClient } = await import('../../server/utils/database')
+  const db = createDatabaseClient()
+  vi.stubGlobal('logAction', async () => {})
+  vi.stubGlobal('prisma', db)
+  if (!ready.has(slug)) ready.set(slug, seed(slug, db))
+  return { id: await ready.get(slug)!, db }
 }
 
 /** What production's `retrieveKnowledge` returns for this topic on the locally indexed site. */

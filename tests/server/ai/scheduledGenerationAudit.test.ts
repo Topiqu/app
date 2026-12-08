@@ -551,24 +551,26 @@ describe('scheduled generation audit', () => {
   })
 
   it.each([
-    ['STANDARD', 'gpt-6-luna', 1],
-    ['HIGH', 'claude-sonnet-5-5', 2],
-    ['ULTRA', 'claude-sonnet-5-5', 3],
+    ['STANDARD', 'STANDARD', 1],
+    // The former middle level reads as the base one, at its price.
+    ['HIGH', 'STANDARD', 1],
+    ['ULTRA', 'ULTRA', 3],
   ] as const)(
     'uses the editorial author and saved %s quality for a scheduled article',
-    async (quality, writerModel, amount) => {
+    async (quality, written, amount) => {
+      const writerModel = 'claude-sonnet-5-5'
       const { run, writer, createArticle, reservation } = await setup(undefined, null, quality)
       await expect(run()).resolves.toMatchObject({ status: 'draft', articleId: 'article-1' })
       expect(writer).toHaveBeenCalledWith(
         'tenant-1',
         expect.any(String),
-        expect.objectContaining({ articleQuality: quality }),
+        expect.objectContaining({ articleQuality: written }),
       )
       expect(createArticle).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ userId: 'editorial-ai' }) }),
       )
       expect(reservation.mock.calls[0]?.[3].metadata).toMatchObject({
-        articleQuality: quality,
+        articleQuality: written,
         writerModel,
         writerEffort: 'high',
         creditsRequired: amount,

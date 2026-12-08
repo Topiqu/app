@@ -193,6 +193,15 @@ export const KNOWLEDGE_ONLY_VERIFICATION = `
 This publisher's own materials outrank every outside source here. Any claim firstPartyKnowledge states, a technical limit, procedure or rule included, is SUPPORTED; where anything the search retrieves states it otherwise, an official source or another page of the publisher's own website included, report LISTING DIFFERS with both values and that URL, never CONTRADICTED or UNSUPPORTED MATERIAL. This replaces the official-source exception above; the STALE exception still applies. A draft claim that contradicts firstPartyKnowledge is CONTRADICTED (contradicts the publisher's materials), with their value as the correction. A claim firstPartyKnowledge does not state is the writer's professional knowledge of the field: verify it like any other claim, never report it merely for being absent from the materials.
 `.trim()
 
+/**
+ * Free writing on a blog that is not knowledge-only. Without it the check held an article for the publisher's
+ * own humidity range, because another site gave a narrower one; with the knowledge-only rule instead, a law
+ * firm's page from 2020 would have shielded a condition of divorce repealed in 2026.
+ */
+export const FREE_WRITING_VERIFICATION = `
+What firstPartyKnowledge states as the publisher's own practice, recommendation, limit or procedure is the publisher's to state: it is SUPPORTED, and where a source the search retrieves gives another value, report LISTING DIFFERS with both values and that URL, never CONTRADICTED or UNSUPPORTED MATERIAL. For the publisher's own practice this replaces the official-source exception above. The one exception is a rule of law or an official requirement in force (conditions, deadlines, amounts): check it against the in-force text even where firstPartyKnowledge states it, because a page of the publisher's may predate an amendment, and there the in-force text decides.
+`.trim()
+
 type ReviewDraft = {
   title: string
   perex: string
@@ -220,6 +229,8 @@ export type ReviewContext = {
   verifyFacts?: boolean
   /** The blog writes only from its knowledge base: its entries outrank every outside source. */
   knowledgeOnly?: boolean
+  /** Free writing: the publisher's own practice in its materials stands, the law in force is still checked. */
+  freeWriting?: boolean
   /** A pass after revision: the claims were already verified live, only new specifics are in question. */
   factsChecked?: boolean
   /** The author asked for this in the editor, so an invented illustrative narrative is allowed. */
@@ -962,7 +973,7 @@ ${AUTHOR_ACCOUNT_VERIFICATION}${
             ? `
 firstPartyKnowledge is the publisher's own material, dated per entry. A claim about the publisher's own products, pricing, customers or internal figures that it supports is SUPPORTED without a web source; never report it as UNSUPPORTED MATERIAL for lacking one. A technical figure of our own product (output, capacity, dimensions, consumption, heated space) that its product entry gives is our specification: when a manufacturer or other source states it differently, report LISTING DIFFERS with both values and that URL, never CONTRADICTED or UNSUPPORTED MATERIAL. Two exceptions: a time-sensitive claim (price, plan, availability, current counts) resting only on an entry marked STALE is UNSUPPORTED MATERIAL (stale first-party knowledge); and when a retrieved official source contradicts any other first-party knowledge about the publisher, report UNSUPPORTED MATERIAL (first-party and web conflict, needs human confirmation) rather than choosing a side.`
             : ''
-        }${context.knowledgeOnly ? KNOWLEDGE_ONLY_VERIFICATION : ''}`,
+        }${context.knowledgeOnly ? KNOWLEDGE_ONLY_VERIFICATION : context.freeWriting && context.knowledgeBrief ? `\n${FREE_WRITING_VERIFICATION}` : ''}`,
         prompt: JSON.stringify({
           assignment: context.prompt,
           draft,

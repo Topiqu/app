@@ -61,10 +61,11 @@ const setup = async (
 
 describe('manual generation preflight audit', () => {
   it.each([
-    ['STANDARD', 'gpt-6-luna', 1],
-    ['HIGH', 'claude-sonnet-5-5', 2],
-    ['ULTRA', 'claude-sonnet-5-5', 3],
-  ] as const)('reserves the saved %s price before starting provider work', async (quality, writer, amount) => {
+    ['STANDARD', 'STANDARD', 1],
+    // The former middle level reads as the base one, at its price.
+    ['HIGH', 'STANDARD', 1],
+    ['ULTRA', 'ULTRA', 3],
+  ] as const)('reserves the saved %s price before starting provider work', async (quality, written, amount) => {
     const { run, reserve, settle } = await setup('session', quality)
     await expect(run()).rejects.toThrow('Recovery session unavailable')
     expect(reserve).toHaveBeenCalledWith(
@@ -72,8 +73,8 @@ describe('manual generation preflight audit', () => {
       'MANUAL_ARTICLE',
       expect.any(String),
       expect.objectContaining({
-        articleQuality: quality,
-        models: expect.objectContaining({ writer }),
+        articleQuality: written,
+        models: expect.objectContaining({ writer: 'claude-sonnet-5-5' }),
         writerEffort: 'high',
         creditsRequired: amount,
       }),

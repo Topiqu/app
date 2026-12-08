@@ -56,7 +56,7 @@ const effortOf = (config: { providerOptions: { openai: { reasoningEffort: string
   config.providerOptions.openai.reasoningEffort
 
 describe('article quality configuration', () => {
-  const WRITERS = { STANDARD: 'gpt-6-luna', HIGH: 'claude-sonnet-5-5', ULTRA: 'claude-sonnet-5-5' } as const
+  const WRITERS = { STANDARD: 'claude-sonnet-5-5', HIGH: 'claude-sonnet-5-5', ULTRA: 'claude-sonnet-5-5' } as const
 
   it.each(ARTICLE_QUALITY_LEVELS)('writes %s with its own model', async (quality) => {
     const model = setup(quality)
@@ -75,7 +75,7 @@ describe('article quality configuration', () => {
   it('defaults older settings to Standard', async () => {
     const model = setup(undefined)
     const { config } = await buildArticleConfig('site-1', 'A useful article', { research: false })
-    expect(model).toHaveBeenCalledWith('articleWriter', 'gpt-6-luna')
+    expect(model).toHaveBeenCalledWith('articleWriter', 'claude-sonnet-5-5')
     expect(effortOf(config)).toBe('high')
   })
 })

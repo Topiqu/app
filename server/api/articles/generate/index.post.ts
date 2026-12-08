@@ -126,7 +126,7 @@ export default defineEventHandler(async (event) => {
   // into the operation so spend can be segmented per model — numbers measured against one model say
   // nothing after a provider switch.
   // The author may pick another quality for one article; its credits and models follow the pick.
-  const articleQuality = options?.quality ?? articleQualityOf(client.articleQuality)
+  const articleQuality = articleQualityOf(options?.quality ?? client.articleQuality)
   const creditsRequired = articleCreditCost(articleQuality)
   const runConfig = {
     articleQuality,

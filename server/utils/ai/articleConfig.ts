@@ -113,7 +113,11 @@ export const freeWritingInstructions = (input: {
 - Never recommend another company, shop or brand in place of ours.
 - Where the article deals with a problem with something we sell or do, the reader's next step is to get in touch with us. Offer the help the materials say we give, and never promise a visit, a measurement, a repair or a remedy they do not state. Never walk them through a complaint procedure or legal deadlines unless the assignment asks for it.
 - "sources" holds only URLs marked citable in the materials${input.researchBrief ? ' or found in the research' : ''}, otherwise it is empty. Never name an internal entry, file or label.
-- Never use an em dash (—), and never join two clauses with a dash of any kind: write a comma, a colon or a new sentence.
+- Never use an em dash (—), and never join two clauses with a dash of any kind: write a comma, a colon or a new sentence.${
+      has('table')
+        ? ''
+        : '\n- Where the article sets the same facts of three or more things side by side (models, materials, options, price levels), give them one HTML table with <thead> and <tbody>, at most 4 columns and one row per thing. No table for anything else.'
+    }
 - The current date is ${input.now}.`,
     requested.length
       ? `The author asked for these parts as well, and each is owed:\n${requested.map((part) => `- ${part}`).join('\n')}`
@@ -169,7 +173,9 @@ export const articleSchema = z.object({
     ),
   answer: z
     .string()
-    .max(600)
+    // Headroom like the title's: at the column's 600 a longer answer failed validation and with it the whole
+    // generation. `dropLongAnswer` has one past 600 written again.
+    .max(1500)
     .describe(
       '40-60 word direct answer to the question the title poses, in the article language. Empty string when the format carries no answer.',
     ),
@@ -181,7 +187,8 @@ export const articleSchema = z.object({
     .array(
       z.object({
         question: z.string().min(5).max(200).describe('Question a reader would actually type'),
-        answer: z.string().min(20).max(600).describe('Self-contained answer, 1-3 sentences'),
+        // As long as a stored FAQ answer may be (`articleFaq.ts`), so a fourth sentence cannot fail the generation.
+        answer: z.string().min(20).max(2000).describe('Self-contained answer, 1-3 sentences'),
       }),
     )
     .max(5)

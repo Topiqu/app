@@ -38,10 +38,16 @@ const dice = (a: Set<string>, b: Set<string>) =>
   a.size + b.size ? (2 * [...a].filter((stem) => b.has(stem)).length) / (a.size + b.size) : 0
 
 // Sending the reader elsewhere for the step.
-const DEFERRAL = /(?:výrobc|návod|pokyn)\p{L}*|řiďte se|poraďte se|technick\p{L}+ list/iu
+const DEFERRALS: Record<string, RegExp> = {
+  cs: /(?:výrobc|návod|pokyn)\p{L}*|řiďte se|poraďte se|technick\p{L}+ list/iu,
+  sk: /(?:výrobc|návod|pokyn)\p{L}*|riaďte sa|poraďte sa|technick\p{L}+ list/iu,
+  en: /\bmanufacturer|\bconsult\b|refer to the|seek (?:professional|expert)|check with (?:your|a|the)\b/iu,
+  de: /Hersteller|Anleitung|wende(?:n Sie sich| dich) an|lass(?:en Sie sich| dich) beraten|Fachmann|Fachfrau/iu,
+}
 const FORMAL_YOU = /(?<=[\p{L}\d,;] )(vy|vás|vám|vámi|váš|vaš(?:e|eho|emu|ím|em|i|í|ich|im|imi))(?![\p{L}\p{M}])/giu
 
-export const checklist = (article: ChecklistArticle, spec: ChecklistSpec = {}) => {
+/** `language` picks the deferral patterns; the pronoun counts are Czech's and mean nothing elsewhere. */
+export const checklist = (article: ChecklistArticle, spec: ChecklistSpec = {}, language = 'cs') => {
   const body = text(article.content)
   const answers = (article.faq ?? []).map((entry) => entry.answer).join('\n')
   const whole = [article.title, article.perex ?? '', article.answer ?? '', body, answers].join('\n')
@@ -71,7 +77,7 @@ export const checklist = (article: ChecklistArticle, spec: ChecklistSpec = {}) =
       Object.entries(spec.required ?? {}).map(([label, pattern]) => [label, new RegExp(pattern, 'iu').test(whole)]),
     ),
     forbidden: (spec.forbidden ?? []).filter((pattern) => new RegExp(pattern, 'iu').test(whole)),
-    deferrals: sentences.filter((sentence) => DEFERRAL.test(sentence)),
+    deferrals: sentences.filter((sentence) => (DEFERRALS[language] ?? DEFERRALS.cs!).test(sentence)),
     hedges: hedges(article.content),
     repeatedPairs,
     capitalYou: you.filter((word) => word[0] !== word[0]!.toLowerCase()).length,

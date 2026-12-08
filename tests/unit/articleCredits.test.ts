@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { ARTICLE_QUALITY_CHOICES, articleQualityOf } from '../../shared/utils/articleQuality'
 import {
   articleCreditsForPlan,
   articleCreditCost,
@@ -9,10 +10,24 @@ import {
   TRIAL_ARTICLE_CREDITS,
 } from '../../shared/utils/articleCredits'
 
+describe('article quality levels', () => {
+  it('offers the base article and Ultra, and reads the former middle level as the base one', () => {
+    expect(ARTICLE_QUALITY_CHOICES).toEqual(['STANDARD', 'ULTRA'])
+    expect(['STANDARD', 'HIGH', 'ULTRA', undefined, 'unknown'].map(articleQualityOf)).toEqual([
+      'STANDARD',
+      'STANDARD',
+      'ULTRA',
+      'STANDARD',
+      'STANDARD',
+    ])
+  })
+})
+
 describe('article allowance policy', () => {
   it.each([
     ['STANDARD', 1],
-    ['HIGH', 2],
+    // The former middle level is the base article now.
+    ['HIGH', 1],
     ['ULTRA', 3],
     [undefined, 1],
     ['unknown', 1],
@@ -22,7 +37,7 @@ describe('article allowance policy', () => {
 
   it('counts whole affordable articles for the selected quality', () => {
     expect(affordableArticleCount(5, 'STANDARD')).toBe(5)
-    expect(affordableArticleCount(5, 'HIGH')).toBe(2)
+    expect(affordableArticleCount(5, 'HIGH')).toBe(5)
     expect(affordableArticleCount(5, 'ULTRA')).toBe(1)
     expect(affordableArticleCount(2, 'ULTRA')).toBe(0)
     expect(affordableArticleCount(-1, 'HIGH')).toBe(0)

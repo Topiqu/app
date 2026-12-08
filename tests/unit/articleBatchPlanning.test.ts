@@ -26,9 +26,9 @@ describe('articleCreditOverview', () => {
     expect(credits.free).toBe(180 - credits.autopilotCredits)
   })
 
-  it('prices the autopilot at the selected quality, so a High PRO blog has no surplus', () => {
-    const credits = overview('PRO', 'HIGH')
-    expect(credits.autopilotCredits).toBe(credits.autopilotPerMonth * 2)
+  it('prices the autopilot at the selected quality, so an Ultra PRO blog has no surplus', () => {
+    const credits = overview('PRO', 'ULTRA')
+    expect(credits.autopilotCredits).toBe(credits.autopilotPerMonth * 3)
     expect(credits.monthlySurplus).toBe(0)
   })
 
@@ -89,7 +89,7 @@ describe('recommendedAutopilotInterval', () => {
   })
 
   it('stays quiet when the rhythm already spends the allowance', () => {
-    expect(recommendedAutopilotInterval(overview('PRO', 'HIGH'))).toBeNull()
+    expect(recommendedAutopilotInterval(overview('PRO', 'ULTRA'))).toBeNull()
     expect(recommendedAutopilotInterval(overview('BASIC'))).toBeNull()
   })
 })

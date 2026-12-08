@@ -6,9 +6,9 @@ import { isAiAllowanceError } from '~~/shared/utils/aiAllowanceError'
 import { slotCounts } from './draftCut'
 import { proofreadArticle } from './proofread'
 import { repairArticleHtml } from './articleHtml'
-import { articleEditorId, PROOFREAD_QUALITIES } from './modelRegistry'
+import { articleEditorId } from './modelRegistry'
 import { answerOpenPointsPrompt, openAssignmentPoints } from './assignmentCoverage'
-import { applyModules, buildModulePrompt, missingModules, moduleSchema } from './articleModules'
+import { applyModules, buildModulePrompt, dropLongAnswer, missingModules, moduleSchema } from './articleModules'
 
 export const generateArticle = async (
   clientSiteId: string,
@@ -89,9 +89,14 @@ export const generateArticle = async (
           voice,
           format: opts.format,
           modules: opts.modules,
-          // Without research the live check is the only outside eye; a knowledge-only article keeps it.
-          verifyFacts: knowledgeOnly || opts.research !== false,
+          // Free writing has the writer add a professional's figures and rules beyond the materials, on the
+          // promise that they are checked. Tied to research, the check never ran on a default blog: its topics
+          // are evergreen, so forty panel articles went out with no search behind them.
+          verifyFacts: knowledgeOnly || freeWriting || opts.research !== false,
+          // Only a knowledge-only blog's materials outrank every source: elsewhere an old page of the
+          // publisher's must not shield a rule of law that has changed since (`FREE_WRITING_VERIFICATION`).
           knowledgeOnly,
+          freeWriting,
           noteLanguage: opts.noteLanguage,
           articleQuality,
         },
@@ -363,8 +368,9 @@ const answerOpenPoints = async (
 }
 
 /** The FAQ and any missing summary field, written from the finished article before the copy desk reads it. */
-const writeModules = async (draft: ArticleObject, input: EditorialPassInput) => {
+const writeModules = async (delivered: ArticleObject, input: EditorialPassInput) => {
   const { context } = input
+  const draft = dropLongAnswer(delivered)
   const wants = missingModules(draft, context.format as ArticleFormat | undefined, context.modules as ArticleModule[])
   if (!wants) return { draft, tokens: 0 }
   try {
@@ -645,7 +651,6 @@ const reviewAndRevise = async (written: ArticleObject, input: EditorialPassInput
 /** The review and its revision, then the spelling and grammar of what they leave: a failed pass keeps the draft. */
 const editorialPass = async (written: ArticleObject, input: EditorialPassInput) => {
   const pass = await reviewAndRevise(written, input)
-  if (!PROOFREAD_QUALITIES.has(input.context.articleQuality ?? 'STANDARD')) return pass
   try {
     const proofed = await auditArticleStep(
       input.audit,
@@ -783,8 +788,9 @@ export const streamArticle = async (
         format: opts.format,
         modules: opts.modules,
         abortSignal: opts.abortSignal,
-        verifyFacts: knowledgeOnly || opts.research !== false,
+        verifyFacts: knowledgeOnly || freeWriting || opts.research !== false,
         knowledgeOnly,
+        freeWriting,
         illustrative: true,
         noteLanguage: opts.noteLanguage,
         articleQuality,

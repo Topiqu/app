@@ -122,7 +122,8 @@ describe('buildClientSettingsForm', () => {
     const form = buildClientSettingsForm(baseClient({ name: 'Trawl', aiUser: null, articleQuality: 'HIGH' }))
     expect(form.aiUser.username).toBe('Redakce Trawl')
     expect(form.aiUser.avatarUrl).toBe('https://cdn/logo.png')
-    expect(form.articleQuality).toBe('HIGH')
+    // A blog saved on the former middle level shows the base one.
+    expect(form.articleQuality).toBe('STANDARD')
     const edited = { ...form, articleQuality: 'ULTRA' as const }
     expect(buildClientSettingsPatch(edited, form)).toEqual({ articleQuality: 'ULTRA' })
     expect(buildClientSettingsForm(null).articleQuality).toBe('STANDARD')

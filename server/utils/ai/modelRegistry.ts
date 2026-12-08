@@ -30,7 +30,7 @@ export const AI_MODELS = {
   visibilityPrompts: HAIKU,
   voiceProfile: HAIKU,
   factCheck: HAIKU,
-  knowledgeSelect: SONNET,
+  knowledgeSelect: HAIKU,
   knowledgeQueries: HAIKU,
   websiteImport: HAIKU,
   articleLinks: HAIKU,
@@ -61,11 +61,12 @@ export const AI_EMBEDDING_MODELS = {
 
 /**
  * The article writer (and its automatic revision) per saved quality. Sonnet carries a publisher's voice and
- * answers the reader directly, where Terra and Sol hedged; its spelling and grammar need `PROOFREAD_QUALITIES`.
- * `articleWriter` above is the default for other copy tasks.
+ * answers the reader directly, where Terra and Sol hedged; its spelling and grammar need the proofreader.
+ * Luna wrote the base level until December 2026: on a panel of ten real sites its articles ran to 550 words
+ * and lost to the sites' own posts where Sonnet's won. `articleWriter` above is the default for other copy tasks.
  */
 export const ARTICLE_WRITERS = {
-  STANDARD: LUNA,
+  STANDARD: SONNET,
   HIGH: SONNET,
   ULTRA: SONNET,
 } as const satisfies Record<ArticleQuality, { provider: AiProvider; id: string }>
@@ -85,15 +86,13 @@ export const ARTICLE_VERIFIERS = {
 
 export const articleVerifierId = (quality: ArticleQuality = 'STANDARD'): string => ARTICLE_VERIFIERS[quality].id
 
-/** Qualities whose finished article the `proofread` model corrects for spelling and grammar. */
-export const PROOFREAD_QUALITIES: ReadonlySet<ArticleQuality> = new Set(['HIGH', 'ULTRA'])
-
 /**
  * The copy desk per saved quality, in its writer's class: the reviser applies every finding, so a desk
  * a class below the writer overrules sentences it cannot judge. Sonnet 5.5 rejects a forced `toolChoice`.
+ * Haiku on the base level returned an unusable review for four of twenty panel articles.
  */
 export const ARTICLE_EDITORS = {
-  STANDARD: HAIKU,
+  STANDARD: SONNET,
   HIGH: SONNET,
   ULTRA: SONNET,
 } as const satisfies Record<ArticleQuality, { provider: 'anthropic'; id: string }>

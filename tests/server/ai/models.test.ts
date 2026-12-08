@@ -200,24 +200,14 @@ describe('AI model integration', () => {
         providerOptions: aiReasoning(ARTICLE_QUALITY_EFFORT[quality]),
       })
       expect(requests).toHaveLength(1)
-      // The task's own provider is OpenAI: a Sonnet writer has to bring Anthropic with it.
-      if (quality === 'STANDARD') {
-        expect(requests[0]?.url).toBe('https://api.openai.com/v1/responses')
-        expect(requests[0]?.body).toMatchObject({
-          model: 'gpt-6-luna',
-          max_output_tokens: 24_000,
-          reasoning: { effort: ARTICLE_QUALITY_EFFORT[quality] },
-          text: { format: { type: 'json_schema', strict: true } },
-        })
-      } else {
-        expect(requests[0]?.url).toBe('https://api.anthropic.com/v1/messages')
-        expect(requests[0]?.body).toMatchObject({
-          model: 'claude-sonnet-5-5',
-          max_tokens: 24_000,
-          output_config: { effort: ARTICLE_QUALITY_EFFORT[quality], format: { type: 'json_schema' } },
-        })
-        expect(requests[0]?.body).not.toHaveProperty('tool_choice')
-      }
+      // The task's own provider is OpenAI: the Sonnet writer of every level has to bring Anthropic with it.
+      expect(requests[0]?.url).toBe('https://api.anthropic.com/v1/messages')
+      expect(requests[0]?.body).toMatchObject({
+        model: 'claude-sonnet-5-5',
+        max_tokens: 24_000,
+        output_config: { effort: ARTICLE_QUALITY_EFFORT[quality], format: { type: 'json_schema' } },
+      })
+      expect(requests[0]?.body).not.toHaveProperty('tool_choice')
       expect(result.output).toEqual({ title: 'Verified' })
     },
   )
@@ -243,7 +233,7 @@ describe('AI model integration', () => {
   })
 
   it.each([
-    ['STANDARD', 'claude-haiku-5-5'],
+    ['STANDARD', 'claude-sonnet-5-5'],
     ['HIGH', 'claude-sonnet-5-5'],
     ['ULTRA', 'claude-sonnet-5-5'],
   ] as const)('sends the %s copy desk to %s in a request Sonnet 5.5 accepts', async (quality, desk) => {

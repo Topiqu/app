@@ -16,7 +16,7 @@ mockNuxtImport('useArticleBatchOverview', () => () => ({ data: computed(() => st
 
 enableAutoUnmount(afterEach)
 
-const overview = (free: number, quality = 'HIGH', enabled = true) => ({ enabled, quality, credits: { free } })
+const overview = (free: number, quality = 'ULTRA', enabled = true) => ({ enabled, quality, credits: { free } })
 
 const mount = (locale: 'cs' | 'en', collapsed = false) =>
   mountSuspended(Credits, {
@@ -42,7 +42,7 @@ describe('Sidebar credit meter', () => {
     state.overview = overview(48)
     const wrapper = await mount('cs')
     expect(wrapper.text()).toContain('48 volných kreditů')
-    expect(wrapper.text()).toContain('na 24 článků')
+    expect(wrapper.text()).toContain('na 16 článků')
     expect(wrapper.find('a').attributes('href')).toContain('credits')
   })
 
@@ -50,7 +50,7 @@ describe('Sidebar credit meter', () => {
     state.overview = overview(3, 'STANDARD')
     expect((await mount('cs')).text()).toContain('na 3 články')
 
-    state.overview = overview(1, 'HIGH')
+    state.overview = overview(1, 'ULTRA')
     const wrapper = await mount('en')
     expect(wrapper.text()).toBe('1 free credit')
   })

@@ -74,8 +74,8 @@ describe('copy desk per quality', () => {
   const draft = { title: 'Dvě slova', perex: 'Srovnání významů.', content: '<p>Text.</p>' }
   const context = { prompt: 'Porovnej dvě slova', researchBrief: null, verifyFacts: false }
   const desks = [
-    [undefined, 'claude-haiku-5-5'],
-    ['STANDARD', 'claude-haiku-5-5'],
+    [undefined, 'claude-sonnet-5-5'],
+    ['STANDARD', 'claude-sonnet-5-5'],
     ['HIGH', 'claude-sonnet-5-5'],
     ['ULTRA', 'claude-sonnet-5-5'],
   ] as const

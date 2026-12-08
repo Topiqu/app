@@ -1,9 +1,10 @@
 import { articleQualityOf, type ArticleQuality } from './articleQuality'
 
-export const ARTICLE_CREDIT_POLICY_VERSION = '2026-10-quality-v3'
+export const ARTICLE_CREDIT_POLICY_VERSION = '2026-12-quality-v4'
 export const TRIAL_ARTICLE_CREDITS = 5
 
-export const ARTICLE_QUALITY_CREDITS = { STANDARD: 1, HIGH: 2, ULTRA: 3 } as const satisfies Record<
+// `HIGH` is the base article since v4: the middle level's pipeline became everyone's, at one credit.
+export const ARTICLE_QUALITY_CREDITS = { STANDARD: 1, HIGH: 1, ULTRA: 3 } as const satisfies Record<
   ArticleQuality,
   number
 >

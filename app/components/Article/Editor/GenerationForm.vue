@@ -192,7 +192,7 @@ const quality = computed({
 })
 const qualityName = useId()
 const qualityItems = computed(() =>
-  ARTICLE_QUALITY_LEVELS.map((value) => ({ value, label: t(`common.preferences.articleQuality.options.${value}`) })),
+  ARTICLE_QUALITY_CHOICES.map((value) => ({ value, label: t(`common.preferences.articleQuality.options.${value}`) })),
 )
 const creditCost = computed(() => articleCreditCost(quality.value))
 const insufficientCredits = computed(() => !!status.value && (status.value.articlesRemaining ?? 0) < creditCost.value)

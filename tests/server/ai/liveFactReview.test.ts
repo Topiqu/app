@@ -160,6 +160,31 @@ describe('independent verification of the written draft', () => {
     )
   })
 
+  it('keeps a free-writing blog’s own practice against the web, but checks the law in force whatever it says', async () => {
+    vi.mocked(generatePlainText).mockResolvedValue({
+      text: `SUPPORTED: Ciri is the protagonist. ${url}`,
+      sources: [{ sourceType: 'url', url }],
+      usage: { totalTokens: 30 },
+    } as never)
+    const knowledge = '[K1] V zimě držte vlhkost vzduchu 40 až 60 %.'
+    await reviewArticle(draft, { ...context, knowledgeBrief: knowledge, freeWriting: true })
+    const instructions = vi.mocked(generatePlainText).mock.calls[0]![0].instructions
+    // Another site's narrower range held an article that gave the publisher's own.
+    expect(instructions).toContain("the publisher's own practice, recommendation, limit or procedure")
+    expect(instructions).toContain('report LISTING DIFFERS with both values')
+    // A law firm's page from before an amendment must not shield the repealed condition.
+    expect(instructions).toContain('check it against the in-force text even where firstPartyKnowledge states it')
+    expect(instructions).not.toContain("This publisher's own materials outrank every outside source")
+
+    // Without materials there is nothing of the publisher's to keep, and a knowledge-only blog has its own rule.
+    vi.mocked(generatePlainText).mockClear()
+    await reviewArticle(draft, { ...context, freeWriting: true })
+    expect(vi.mocked(generatePlainText).mock.calls[0]![0].instructions).not.toContain("the publisher's own practice")
+    vi.mocked(generatePlainText).mockClear()
+    await reviewArticle(draft, { ...context, knowledgeBrief: knowledge, freeWriting: true, knowledgeOnly: true })
+    expect(vi.mocked(generatePlainText).mock.calls[0]![0].instructions).not.toContain("the publisher's own practice,")
+  })
+
   it('rejects a contradicted claim even if the copy desk approves, and supplies the correction to revision', async () => {
     const finding = `CONTRADICTED: Ciri's trial is unconfirmed. Developers explicitly confirmed it on 2024-12-19; the circumstances were undisclosed. ${url}`
     vi.mocked(generatePlainText).mockResolvedValue({
