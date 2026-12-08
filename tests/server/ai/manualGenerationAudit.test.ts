@@ -18,7 +18,11 @@ async function stubImports() {
 beforeEach(() => vi.resetModules())
 afterEach(() => vi.unstubAllGlobals())
 
-const setup = async (failure: 'plan' | 'lookup' | 'reservation' | 'session', articleQuality = 'STANDARD') => {
+const setup = async (
+  failure: 'plan' | 'lookup' | 'reservation' | 'session',
+  articleQuality = 'STANDARD',
+  options?: Record<string, unknown>,
+) => {
   const log = vi.fn().mockResolvedValue({})
   const settle = vi.fn()
   vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
@@ -28,7 +32,7 @@ const setup = async (failure: 'plan' | 'lookup' | 'reservation' | 'session', art
   vi.stubGlobal('requireTenantScope', vi.fn())
   vi.stubGlobal('ensureMinAccountAge', vi.fn())
   vi.stubGlobal('readValidatedBody', async (_event: unknown, parse: (value: unknown) => unknown) =>
-    parse({ prompt: 'Private editorial prompt' }),
+    parse({ prompt: 'Private editorial prompt', ...(options ? { options } : {}) }),
   )
   vi.stubGlobal('getIp', () => '203.0.113.4')
   vi.stubGlobal('prisma', {
@@ -77,6 +81,24 @@ describe('manual generation preflight audit', () => {
     )
     expect(settle).toHaveBeenCalledWith(expect.objectContaining({ reserved: amount }), false, expect.anything())
   })
+
+  it('reserves the quality the author picked for this article over the saved one', async () => {
+    const { run, reserve } = await setup('session', 'STANDARD', {
+      quality: 'ULTRA',
+      format: 'guide',
+      modules: ['answer'],
+      research: { enabled: false, depth: 'standard', fallbackWithoutResearch: true },
+    })
+    await expect(run()).rejects.toThrow('Recovery session unavailable')
+    expect(reserve).toHaveBeenCalledWith(
+      'tenant-1',
+      'MANUAL_ARTICLE',
+      expect.any(String),
+      expect.objectContaining({ articleQuality: 'ULTRA', creditsRequired: 3 }),
+      3,
+    )
+  })
+
   it.each([
     ['plan', 'MANUAL_GENERATION_REJECTED', 'preflight'],
     ['lookup', 'MANUAL_GENERATION_FAILED', 'preflight'],

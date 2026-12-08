@@ -25,6 +25,21 @@
       />
     </UFormField>
 
+    <fieldset>
+      <legend class="mb-1.5 text-sm font-medium text-highlighted">
+        {{ $t('common.preferences.articleQuality.title') }}
+      </legend>
+      <div class="flex rounded-md bg-elevated p-1">
+        <label v-for="item in qualityItems" :key="item.value" class="relative flex-1 cursor-pointer">
+          <input v-model="quality" type="radio" :name="qualityName" :value="item.value" class="peer sr-only" />
+          <span
+            class="flex min-h-9 items-center justify-center rounded text-sm text-muted peer-checked:bg-default peer-checked:font-semibold peer-checked:text-primary peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-primary"
+            >{{ item.label }}</span
+          >
+        </label>
+      </div>
+    </fieldset>
+
     <UCollapsible v-model:open="advancedOpen" :ui="{ root: 'border-y border-default' }">
       <UButton
         color="neutral"
@@ -169,7 +184,17 @@ const customPrompt = defineModel<string>('customPrompt', { required: true })
 const aiOptions = defineModel<ArticleGenerationOptions>('aiOptions', { required: true })
 const { t } = useI18n()
 const { data: status } = useNuxtData<ClientSiteStatus | null>('clientsite-status')
-const creditCost = computed(() => articleCreditCost(status.value?.articleQuality))
+const savedQuality = computed(() => articleQualityOf(status.value?.articleQuality))
+// The blog's own quality is no override: it stays unset, so a later change of the setting still applies.
+const quality = computed({
+  get: () => aiOptions.value.quality ?? savedQuality.value,
+  set: (value) => (aiOptions.value.quality = value === savedQuality.value ? undefined : value),
+})
+const qualityName = useId()
+const qualityItems = computed(() =>
+  ARTICLE_QUALITY_LEVELS.map((value) => ({ value, label: t(`common.preferences.articleQuality.options.${value}`) })),
+)
+const creditCost = computed(() => articleCreditCost(quality.value))
 const insufficientCredits = computed(() => !!status.value && (status.value.articlesRemaining ?? 0) < creditCost.value)
 // The server ignores research and always reads the knowledge for such a blog; the form says so.
 const knowledgeOnly = computed(() => status.value?.knowledgeOnly === true)

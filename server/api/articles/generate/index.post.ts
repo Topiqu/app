@@ -33,6 +33,7 @@ export default defineEventHandler(async (event) => {
       options: z
         .object({
           language: z.enum(LANGUAGE_OPTIONS).optional(),
+          quality: z.enum(ARTICLE_QUALITY_LEVELS).optional(),
           format: z.enum(ARTICLE_GENERATION_FORMATS),
           allowGeneratedImages: z.boolean().default(true),
           useKnowledge: z.boolean().default(true),
@@ -124,7 +125,8 @@ export default defineEventHandler(async (event) => {
   // Cost swings by an order of magnitude with these, and again with the model behind them. Both go
   // into the operation so spend can be segmented per model — numbers measured against one model say
   // nothing after a provider switch.
-  const articleQuality = articleQualityOf(client.articleQuality)
+  // The author may pick another quality for one article; its credits and models follow the pick.
+  const articleQuality = options?.quality ?? articleQualityOf(client.articleQuality)
   const creditsRequired = articleCreditCost(articleQuality)
   const runConfig = {
     articleQuality,

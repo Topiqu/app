@@ -191,6 +191,18 @@ describe('free writing', () => {
     // Images were not ticked: no slot and no instruction for the body.
     expect(requested).toContain('"images": []')
     expect(requested).toContain('with the slots [[POLL1]], [[QUIZ1]], [[VIDEO1]] as bare markers')
+
+    // The type an author picks is owed too: a satire had explained in its body what was invented.
+    expect(requested).toContain('The author chose this type of article: guide. Procedural.')
+    expect(requested).not.toContain('illustrative narrative')
+    const story = await buildArticleConfig('site-1', 'Satira o spárách', {
+      format: 'story',
+      modules: ['answer'],
+      illustrative: true,
+    })
+    expect(story.config.instructions).toContain('The author chose this type of article: story.')
+    expect(story.config.instructions).toContain('the body never contains a sentence explaining what is fictional')
+    expect(story.config.instructions).toContain('This story is invented, so no photo of its scenes exists')
   })
 })
 

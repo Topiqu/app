@@ -1,5 +1,7 @@
 import type { Language } from '~~/generated/zenstack/models'
 
+import type { ArticleQuality } from './articleQuality'
+
 import { htmlToText } from './articleBlocks'
 
 export const ARTICLE_GENERATION_FORMATS = ['news', 'analysis', 'guide', 'comparison', 'opinion', 'story'] as const
@@ -432,6 +434,8 @@ export const missingArticleModules = (
 
 export interface ArticleGenerationOptions {
   language?: Language
+  /** Chosen for this generation; absent means the blog's saved quality. */
+  quality?: ArticleQuality
   format: ArticleGenerationFormat
   allowGeneratedImages?: boolean
   useKnowledge?: boolean

@@ -656,10 +656,13 @@ describe('article media finalization', () => {
       width: 1200,
       height: 800,
     } as never)
-    await finalizeArticle(object(), 'en', { allowGeneratedImages: true, illustrative: true })
+    const illustrated = await finalizeArticle(object(), 'en', { allowGeneratedImages: true, illustrative: true })
     expect(vi.mocked(generateImage).mock.calls.map((call) => call[0])).toContainEqual(
       expect.stringMatching(/Vsetin railway station.*No people/),
     )
+    // The caption was written for the photo that was not found: a drawing without people must not carry it.
+    expect(illustrated.content).toContain('https://images.test/scene')
+    expect(illustrated.content).not.toContain('Nádraží ve Vsetíně.')
   })
 
   it('uses a labelled subject portrait when a specific event query has no licensed match', async () => {

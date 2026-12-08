@@ -424,7 +424,7 @@ export const finalizeArticle = async (
   const resolveImage = async (
     instruction: ArticleObject['images'][number],
     idx: number,
-  ): Promise<{ image: ArticleImage; source: ArticleMediaSource } | null> => {
+  ): Promise<{ image: ArticleImage; source: ArticleMediaSource; evoked?: boolean } | null> => {
     const hit = await findExistingOrBroader(
       instruction.query,
       instruction.broaderQuery,
@@ -456,7 +456,10 @@ export const finalizeArticle = async (
           : null
     const generated = prompt ? await tryGenerateImage(prompt, { filenameSuffix: idx.toString() }) : null
 
-    return generated && acceptImage(generated) ? { source: 'ai', image: { ...generated, kind: 'ai' } } : null
+    return generated && acceptImage(generated)
+      ? // Drawn in place of a photo that was not found: an atmosphere without people, not what the caption names.
+        { source: 'ai', image: { ...generated, kind: 'ai' }, evoked: instruction.type === 'photo' }
+      : null
   }
 
   const settledImages = await Promise.all(
@@ -491,8 +494,9 @@ export const finalizeArticle = async (
         slot: idx + 1,
         // A requested caption describes the desired asset, not the one a search retrieved, so it
         // would turn an image-search instruction into a hallucinated claim; provider metadata stays.
-        // A generated picture was made from this instruction, so its caption is a faithful alt text.
-        html: buildImageHtml(registered, registered.kind === 'ai' ? img.caption : '', labels),
+        // A generated picture was made from this instruction, so its caption is a faithful alt text. One drawn
+        // in place of a missing photo is not: "X in the parliament in 2024" stood under a drawing without X.
+        html: buildImageHtml(registered, registered.kind === 'ai' && !resolved.evoked ? img.caption : '', labels),
         resolved: registered,
       }
       mediaFound += 1
