@@ -6,7 +6,8 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 
-type Page = { url: string; title: string; text: string }
+/** A page of the site; without a URL it is a note the publisher wrote for its articles. */
+type Page = { url?: string | null; title: string; text: string }
 const LOCAL = join('tests', 'eval', '.local')
 
 export const localCases = <T>(): T[] => {
@@ -54,15 +55,15 @@ const seed = async (slug: string, db: any) => {
     await db.knowledgeSource.create({
       data: {
         clientSiteId: site.id,
-        kind: 'URL',
+        kind: page.url ? 'URL' : 'NOTE',
         title: page.title.slice(0, 200),
-        publicUrl: page.url,
-        sourceUrl: page.url,
-        mimeType: 'text/html',
+        publicUrl: page.url ?? null,
+        sourceUrl: page.url ?? null,
+        mimeType: page.url ? 'text/html' : 'text/plain',
         sizeBytes: Buffer.byteLength(page.text),
         content: page.text,
         contentHash,
-        fetchedAt: new Date(),
+        fetchedAt: page.url ? new Date() : null,
       },
     })
   }
@@ -111,10 +112,10 @@ const withSite = async <T>(slug: string, run: (clientSiteId: string, db: any) =>
 }
 
 /** What production's `retrieveKnowledge` returns for this topic on the locally indexed site. */
-export const retrieveSiteKnowledge = (slug: string, topic: string) =>
+export const retrieveSiteKnowledge = (slug: string, topic: string, assignment = true) =>
   withSite(slug, async (clientSiteId) => {
     const { retrieveKnowledge } = await import('../../server/utils/knowledge/retrieve')
-    return retrieveKnowledge(clientSiteId, topic, { track: false, language: 'cs' })
+    return retrieveKnowledge(clientSiteId, topic, { track: false, language: 'cs', assignment })
   })
 
 const voices = new Map<string, Promise<unknown>>()

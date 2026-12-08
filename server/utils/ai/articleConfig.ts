@@ -433,7 +433,12 @@ export const buildArticleConfig = async (
       ? auditArticleStep(
           audit,
           'knowledge',
-          () => retrieveKnowledge(clientSiteId, knowledgeQuery, { abortSignal, language: articleLanguage }),
+          () =>
+            retrieveKnowledge(clientSiteId, knowledgeQuery, {
+              abortSignal,
+              language: articleLanguage,
+              assignment: true,
+            }),
           (result) => ({
             sourceCount: result?.used.length ?? 0,
             selectedChunks: result?.used.reduce((sum, entry) => sum + entry.chunkIds.length, 0) ?? 0,

@@ -23,6 +23,7 @@ const {
   applyRevisionEdits,
   buildEditorialReviewPrompt,
   buildEditPrompt,
+  buildRemovalPrompt,
   buildRevisionPrompt,
   editorialReviewSchema,
   hasNewSpecific,
@@ -295,6 +296,19 @@ describe('revision edits', () => {
     expect(
       applyRevisionEdits(article, { ...none, edits: [], perex: 'Co hrozí investorovi.' }, { removalOnly: true }),
     ).toEqual({ ok: false, reason: 'not_a_removal' })
+  })
+
+  it('tells the removal pass what the check of the revision left standing', () => {
+    const share = { code: 'unsupported_claim' as const, note: 'Remove the share of cases.', blocking: true }
+    const price = { code: 'invented_detail' as const, note: 'Remove the price.', blocking: true }
+    const prompt = buildRemovalPrompt(
+      article,
+      [share, price],
+      new Map([[share.note, 'The perex still says "usually".']]),
+    )
+    expect(prompt).toContain(
+      '- unsupported_claim: Remove the share of cases.\n  Still standing after the revision: The perex still says "usually".\n- invented_detail: Remove the price.\n\nArticle:',
+    )
   })
 
   it('in removal-only mode a sentence goes whole, never with words missing from inside it', () => {

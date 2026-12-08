@@ -6,7 +6,7 @@ import { isAiAllowanceError } from '~~/shared/utils/aiAllowanceError'
 import { slotCounts } from './draftCut'
 import { proofreadArticle } from './proofread'
 import { repairArticleHtml } from './articleHtml'
-import { PROOFREAD_QUALITIES } from './modelRegistry'
+import { articleEditorId, PROOFREAD_QUALITIES } from './modelRegistry'
 import { answerOpenPointsPrompt, openAssignmentPoints } from './assignmentCoverage'
 import { applyModules, buildModulePrompt, missingModules, moduleSchema } from './articleModules'
 
@@ -487,6 +487,7 @@ const reviewAndRevise = async (written: ArticleObject, input: EditorialPassInput
           ...review,
           resolved: result.resolvedIssues.filter((issue) => !reopened.includes(issue)),
           unresolved: result.unresolved,
+          standing: result.standing,
           units: new Set(changes.flatMap((change) => change.unit ?? [])).size,
           undone: result.rejected,
           tokens: result.usage.totalTokens ?? 0,
@@ -525,6 +526,7 @@ const reviewAndRevise = async (written: ArticleObject, input: EditorialPassInput
           draft: revision.draft,
           ...result.review,
           resolved: result.resolvedIssues,
+          standing: undefined as ReadonlyMap<string, string> | undefined,
           tokens: result.usage.totalTokens ?? 0,
         }))
     tokens += checked.tokens
@@ -549,10 +551,11 @@ const reviewAndRevise = async (written: ArticleObject, input: EditorialPassInput
           'revision',
           () =>
             generateText({
-              model: aiModel('articleEditor'),
+              // The desk's own model: Haiku cut half a list item of an article Sonnet had reviewed.
+              model: aiModel('articleEditor', articleEditorId(context.articleQuality)),
               maxOutputTokens: 4000,
               providerOptions: aiReasoning('medium'),
-              prompt: buildRemovalPrompt(base, blocking),
+              prompt: buildRemovalPrompt(base, blocking, checked.standing),
               output: Output.object({ schema: revisionEditsSchema }),
               abortSignal: withTimeout(abortSignal, 120_000),
             }),

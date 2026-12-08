@@ -9,7 +9,11 @@ export default defineEventHandler(async (event) => {
 
   // Articles default to the tenant's language, so the trial matches the feed they would get.
   const site = await db.clientSite.findUnique({ where: { id: clientSiteId }, select: { language: true } })
-  const result = await retrieveKnowledge(clientSiteId, topic, { track: false, language: site?.language ?? null })
+  const result = await retrieveKnowledge(clientSiteId, topic, {
+    track: false,
+    language: site?.language ?? null,
+    assignment: true,
+  })
   await logAction({
     action: 'KNOWLEDGE_TEST_QUERY',
     userId: user.id,

@@ -81,13 +81,15 @@ describe('AI model registry', () => {
     expect(aiModelId(task)).toBe('gpt-6-luna')
   })
 
-  it('runs the other text tasks on Claude Haiku 5.5 except the ChatGPT visibility probe and the proofreader', () => {
+  it('runs the other text tasks on Claude Haiku 5.5 except the visibility probe, the proofreader and the knowledge gate', () => {
     for (const [task, { provider, id }] of Object.entries(AI_MODELS)) {
-      if (LUNA_TASKS.some((lunaTask) => lunaTask === task) || task === 'proofread') continue
+      if (LUNA_TASKS.some((lunaTask) => lunaTask === task) || task === 'proofread' || task === 'knowledgeSelect')
+        continue
       expect(provider, task).toBe('anthropic')
       expect(id, task).toBe('claude-haiku-5-5')
     }
     expect(AI_MODELS.proofread).toEqual({ provider: 'openai', id: 'gpt-6.1-terra' })
+    expect(AI_MODELS.knowledgeSelect).toEqual({ provider: 'anthropic', id: 'claude-sonnet-5-5' })
   })
 
   it('takes the provider of the model named for a call, else the task’s own', () => {

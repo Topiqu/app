@@ -309,6 +309,75 @@ describe.skipIf(!enabled)('knowledge retrieval on PostgreSQL', () => {
     ).toBeNull()
   })
 
+  it('searches an assignment once more per thing it asks and offers every page found as a link', async () => {
+    const site = await tenant()
+    const page = (name: string) => ({
+      kind: 'URL' as const,
+      title: name,
+      publicUrl: `https://shop.test/${name}`,
+      sourceUrl: `https://shop.test/${name}`,
+    })
+    // Each page on its own axis: the assignment as a whole reaches the first, its two questions the others.
+    await indexedSource(site, 'Boards shrink in dry winters and open up.', axis(0), page('gaps'))
+    await indexedSource(site, 'Raise the water temperature by two degrees a day.', axis(1), page('heating'))
+    await indexedSource(site, 'Hold the room at forty to sixty percent humidity.', axis(2), page('humidity'))
+    const gate = (dropped: string) =>
+      (async ({ prompt }: { prompt: string }) => {
+        const input = JSON.parse(prompt)
+        return 'assignment' in input
+          ? { output: { queries: ['slow start', 'winter air'] }, usage: { totalTokens: 5 } }
+          : {
+              output: {
+                relevant: input.excerpts
+                  .filter((excerpt: { source: string }) => excerpt.source !== dropped)
+                  .map((excerpt: { id: string }) => excerpt.id),
+              },
+              usage: { totalTokens: 7 },
+            }
+      }) as never
+    vi.mocked(generateText).mockImplementation(gate('humidity'))
+
+    const whole = await retrieveKnowledge(site, 'cracks')
+    expect(whole.linkTargets.map((target) => target.url)).toEqual(['https://shop.test/gaps'])
+    expect(embedMany).toHaveBeenCalledTimes(3)
+
+    vi.mocked(embedMany).mockResolvedValueOnce({ embeddings: [axis(1), axis(2)], usage: { tokens: 4 } } as never)
+    const asked = await retrieveKnowledge(site, 'cracks', { assignment: true })
+    expect(vi.mocked(embedMany).mock.lastCall?.[0]).toMatchObject({ values: ['slow start', 'winter air'] })
+    expect(asked.brief).toContain('Boards shrink')
+    expect(asked.brief).toContain('two degrees a day')
+    expect(asked.brief).not.toContain('sixty percent')
+    // The page the gate left out is still one the article may link.
+    expect(asked.linkTargets.map((target) => target.url)).toEqual([
+      'https://shop.test/gaps',
+      'https://shop.test/heating',
+      'https://shop.test/humidity',
+    ])
+    expect(asked.tokens).toBe(3 + 5 + 4 + 7)
+  })
+
+  it('searches the assignment as a whole when its questions cannot be listed', async () => {
+    const site = await tenant()
+    await indexedSource(site, 'Boards shrink in dry winters and open up.', axis(0))
+    vi.mocked(generateText).mockImplementation((async ({ prompt }: { prompt: string }) => {
+      const input = JSON.parse(prompt)
+      if ('assignment' in input) throw new Error('No object generated')
+      return {
+        output: { relevant: input.excerpts.map((excerpt: { id: string }) => excerpt.id) },
+        usage: { totalTokens: 7 },
+      }
+    }) as never)
+
+    const result = await retrieveKnowledge(site, 'cracks', { assignment: true })
+
+    expect(result.brief).toContain('Boards shrink')
+    expect(reportCaughtError).toHaveBeenCalledWith(
+      'Assignment queries failed, searching the assignment as a whole',
+      expect.any(Error),
+      { clientSiteId: site },
+    )
+  })
+
   it('skips the model call entirely when the tenant has nothing indexed', async () => {
     const result = await retrieveKnowledge(await tenant(), 'anything')
     expect(result).toEqual({ brief: null, publicUrls: [], linkTargets: [], pages: [], used: [], names: [], tokens: 0 })

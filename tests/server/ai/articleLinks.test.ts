@@ -15,7 +15,7 @@ vi.mock('../../../server/utils/knowledge/productImage', () => ({ copyProductImag
 await stubImports()
 
 const { createArticleGenerationAudit } = await import('../../../server/utils/articleGenerationAudit')
-const { insertArticleLinks, linkArticle, linkNamedProducts, loadLinkCandidates } =
+const { insertArticleLinks, linkArticle, linkNamedProducts, loadLinkCandidates, siteLinkLimit } =
   await import('../../../server/utils/ai/articleLinks')
 
 const { generateStructuredText } = vi.hoisted(() => ({
@@ -131,6 +131,27 @@ describe('insertArticleLinks', () => {
     expect(result.html).toContain('https://shop.test/p3')
     expect(result.html).not.toContain('https://shop.test/p4')
     expect(result.html).not.toContain('https://shop.test/s2')
+  })
+
+  it('allows one page link per 250 words, from two up to six', () => {
+    const text = (words: number) => Array.from({ length: words }, () => 'slovo').join(' ')
+    expect([0, 600, 750, 1000, 1500, 4000].map((words) => siteLinkLimit(text(words)))).toEqual([2, 2, 3, 4, 6, 6])
+
+    const pages = ['Doprava', 'Poradna', 'Kontakt', 'Ceník', 'Vzorkovna', 'Reference', 'Kalkulace'].map(
+      (title, index) => ({ url: `https://shop.test/s${index}`, title, productId: null }),
+    )
+    const body = pages.map(({ title }) => `<p>${title} ${text(140)}.</p>`).join('')
+    const result = insertArticleLinks(
+      body,
+      pages.map(({ title }, index) => link(index, title, `W${index + 1}`)),
+      [],
+      'cs',
+      pages,
+    )
+    // Seven pages proposed in about 1 000 words.
+    expect(result.siteLinks).toBe(4)
+    expect(result.html).toContain('https://shop.test/s3')
+    expect(result.html).not.toContain('https://shop.test/s4')
   })
 
   it('puts a card for a linked product after its top-level block, once per product', () => {

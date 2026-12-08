@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import type { VoiceProfile } from '../../shared/utils/voiceProfile'
 
 import { stubArticlePipeline } from './articlePipeline'
+import { retrieveSiteKnowledge } from './knowledgeSite'
 import { htmlToText } from '../../shared/utils/articleBlocks'
 import { checklist, checklistLines } from './articleChecklist'
 
@@ -32,6 +33,8 @@ type Case = {
     voice: Omit<VoiceProfile, 'edited'> | null
   }
   knowledge: { brief: string | null; links: { url: string; title: string; product: boolean }[]; sources: string[] }
+  /** A site indexed locally (`knowledgeSite.ts`): the knowledge comes from the real retrieval, not the saved brief. */
+  localSite?: string
   /** What the assignment asks for: a label and the pattern (case-insensitive) that shows the article answers it. */
   required?: Record<string, string>
   /** Patterns the finished article must not contain. */
@@ -61,7 +64,9 @@ const calls = vi.hoisted(
       output_: unknown
     }[],
 )
-// REPLAY=<result json,...>: the writer's first draft of an earlier run, so a review change is measured on the same text.
+// REPLAY=<result json,...>: the writer's first draft of an earlier run, so a review change is measured on the same
+// text, and that run's knowledge search and selection, so the review reads the draft against the same materials.
+// Keyed by the prompt, or by the 120 characters of it a result file keeps.
 const replays = vi.hoisted(() => new Map<string, unknown>())
 
 vi.mock('ai', async (importOriginal) => {
@@ -69,9 +74,13 @@ vi.mock('ai', async (importOriginal) => {
   return {
     ...real,
     generateText: async (options: Parameters<typeof real.generateText>[0]) => {
-      const replay = typeof options.prompt === 'string' ? replays.get(options.prompt) : undefined
-      if (replay) {
-        replays.delete(options.prompt as string)
+      const key =
+        typeof options.prompt === 'string'
+          ? [options.prompt, options.prompt.slice(0, 120)].find((candidate) => replays.has(candidate))
+          : undefined
+      const replay = key === undefined ? undefined : replays.get(key)
+      if (key !== undefined && replay) {
+        replays.delete(key)
         const model = (options.model as { modelId?: string }).modelId ?? String(options.model)
         calls.push({
           model,
@@ -161,6 +170,7 @@ describe.skipIf(process.env.AI_EVAL !== '1' || !cases.length)('free writing eval
   beforeAll(async () => {
     const models = await import('../../server/utils/ai/models')
     const registry = await import('../../server/utils/ai/modelRegistry')
+    const { default: openAi } = await import('../../server/utils/ai/openai')
     const chosen = (task: string, id?: string) =>
       WRITER && task === 'articleWriter' ? WRITER : VERIFIER && task === 'articleResearch' ? VERIFIER : id
     vi.stubGlobal('aiModelProvider', registry.aiModelProvider)
@@ -202,8 +212,10 @@ describe.skipIf(process.env.AI_EVAL !== '1' || !cases.length)('free writing eval
       article: { findMany: async () => [] },
     })
     vi.stubGlobal('copyProductImages', async () => {})
-    vi.stubGlobal('retrieveKnowledge', async (id: string) => {
-      const { knowledge } = byId.get(id)!
+    vi.stubGlobal('aiEmbeddingModel', () => openAi.embedding(registry.aiEmbeddingModelId('knowledge')))
+    vi.stubGlobal('retrieveKnowledge', async (id: string, topic: string) => {
+      const { knowledge, localSite } = byId.get(id)!
+      if (localSite) return retrieveSiteKnowledge(localSite, topic)
       return {
         brief: knowledge.brief,
         publicUrls: [...new Set(knowledge.brief?.match(/https?:\/\/[^\s)"']+/g) ?? [])],
@@ -233,8 +245,17 @@ describe.skipIf(process.env.AI_EVAL !== '1' || !cases.length)('free writing eval
     async (item) => {
       const prompt = [item.topic, item.instructions].filter(Boolean).join('\n\n')
       for (const file of process.env.REPLAY?.split(',').filter(Boolean) ?? []) {
-        const earlier = JSON.parse(readFileSync(file, 'utf8')) as { id: string; steps: { output_: unknown }[] }
-        if (earlier.id === item.id) replays.set(prompt, earlier.steps[0]!.output_)
+        const earlier = JSON.parse(readFileSync(file, 'utf8')) as {
+          id: string
+          steps: { prompt: string; output_: unknown }[]
+        }
+        if (earlier.id !== item.id) continue
+        const has = (step: { output_: unknown }, field: string) =>
+          !!step.output_ && typeof step.output_ === 'object' && field in step.output_
+        const draft = earlier.steps.find((step) => has(step, 'content') && has(step, 'title'))
+        if (draft) replays.set(prompt, draft.output_)
+        for (const step of earlier.steps)
+          if (has(step, 'queries') || has(step, 'relevant')) replays.set(step.prompt, step.output_)
       }
       const from = calls.length
       let partials = 0
