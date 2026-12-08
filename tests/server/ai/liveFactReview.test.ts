@@ -146,6 +146,8 @@ describe('independent verification of the written draft', () => {
     const strict = vi.mocked(generatePlainText).mock.calls[0]![0].instructions
     expect(strict).toContain("This publisher's own materials outrank every outside source")
     expect(strict).toContain('This replaces the official-source exception above')
+    // Its "no shop of our own" was reported against a reseller list found on another page of its website.
+    expect(strict).toContain("another page of the publisher's own website included, report LISTING DIFFERS")
     expect(strict).toContain("contradicts the publisher's materials")
     // A professional's figure the materials lack is verified, not removed for being absent.
     expect(strict).toContain('never report it merely for being absent from the materials')
@@ -612,6 +614,33 @@ describe('evidence behind a blocking finding', () => {
     claim: 'rule',
     blocking: true,
   }
+
+  it('leaves a figure the live check ruled on to the check, and keeps one it never saw', async () => {
+    vi.mocked(generatePlainText).mockResolvedValue({
+      text: `SUPPORTED | Raise the surface temperature by about 2 °C a day. | Sources give 1–2 °C a day. | ${url}`,
+      sources: [{ sourceType: 'url', url }],
+      usage: { totalTokens: 30 },
+    } as never)
+    const pace = {
+      code: 'invented_detail',
+      claim: 'specific',
+      note: 'The materials give no pace; delete "2 °C a day".',
+      excerpt: 'Raise the surface temperature by about 2 °C a day.',
+      blocking: false,
+    }
+    const crews = { ...pace, note: 'Remove the new figure.', excerpt: 'Small firms have 7 crews.' }
+    vi.mocked(generateStructuredText).mockResolvedValue({
+      output: { issues: [pace, crews] },
+      usage: { totalTokens: 20 },
+    } as never)
+
+    const { review } = await reviewArticle(draft, context)
+    expect(review.issues).toEqual([{ code: 'invented_detail', note: crews.note, blocking: false }])
+    // A professional's figure is judged by whether the sources agree, not by verbatim wording.
+    expect(vi.mocked(generatePlainText).mock.calls[0]![0].instructions).toContain(
+      'A practical figure or rule of thumb (a pace, a range, a limit) is SUPPORTED when it agrees with the values the sources give',
+    )
+  })
 
   it('overrules the desk when the passage its note quotes carries no new specific', async () => {
     const quoted = {

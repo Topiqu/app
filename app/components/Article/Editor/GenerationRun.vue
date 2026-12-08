@@ -175,9 +175,17 @@
               "
               aria-hidden="true"
             />
-            <span :class="index === reviewStages.length - 1 ? 'text-highlighted' : 'text-muted'">
-              {{ $t(`articles.editor.ai.run.review.${stage}`) }}
-            </span>
+            <div class="min-w-0">
+              <p :class="index === reviewStages.length - 1 ? 'text-highlighted' : 'text-muted'">
+                {{ $t(`articles.editor.ai.run.review.${stage}`) }}
+              </p>
+              <ul v-if="stage === 'revising' && run.reviewFindings?.length" class="mt-1 space-y-1 text-muted">
+                <li v-for="(issue, position) in run.reviewFindings" :key="position">
+                  <span class="font-medium text-highlighted">{{ issueLabel(issue.code) }}:</span>
+                  {{ issueNote(issue) }}
+                </li>
+              </ul>
+            </div>
           </li>
         </ol>
         <ul v-else class="space-y-1">
@@ -304,7 +312,7 @@
             icon="mdi:web"
             :label="$t('articles.editor.ai.run.research.sources', { count: run.researchResult?.sourceCount ?? 0 })"
             :trailingIcon="researchSourcesOpen ? 'mdi:chevron-up' : 'mdi:chevron-down'"
-            class="max-w-full"
+            class="max-w-full p-0"
           />
           <template #content>
             <ArticleSourceList :sources="researchSources" class="mt-2 max-h-72 overflow-y-auto" />

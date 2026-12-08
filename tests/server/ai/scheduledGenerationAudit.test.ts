@@ -552,8 +552,8 @@ describe('scheduled generation audit', () => {
 
   it.each([
     ['STANDARD', 'gpt-6-luna', 1],
-    ['HIGH', 'gpt-6.1-terra', 2],
-    ['ULTRA', 'gpt-6.2-sol', 3],
+    ['HIGH', 'claude-sonnet-5-5', 2],
+    ['ULTRA', 'claude-sonnet-5-5', 3],
   ] as const)(
     'uses the editorial author and saved %s quality for a scheduled article',
     async (quality, writerModel, amount) => {

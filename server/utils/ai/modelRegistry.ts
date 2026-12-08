@@ -7,13 +7,14 @@ const HAIKU = { provider: 'anthropic', id: 'claude-haiku-5-5' } as const
 const SONNET = { provider: 'anthropic', id: 'claude-sonnet-5-5' } as const
 const LUNA = { provider: 'openai', id: 'gpt-6-luna' } as const
 const TERRA = { provider: 'openai', id: 'gpt-6.1-terra' } as const
-const SOL = { provider: 'openai', id: 'gpt-6.2-sol' } as const
+const MODELS = [HAIKU, SONNET, LUNA, TERRA]
 
 export const AI_MODELS = {
   topicSelection: HAIKU,
   articleResearch: HAIKU,
   articleWriter: LUNA,
   articleEditor: HAIKU,
+  proofread: TERRA,
   assignmentCheck: HAIKU,
   imageCheck: HAIKU,
   imagePlan: HAIKU,
@@ -58,16 +59,33 @@ export const AI_EMBEDDING_MODELS = {
 } as const satisfies Record<string, { provider: AiProvider; id: string; dimensions: number }>
 
 /**
- * The article writer (and its automatic revision) per saved quality. Kept on OpenAI so the claim check and copy
- * desk (Anthropic) stay an independent model family. `articleWriter` above is the default for other copy tasks.
+ * The article writer (and its automatic revision) per saved quality. Sonnet carries a publisher's voice and
+ * answers the reader directly, where Terra and Sol hedged; its spelling and grammar need `PROOFREAD_QUALITIES`.
+ * `articleWriter` above is the default for other copy tasks.
  */
 export const ARTICLE_WRITERS = {
   STANDARD: LUNA,
-  HIGH: TERRA,
-  ULTRA: SOL,
-} as const satisfies Record<ArticleQuality, { provider: 'openai'; id: string }>
+  HIGH: SONNET,
+  ULTRA: SONNET,
+} as const satisfies Record<ArticleQuality, { provider: AiProvider; id: string }>
 
 export const articleWriterId = (quality: ArticleQuality): string => ARTICLE_WRITERS[quality].id
+
+/**
+ * The live fact check per saved quality. Haiku deleted figures its sources agreed with and overruled a
+ * publisher's own materials; Terra kept both and is another family than the writer it checks. Its check costs
+ * several times Haiku's, so only the top tier runs it.
+ */
+export const ARTICLE_VERIFIERS = {
+  STANDARD: HAIKU,
+  HIGH: HAIKU,
+  ULTRA: TERRA,
+} as const satisfies Record<ArticleQuality, { provider: AiProvider; id: string }>
+
+export const articleVerifierId = (quality: ArticleQuality = 'STANDARD'): string => ARTICLE_VERIFIERS[quality].id
+
+/** Qualities whose finished article the `proofread` model corrects for spelling and grammar. */
+export const PROOFREAD_QUALITIES: ReadonlySet<ArticleQuality> = new Set(['HIGH', 'ULTRA'])
 
 /**
  * The copy desk per saved quality, in its writer's class: the reviser applies every finding, so a desk
@@ -87,7 +105,9 @@ export type AiEmbeddingTask = keyof typeof AI_EMBEDDING_MODELS
 
 export const aiModelId = (task: AiTask): string => AI_MODELS[task].id
 
-export const aiModelProvider = (task: AiTask): AiProvider => AI_MODELS[task].provider
+/** A model named for the call (the writer or verifier of a quality) brings its own provider, else the task's. */
+export const aiModelProvider = (task: AiTask, modelId?: string): AiProvider =>
+  MODELS.find((model) => model.id === modelId)?.provider ?? AI_MODELS[task].provider
 
 export const aiImageModelId = (task: AiImageTask): string => AI_IMAGE_MODELS[task].id
 

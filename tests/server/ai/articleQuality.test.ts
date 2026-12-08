@@ -234,6 +234,46 @@ describe('revision edits', () => {
     expect(result.ok && result.draft.content).toContain('<p>Pokuta je až 2 mil. Kč.</p><p>Úřad nařídí odstranění.</p>')
   })
 
+  // An article was held for a claim the reviser had corrected: its FAQ copy was quoted as a body edit and dropped.
+  it('edits an excerpt where it stands when the body lacks it', () => {
+    const draft = {
+      ...article,
+      answer: 'Hrozí pokuta. Nejčastěji ji ukládá stavební úřad.',
+      faq: [
+        { question: 'Kdo pokutu ukládá?', answer: 'Spolehlivě to řekne jen úřad, který k vám přijede.' },
+        { question: 'Hrozí odstranění?', answer: 'Ano.' },
+      ],
+    }
+    const edit = (find: string, replace: string) => ({ find, replace, insertAfter: false })
+    const result = applyRevisionEdits(draft, {
+      ...none,
+      edits: [
+        edit('Spolehlivě to řekne jen úřad, který k vám přijede.', 'Řekne to <strong>stavební úřad</strong>.'),
+        edit('Nejčastěji ji ukládá stavební úřad.', ''),
+        edit('Ano.', ''),
+        // A title cannot be edited away.
+        edit('Pokuty za stavbu bez povolení', ''),
+      ],
+    })
+    expect(result).toMatchObject({ ok: true, skipped: 1 })
+    if (!result.ok) return
+    expect(result.draft).toMatchObject({
+      title: article.title,
+      content: article.content,
+      answer: 'Hrozí pokuta.',
+      // The entry whose answer was deleted goes with it.
+      faq: [{ question: 'Kdo pokutu ukládá?', answer: 'Řekne to stavební úřad.' }],
+    })
+    expect(result.changes.map((change) => change.field)).toEqual(['faq', 'answer', 'faq'])
+
+    const added = applyRevisionEdits(
+      draft,
+      { ...none, edits: [edit('Nejčastěji ji ukládá stavební úřad.', 'Ukládá ji vždy úřad.')] },
+      { removalOnly: true },
+    )
+    expect(added).toEqual({ ok: false, reason: 'not_a_removal' })
+  })
+
   it('replaces whole fields and lists only when given', () => {
     const result = applyRevisionEdits(article, { ...none, edits: [], keyTakeaways: ['Pokuta až 2 mil. Kč'] })
     expect(result.ok && result.draft).toMatchObject({ title: article.title, keyTakeaways: ['Pokuta až 2 mil. Kč'] })

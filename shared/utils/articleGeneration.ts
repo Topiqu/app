@@ -149,7 +149,7 @@ export type GenerationEvent =
   | ({ type: 'research' } & GenerationResearchResult)
   | { type: 'activity'; writingStage?: GenerationWritingStage }
   | ({ type: 'media' } & ArticleMediaProgress)
-  | { type: 'review-progress'; stage: GenerationReviewStage }
+  | { type: 'review-progress'; stage: GenerationReviewStage; issues?: GenerationReviewIssue[] }
   | { type: 'review'; review: GenerationReview }
   | { type: 'final'; missingModules?: ArticleGenerationModule[]; cut?: boolean }
   | ({ type: 'billing' } & ArticleGenerationBilling)
@@ -163,6 +163,8 @@ export interface GenerationRun {
   writingStage: GenerationWritingStage
   /** Optional so runs saved before detailed review progress remain readable. */
   reviewStage?: GenerationReviewStage
+  /** What the revision is fixing, sent as it starts. */
+  reviewFindings?: GenerationReviewIssue[]
   startedAt: number
   /** When the writer's first token arrived; until then it only thinks. */
   textAt?: number
@@ -222,7 +224,13 @@ export const reduceGenerationRun = (run: GenerationRun, event: GenerationEvent, 
       return { ...next, media }
     }
     case 'review-progress':
-      return { ...next, phase: 'writing', writingStage: 'review', reviewStage: event.stage }
+      return {
+        ...next,
+        phase: 'writing',
+        writingStage: 'review',
+        reviewStage: event.stage,
+        ...(event.issues ? { reviewFindings: event.issues } : {}),
+      }
     case 'review':
       return { ...next, review: event.review }
     case 'final':

@@ -361,7 +361,23 @@ export default defineEventHandler(async (event) => {
             })
             send(controller, { type: 'activity', phase: 'writing', writingStage: 'review' })
           }
-          const object = await generation.review(draft, (stage) => send(controller, { type: 'review-progress', stage }))
+          const object = await generation.review(draft, (stage, issues) =>
+            send(controller, {
+              type: 'review-progress',
+              stage,
+              ...(issues?.length
+                ? {
+                    issues: issues.map(({ code, note, key, params, blocking }) => ({
+                      code,
+                      note,
+                      key,
+                      params,
+                      blocking,
+                    })),
+                  }
+                : {}),
+            }),
+          )
           recoverySnapshot = { ...recoverySnapshot, ...object }
           await checkpointGeneration(recoverySession!.id, 'review', recoverySnapshot)
           send(controller, { type: 'review', review: generation.editorialReview })

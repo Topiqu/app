@@ -26,9 +26,9 @@ const thinkingHeadroom = (provider: AiProvider): LanguageModelMiddleware => ({
   },
 })
 
-/** `modelId` swaps the model within the task's provider, e.g. the article writer per quality. */
+/** `modelId` swaps the task's model, e.g. the article writer per quality, and brings its own provider. */
 export const aiModel = (task: AiTask, modelId: string = aiModelId(task), clientSiteId?: string) => {
-  const provider = aiModelProvider(task)
+  const provider = aiModelProvider(task, modelId)
   return wrapLanguageModel({
     model: provider === 'anthropic' ? anthropic(modelId) : openAi.responses(modelId),
     middleware: [
@@ -59,8 +59,8 @@ type SearchDepth = 'low' | 'medium' | 'high'
 // Anthropic has no context-size knob; the number of searches is the nearest equivalent.
 const SEARCH_USES = { low: 3, medium: 5, high: 8 } as const satisfies Record<SearchDepth, number>
 
-/** The search tool has to come from the same provider as the task's model. */
-export const aiWebSearchTool = (task: AiTask, depth: SearchDepth = 'high') =>
-  aiModelProvider(task) === 'anthropic'
+/** The search tool has to come from the same provider as the model that calls it. */
+export const aiWebSearchTool = (task: AiTask, depth: SearchDepth = 'high', modelId?: string) =>
+  aiModelProvider(task, modelId) === 'anthropic'
     ? anthropic.tools.webSearch_20250305({ maxUses: SEARCH_USES[depth] })
     : openAi.tools.webSearch({ searchContextSize: depth })

@@ -40,6 +40,16 @@ describe('research evidence', () => {
     expect(researchEvidence(line, [{ sourceType: 'url', url }])).toEqual({ brief: line, urls: [url] })
     expect(filterResearchSources([url], line)).toEqual([url])
   })
+  it('reads a citation with a tracking parameter and a page anchor as the retrieved page', () => {
+    const url = 'https://publisher.test/guide.pdf'
+    const cited = `${url}?utm_source=openai#page=11`
+    // A verdict cited this way never reached the reviser, and the error it named stayed in the article.
+    const line = `CONTRADICTED — Airing raises humidity in winter. — It lowers it. ${url} ([publisher.test](${cited}))`
+    expect(researchEvidence(line, [{ sourceType: 'url', url: `${url}?utm_source=openai` }]).brief).toBe(line)
+    expect(researchEvidence(line, [{ sourceType: 'url', url }]).brief).toBe(line)
+    // Another page of the same site is still not the retrieved one.
+    expect(researchEvidence(line, [{ sourceType: 'url', url: 'https://publisher.test/other.pdf' }]).brief).toBeNull()
+  })
   it('retains only facts tied to provider-returned source URLs', () => {
     const verified = 'https://publisher.test/interview'
     const result = researchEvidence(

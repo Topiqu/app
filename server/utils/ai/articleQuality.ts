@@ -10,7 +10,7 @@ import { OWN_WORD_USES, voiceFindings } from '~~/shared/utils/voiceProfile'
 import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output, type LanguageModelUsage } from 'ai'
 
 import { repairArticleHtml } from './articleHtml'
-import { articleEditorId } from './modelRegistry'
+import { articleEditorId, articleVerifierId } from './modelRegistry'
 import { PROSE, PROSE_REVIEW, PROSE_REVISION, REVISION_GROUNDING } from './prose'
 
 /** Live web search with high reasoning: 120 s timed out on a long comparison. */
@@ -190,7 +190,7 @@ The assignment may contain the author's own first-hand account of their project,
 // an audit note, LISTING DIFFERS). What they do not state is the writer's professional knowledge, checked like any claim:
 // removing every such figure made the articles as thin as the materials.
 export const KNOWLEDGE_ONLY_VERIFICATION = `
-This publisher's own materials outrank every outside source here. Any claim firstPartyKnowledge states, a technical limit, procedure or rule included, is SUPPORTED; where an outside source, an official one included, states it otherwise, report LISTING DIFFERS with both values and that URL, never CONTRADICTED or UNSUPPORTED MATERIAL. This replaces the official-source exception above; the STALE exception still applies. A draft claim that contradicts firstPartyKnowledge is CONTRADICTED (contradicts the publisher's materials), with their value as the correction. A claim firstPartyKnowledge does not state is the writer's professional knowledge of the field: verify it like any other claim, never report it merely for being absent from the materials.
+This publisher's own materials outrank every outside source here. Any claim firstPartyKnowledge states, a technical limit, procedure or rule included, is SUPPORTED; where anything the search retrieves states it otherwise, an official source or another page of the publisher's own website included, report LISTING DIFFERS with both values and that URL, never CONTRADICTED or UNSUPPORTED MATERIAL. This replaces the official-source exception above; the STALE exception still applies. A draft claim that contradicts firstPartyKnowledge is CONTRADICTED (contradicts the publisher's materials), with their value as the correction. A claim firstPartyKnowledge does not state is the writer's professional knowledge of the field: verify it like any other claim, never report it merely for being absent from the materials.
 `.trim()
 
 type ReviewDraft = {
@@ -228,7 +228,8 @@ export type ReviewContext = {
   noteLanguage?: Language
   /** Picks the copy desk (`ARTICLE_EDITORS`); absent means the STANDARD one. */
   articleQuality?: ArticleQuality
-  onProgress?: (stage: GenerationReviewStage) => void
+  /** `issues` come with `revising`: the findings the revision is about to fix. */
+  onProgress?: (stage: GenerationReviewStage, issues?: readonly ReviewIssue[]) => void
 }
 
 /** Repeating a subject in a comparison table makes rows look duplicated even when the prose differs. */
@@ -517,10 +518,37 @@ export const revisionUnits = (draft: ReviewDraft, edits: RevisionEdits, alone?: 
   return { body, fields }
 }
 
+type FieldTexts = Pick<Required<EditableDraft>, 'title' | 'perex' | 'answer' | 'keyTakeaways' | 'faq'>
+/** Every text outside the body an excerpt can stand in, each with the field it belongs to. */
+const fieldSlots = (fields: FieldTexts) => [
+  ...(['title', 'perex', 'answer'] as const).map((field) => ({
+    field,
+    whole: true,
+    read: () => fields[field],
+    write: (text: string) => void (fields[field] = text),
+  })),
+  ...fields.keyTakeaways.map((_, index) => ({
+    field: 'keyTakeaways' as const,
+    whole: false,
+    read: () => fields.keyTakeaways[index]!,
+    write: (text: string) => void (fields.keyTakeaways[index] = text),
+  })),
+  ...fields.faq.flatMap((entry) =>
+    (['question', 'answer'] as const).map((part) => ({
+      field: 'faq' as const,
+      whole: false,
+      read: () => entry[part],
+      write: (text: string) => void (entry[part] = text),
+    })),
+  ),
+]
+
 /**
  * Applies an edit list, skipping an edit whose excerpt is missing or ambiguous: the recheck reads the
- * whole revised draft, so the finding it targeted stays open. Fails when no body edit applies, and with
- * \`removalOnly\` on any edit that adds a word or a tag or leaves part of a sentence.
+ * whole revised draft, so the finding it targeted stays open. An excerpt the body lacks is edited where it
+ * stands: the reviser fixed a claim's FAQ copy as a body edit, the edit was dropped and the article held for a
+ * claim it had corrected. Fails when no edit applies, and with \`removalOnly\` on any edit that adds a word or
+ * a tag or leaves part of a sentence.
  */
 export const applyRevisionEdits = <T extends EditableDraft>(
   draft: T,
@@ -534,6 +562,14 @@ export const applyRevisionEdits = <T extends EditableDraft>(
   let content = draft.content
   const changes: RevisionChange[] = []
   const units = revisionUnits(draft, edits, alone)
+  const fields: FieldTexts = {
+    title: draft.title,
+    perex: draft.perex,
+    answer: draft.answer ?? '',
+    keyTakeaways: [...(draft.keyTakeaways ?? [])],
+    faq: (draft.faq ?? []).map((entry) => ({ ...entry })),
+  }
+  const edited = new Set<keyof FieldTexts>()
   let skipped = 0
   let attempted = 0
   for (const [index, edit] of edits.edits.entries()) {
@@ -542,7 +578,25 @@ export const applyRevisionEdits = <T extends EditableDraft>(
     attempted++
     const match = locate(content, edit.find)
     if (!match) {
-      skipped++
+      const slot = edit.insertAfter ? undefined : fieldSlots(fields).find((entry) => locate(entry.read(), edit.find))
+      const found = slot ? locate(slot.read(), edit.find) : null
+      // These fields hold plain text; a tag dropped with a space would leave one before the full stop.
+      const replace = edit.replace.replace(/<[^>]+>/g, '')
+      const text =
+        slot && found
+          ? `${slot.read().slice(0, found.index)}${replace}${slot.read().slice(found.index + found.text.length)}`
+              .replace(/\s+/g, ' ')
+              .trim()
+          : ''
+      // A title, perex or answer cannot be edited away; an emptied FAQ entry or takeaway is dropped below.
+      if (!slot || !found || (slot.whole && !text)) {
+        skipped++
+        continue
+      }
+      if (removalOnly && !onlyRemoves(found.text, replace)) return { ok: false, reason: 'not_a_removal' }
+      changes.push({ before: found.text, after: replace, unit, finding: edit.finding, field: slot.field })
+      slot.write(text)
+      edited.add(slot.field)
       continue
     }
     if (removalOnly && (edit.insertAfter || !onlyRemoves(match.text, edit.replace)))
@@ -570,6 +624,27 @@ export const applyRevisionEdits = <T extends EditableDraft>(
     (next as EditableDraft).sources = [...new Set([...(draft.sources ?? []), ...edits.sources])]
   const video = edits.videos?.[0]
   if (!removalOnly && video) (next as EditableDraft).videos = [{ url: video.url, caption: video.caption.slice(0, 200) }]
+  // Before the whole-field replacements below, which win over an edit inside the same field.
+  for (const field of edited) {
+    const before =
+      field === 'faq'
+        ? (draft.faq ?? []).map((entry) => `${entry.question}\n${entry.answer}`).join('\n')
+        : field === 'keyTakeaways'
+          ? (draft.keyTakeaways ?? []).join('\n')
+          : (draft[field] ?? '')
+    const after =
+      field === 'faq'
+        ? fields.faq.map((entry) => `${entry.question}\n${entry.answer}`).join('\n')
+        : field === 'keyTakeaways'
+          ? fields.keyTakeaways.join('\n')
+          : fields[field]
+    if (removalOnly && !keepsWholeSentences(before, after)) return { ok: false, reason: 'partial_sentence' }
+    if (field === 'faq')
+      (next as EditableDraft).faq = fields.faq.filter((entry) => entry.question.trim() && entry.answer.trim())
+    else if (field === 'keyTakeaways')
+      (next as EditableDraft).keyTakeaways = fields.keyTakeaways.filter((entry) => entry.trim())
+    else (next as EditableDraft)[field] = fields[field]
+  }
   for (const field of ['title', 'perex', 'answer'] as const) {
     const value = edits[field]
     const current: string = draft[field] ?? ''
@@ -705,20 +780,18 @@ const VOICE_NOTES = {
     `The publisher's own word "${params.word}" appears ${params.count} times. Keep it at most ${OWN_WORD_USES} times and use ordinary words in the same register elsewhere.`,
 }
 
-// Facts, plus a point said twice and a sentence that tells the reader nothing: without these two the free
-// articles repeated one fact four times and warned that the packaging is not edible.
-const FREE_WRITING_CODES: ReadonlySet<string> = new Set([
-  'unsupported_claim',
-  'invented_detail',
-  'continuity_error',
-  'stale_framing',
-  'repetition',
-  'filler',
+// Adding content, restructuring and rereading the assignment are what turned articles into filled-in forms.
+// Every other finding corrects a fact, cuts or restores the publisher's voice: with those dropped as well, free
+// articles repeated one fact four times and sent the reader to the manufacturer five times.
+const FREE_WRITING_SKIPPED: ReadonlySet<string> = new Set([
+  'missing_specifics',
+  'broken_structure',
+  'assignment_mismatch',
 ])
 
-/** Free writing revises facts, repetition and filler, and the code's check against copying the publisher's samples. */
+/** Free writing revises every finding except those that add content, restructure or reread the assignment. */
 export const freeWritingFindings = (review: EditorialReview): EditorialReview => {
-  const issues = review.issues.filter((issue) => FREE_WRITING_CODES.has(issue.code) || (issue.key ?? '') in VOICE_NOTES)
+  const issues = review.issues.filter((issue) => !FREE_WRITING_SKIPPED.has(issue.code))
   return { issues, approved: !issues.some((issue) => issue.blocking) }
 }
 
@@ -853,10 +926,11 @@ export const reviewArticle = async (draft: ReviewDraft, context: ReviewContext) 
   let factualIssues: EditorialReview['issues'] = []
   if (context.verifyFacts ?? !!context.researchBrief) {
     context.onProgress?.('verifying')
+    const verifier = articleVerifierId(context.articleQuality)
     const verify = () =>
       generateText({
-        model: aiModel('articleResearch'),
-        tools: { web_search: aiWebSearchTool('articleResearch', 'high') as never },
+        model: aiModel('articleResearch', verifier),
+        tools: { web_search: aiWebSearchTool('articleResearch', 'high', verifier) as never },
         toolChoice: 'required',
         maxOutputTokens: 6000,
         providerOptions: aiReasoning('high'),
@@ -872,7 +946,7 @@ Verify the factual premises of arguments and scenarios. Do not demand that a sou
 Claims about rules currently in force (law, regulation, official requirements: deadlines, amounts, qualifications, penalties) must rest on text the source shows to be in force at the review date: a consolidated current version or a provision with a stated effective date that has passed. A draft, proposal, pending amendment, future version or a page marking changes ("after the amendment", struck/inserted wording) supports only claims about that proposal. If the in-force wording differs, the claim is CONTRADICTED; if no in-force text was found, it is UNSUPPORTED MATERIAL.
 ${OBLIGATION_SCOPE_RULE} A duty the draft presents as required more broadly than the in-force text is CONTRADICTED, and the finding gives the missing condition or scope.
 For negative claims, search first-hand interviews for an explicit positive confirmation. Distinguish whether an event happened from whether its mechanism has been explained.
-Return one verdict per line: SUPPORTED, CONTRADICTED, UNSUPPORTED MATERIAL, NOT VERIFIED or LISTING DIFFERS; the exact claim; the correction or finding; event/publication date; and the full supporting URL retrieved by web search on that same line.${noteLanguage ? ` Keep the verdict keyword in English; write the correction or finding in ${noteLanguage}.` : ''} Use UNSUPPORTED MATERIAL only for unsupported concrete consequential assertions (invented quotes, confirmed character returns, dates, numbers). Its finding says what to delete or how to narrow the claim to what the sources show; never ask the writer to verify, research or add specifics, because the reviser gets no new sources. Every finding reports what the sources show about that exact claim, a missing condition included; never propose content the draft does not contain ("add that…"). The reviser and the copy desk take this verification as established fact, so a proposed addition would be published unchecked. NOT VERIFIED is advisory for minor uncertainty. Reasonable qualified inferences from a source are SUPPORTED even without verbatim wording: a demo subject to change supports saying its depicted location may change. Do not demand proof of every possible absence or literal matching wording. Do not invent sources or fill gaps with model memory. Do not assess headline style.
+Return one verdict per line: SUPPORTED, CONTRADICTED, UNSUPPORTED MATERIAL, NOT VERIFIED or LISTING DIFFERS; the exact claim; the correction or finding; event/publication date; and the full supporting URL retrieved by web search on that same line.${noteLanguage ? ` Keep the verdict keyword in English; write the correction or finding in ${noteLanguage}.` : ''} Use UNSUPPORTED MATERIAL only for unsupported concrete consequential assertions (invented quotes, confirmed character returns, dates, numbers). Its finding says what to delete or how to narrow the claim to what the sources show; never ask the writer to verify, research or add specifics, because the reviser gets no new sources. Every finding reports what the sources show about that exact claim, a missing condition included; never propose content the draft does not contain ("add that…"). The reviser and the copy desk take this verification as established fact, so a proposed addition would be published unchecked. NOT VERIFIED is advisory for minor uncertainty. Reasonable qualified inferences from a source are SUPPORTED even without verbatim wording: a demo subject to change supports saying its depicted location may change. A practical figure or rule of thumb (a pace, a range, a limit) is SUPPORTED when it agrees with the values the sources give: the same value, one inside their range, or their value for a closely related situation. Only a different value is CONTRADICTED, with theirs as the correction.Do not demand proof of every possible absence or literal matching wording. Do not invent sources or fill gaps with model memory. Do not assess headline style.
 ${AUTHOR_ACCOUNT_VERIFICATION}${
           context.knowledgeBrief
             ? `
@@ -1040,12 +1114,24 @@ Everything else is blocking=false, tone_mismatch included: adding further figure
   // a quoted passage with no new specific, a stance the assignment does not state. What it cannot check stands.
   let overruled = 0
   const nominated: { issue: ReviewIssue; excerpt: string }[] = []
+  const verifiedNumbers = new Set(factsBrief?.replace(/https?:\/\/\S+/g, '').match(/\d+/g))
+  /** Every figure of the passage is in the live check's verdicts, so the check has already ruled on it. */
+  const judged = (passage: string) => {
+    const numbers = passage.match(/\d+/g)
+    return !!numbers?.length && numbers.every((number) => verifiedNumbers.has(number))
+  }
   const editorialIssues = object.issues
     .filter((issue) => {
       // The live verifier assigns factual severity. The copy desk must not upgrade
       // its advisory uncertainty into a second, contradictory factual rejection.
       if ((verificationBrief || context.factsChecked) && ['unsupported_claim', 'continuity_error'].includes(issue.code))
         return false
+      // Nor delete a figure the check found supported: the desk calls a professional's pace "invented" when the
+      // publisher's materials lack it, and a writer's 2 °C a day went from a floor heating answer that way.
+      if (verificationBrief && issue.code === 'invented_detail' && issue.claim !== 'rule') {
+        const passages = quotedPassages(issue.excerpt, issue.note)
+        if (passages.length && passages.every(judged)) return false
+      }
       return REVISABLE_CODES.has(issue.code)
     })
     .map(({ excerpt, claim, assignmentExcerpt, duplicates, passages: voiced, ...issue }) => {
@@ -1190,7 +1276,7 @@ You check a revised article against the copy-desk findings it was revised for. D
 Also check what the edits removed: report in omitted only a previously present, supported answer to an explicit assignment question that the revised article no longer answers, or a necessary condition whose removal changes the truth of the remaining claim. A mistaken review note does not justify losing such an answer. Compare removed text with the whole revised article: moving, shortening or merging the answer is fine. Do not demand every original detail, restore unsupported claims or use this check to request new information absent from the original. This is preservation of supported substance, not a fresh completeness review.
 ${context.editorialDirection ?? AUTHORIAL_REASONING}
 ${REVISION_GROUNDING}
-For each numbered finding, decide whether the revised draft resolves it: the defective passage is fixed or removed and the instruction is substantively met. A finding about an unsupported, contradicted or invented claim is resolved once the claim is corrected, gone or narrowed to what the grounding material supports, even when its note also asked to verify, research or add specifics: the reviser has no new sources. A partial fix that still misleads readers or leaves the central question unanswered is unresolved; the question counts as answered when the revised draft still gives the reader a usable answer, not only when it keeps the removed claim. A tone_mismatch is resolved only when the named passages, read whole, now carry the voice the authorial policy sets: one changed word or a single sharp line in otherwise measured prose does not resolve a missing edge, and milder wording of the same verdict does not resolve an overshoot. For every unresolved finding, give the reason in one short sentence.
+For each numbered finding, decide whether the revised draft resolves it: the defective passage is fixed or removed and the instruction is substantively met. A finding about an unsupported, contradicted or invented claim is resolved once the claim is corrected, gone or narrowed to what the grounding material supports, even when its note also asked to verify, research or add specifics: the reviser has no new sources. Such a finding is about the claims it quotes: once those are corrected, gone or narrowed wherever they stood (body, answer, FAQ), it is resolved, and another sentence of the draft with a similar defect or the same word is no part of it. A partial fix that still misleads readers or leaves the central question unanswered is unresolved; the question counts as answered when the revised draft still gives the reader a usable answer, not only when it keeps the removed claim. A tone_mismatch is resolved only when the named passages, read whole, now carry the voice the authorial policy sets: one changed word or a single sharp line in otherwise measured prose does not resolve a missing edge, and milder wording of the same verdict does not resolve an overshoot. For every unresolved finding, give the reason in one short sentence.
 Then compare the factual meaning of ${changes ? 'the `after` texts of `changes` against their `before` texts and the rest of the revised draft' : 'the revised draft against the original draft'} with the grounding, first-party knowledge and assignment. List unsupported factual changes in introduced: new numbers, amounts, dates, quotations, names or sources, but also new relationships, exceptions, eligibility or scope claims even when every name and date already appeared. Evaluate support before compliance with the requested edit: a review note is not evidence and can be wrong. If a requested correction contradicts the grounding, keeping the supported original meaning resolves that mistaken finding; following it introduces an error. Equivalent rewording, reordering, valid arithmetic or spelling out an already-supported unit, period or qualifier is not a new claim. A hypothetical or colloquial phrase in quotation marks that the text does not present as anyone's actual words is not a quotation. A new statement of what a law or rule requires, forbids or exempts is a specific too, unless the grounding material states it with the same scope and conditions; quote it and name what the grounding lacks.${
       context.illustrative
         ? ' Invented characters and their dialogue in a requested illustrative story are narration, not new specifics.'
@@ -1327,7 +1413,7 @@ export const recheckEdits = async (
 You check the edits made to an article after a copy-desk review. Do not review the article afresh and do not report new style, structure or completeness suggestions.
 ${context.editorialDirection ?? AUTHORIAL_REASONING}
 ${REVISION_GROUNDING}
-For each numbered finding, decide whether the revised draft resolves it: the defective passage is fixed or removed and the instruction is substantively met. A finding about an unsupported, contradicted or invented claim is resolved once the claim is corrected, gone or narrowed to what the grounding material supports, even when its note also asked to verify, research or add specifics: the reviser has no new sources. A partial fix that still misleads readers or leaves the central question unanswered is unresolved; the question counts as answered when the revised draft still gives the reader a usable answer, not only when it keeps the removed claim. A tone_mismatch is resolved only when the named passages, read whole, now carry the voice the authorial policy sets: one changed word or a single sharp line in otherwise measured prose does not resolve a missing edge, and milder wording of the same verdict does not resolve an overshoot. For every unresolved finding, give the reason in one short sentence.
+For each numbered finding, decide whether the revised draft resolves it: the defective passage is fixed or removed and the instruction is substantively met. A finding about an unsupported, contradicted or invented claim is resolved once the claim is corrected, gone or narrowed to what the grounding material supports, even when its note also asked to verify, research or add specifics: the reviser has no new sources. Such a finding is about the claims it quotes: once those are corrected, gone or narrowed wherever they stood (body, answer, FAQ), it is resolved, and another sentence of the draft with a similar defect or the same word is no part of it. A partial fix that still misleads readers or leaves the central question unanswered is unresolved; the question counts as answered when the revised draft still gives the reader a usable answer, not only when it keeps the removed claim. A tone_mismatch is resolved only when the named passages, read whole, now carry the voice the authorial policy sets: one changed word or a single sharp line in otherwise measured prose does not resolve a missing edge, and milder wording of the same verdict does not resolve an overshoot. For every unresolved finding, give the reason in one short sentence.
 Then give a verdict on every unit of \`changes\`. A unit is the edits made for one finding. Code undoes a rejected unit and restores the text it replaced, so reject only what must not be published; keep an edit you would merely have worded differently.
 - introduced: compared with its \`before\`, the rest of the revised draft, the grounding, the first-party knowledge and the assignment, the \`after\` text states something they do not: a new number, amount, date, quotation, name or source, or a new relationship, exception, eligibility or scope claim even when every name and date already appeared. A new statement of what a law or rule requires, forbids or exempts counts unless the grounding states it with the same scope and conditions. Evaluate support before compliance with the requested edit: a review note is not evidence and can be wrong. Equivalent rewording, reordering, valid arithmetic, spelling out an already-supported unit, period or qualifier, new advice that asserts no fact, an opinion, humour and a livelier sentence are not introduced claims. A hypothetical or colloquial phrase in quotation marks that the text does not present as anyone's actual words is not a quotation.${
       context.illustrative

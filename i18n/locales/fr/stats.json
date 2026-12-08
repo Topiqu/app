@@ -138,7 +138,7 @@
       "ASSIST": "IA + modifications",
       "NONE": "À la main",
       "note": "Les anciennes modifications peuvent ne pas avoir été enregistrées",
-      "inventoryNote": "Comprend les brouillons · certaines anciennes modifications peuvent manquer"
+      "inventoryNote": "Comprend les brouillons"
     },
     "viewsUnit": "aucune vue | {count} vue | {count} vues"
   }

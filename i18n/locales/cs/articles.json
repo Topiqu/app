@@ -852,7 +852,8 @@
               "poll": "Doplňte právě jednu požadovanou anketu.",
               "images": "Doplňte do textu požadované obrázky.",
               "table": "Doplňte požadovanou tabulku.",
-              "youtube": "Vložte YouTube video, které našla rešerše."
+              "youtube": "Vložte YouTube video, které našla rešerše.",
+              "quiz": "Doplňte právě jeden požadovaný kvíz."
             },
             "repeatedTableSubjects": "Tabulka opakuje řádky pro: {subjects}. Každá položka patří do jednoho řádku.",
             "storyList": "Příběh obsahuje seznam. Převyprávějte ho tak, aby hlavní postava možnosti zvážila a jednala.",

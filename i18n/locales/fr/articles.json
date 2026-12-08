@@ -852,7 +852,8 @@
               "poll": "Ajoutez exactement un sondage demandé.",
               "images": "Ajoutez les images demandées dans le texte.",
               "table": "Ajoutez le tableau demandé.",
-              "youtube": "Intégrez la vidéo YouTube trouvée par la recherche."
+              "youtube": "Intégrez la vidéo YouTube trouvée par la recherche.",
+              "quiz": "Ajoutez exactement un quiz demandé."
             },
             "repeatedTableSubjects": "Le tableau répète des lignes pour : {subjects}. Utilisez une ligne par élément.",
             "storyList": "Le récit contient une liste. Racontez plutôt comment le protagoniste pèse les options et agit.",

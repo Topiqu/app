@@ -857,7 +857,8 @@
               "poll": "Ergänzen Sie genau eine angeforderte Umfrage.",
               "images": "Fügen Sie die angeforderten Bilder in den Text ein.",
               "table": "Ergänzen Sie die angeforderte Tabelle.",
-              "youtube": "Betten Sie das von der Recherche gefundene YouTube-Video ein."
+              "youtube": "Betten Sie das von der Recherche gefundene YouTube-Video ein.",
+              "quiz": "Ergänzen Sie genau ein angefordertes Quiz."
             },
             "repeatedTableSubjects": "Die Tabelle wiederholt Zeilen für: {subjects}. Verwenden Sie eine Zeile pro Eintrag.",
             "storyList": "Die Geschichte enthält eine Liste. Erzählen Sie stattdessen, wie die Hauptfigur die Optionen abwägt und handelt.",

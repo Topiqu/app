@@ -56,7 +56,7 @@ const effortOf = (config: { providerOptions: { openai: { reasoningEffort: string
   config.providerOptions.openai.reasoningEffort
 
 describe('article quality configuration', () => {
-  const WRITERS = { STANDARD: 'gpt-6-luna', HIGH: 'gpt-6.1-terra', ULTRA: 'gpt-6.2-sol' } as const
+  const WRITERS = { STANDARD: 'gpt-6-luna', HIGH: 'claude-sonnet-5-5', ULTRA: 'claude-sonnet-5-5' } as const
 
   it.each(ARTICLE_QUALITY_LEVELS)('writes %s with its own model', async (quality) => {
     const model = setup(quality)
@@ -69,7 +69,7 @@ describe('article quality configuration', () => {
   it('keeps the quality captured at the start of a run when settings change during research', async () => {
     const model = setup('STANDARD')
     await buildArticleConfig('site-1', 'A useful article', { research: false, articleQuality: 'ULTRA' })
-    expect(model).toHaveBeenCalledWith('articleWriter', 'gpt-6.2-sol')
+    expect(model).toHaveBeenCalledWith('articleWriter', 'claude-sonnet-5-5')
   })
 
   it('defaults older settings to Standard', async () => {
@@ -131,8 +131,8 @@ describe('free writing', () => {
     vi.stubGlobal('prisma', {
       clientSite: {
         findFirstOrThrow: async () => ({
-          name: 'MojePodlaha',
-          domain: 'mojepodlaha-ukazka.topiqu.com',
+          name: 'Podlahy Dub',
+          domain: 'podlahy-dub.example',
           audience: 'Majitelé bytů a domů',
           language: 'cs',
           plan: 'PRO',
@@ -168,6 +168,29 @@ describe('free writing', () => {
     expect(instructions).not.toContain('Use appropriate headings')
     expect(instructions).not.toContain('resurrection')
     expect(instructions).not.toContain('Length budget')
+    // Nothing was asked for beyond the text, so every other part stays empty.
+    expect(instructions).toContain('"polls": []')
+    expect(instructions).toContain('"quizzes": []')
+    expect(instructions).toContain('"videos": []')
+    expect(instructions).not.toContain('The author asked for these parts')
+
+    // An author's poll, quiz and video came back empty while the contract said "[]" for every article.
+    const asked = await buildArticleConfig('site-1', 'Spáry po zapnutí topení', {
+      format: 'guide',
+      modules: ['answer', 'faq', 'poll', 'quiz', 'youtube'],
+    })
+    const requested = asked.config.instructions
+    expect(requested).toContain('The author asked for these parts as well, and each is owed')
+    expect(requested).toContain('one [[POLL1]] marker')
+    expect(requested).toContain('one [[QUIZ1]] marker')
+    expect(requested).toContain('one [[VIDEO1]] marker')
+    expect(requested).toContain('"polls": [{"question"')
+    expect(requested).toContain('"quizzes": [{"title"')
+    expect(requested).toContain('"videos": [{"url"')
+    expect(requested).toContain('"keyTakeaways": []')
+    // Images were not ticked: no slot and no instruction for the body.
+    expect(requested).toContain('"images": []')
+    expect(requested).toContain('with the slots [[POLL1]], [[QUIZ1]], [[VIDEO1]] as bare markers')
   })
 })
 

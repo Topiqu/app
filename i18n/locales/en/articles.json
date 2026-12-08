@@ -857,7 +857,8 @@
               "poll": "Add exactly one requested poll.",
               "images": "Add the requested images to the body.",
               "table": "Add the requested table.",
-              "youtube": "Embed the YouTube video found by research."
+              "youtube": "Embed the YouTube video found by research.",
+              "quiz": "Add exactly one requested quiz."
             },
             "repeatedTableSubjects": "The table repeats rows for: {subjects}. Use one row per subject.",
             "storyList": "The story contains a list. Retell it as narration in which the protagonist weighs the options and acts.",

@@ -30,15 +30,31 @@ export const retrievedResearchSources = (result: {
   return sources
 }
 
+/** OpenAI cites a page with its own tracking parameter and a page anchor: the same source as the plain address. */
+const sourceKey = (url: string) => {
+  try {
+    const parsed = new URL(url)
+    if (parsed.searchParams.get('utm_source') === 'openai') parsed.searchParams.delete('utm_source')
+    parsed.hash = ''
+    return parsed.href
+  } catch {
+    return url
+  }
+}
+
 export const researchEvidence = (text: string, sources: readonly RetrievedSource[]) => {
   const urls = new Set(
-    sources.filter((source) => source.sourceType === 'url' && source.url).map((source) => source.url!),
+    sources.filter((source) => source.sourceType === 'url' && source.url).map((source) => sourceKey(source.url!)),
   )
   const lines = text.split('\n').filter((line) => {
     const references = extractResearchUrls(line)
     const statement = line.replace(/https?:\/\/[^\s)\]}>,]+/g, '').replace(/[^\p{L}\p{N}]/gu, '')
     const officialMedia = /^\s*OFFICIAL MEDIA:\s*\S+/i.test(line)
-    return (statement.length > 15 || officialMedia) && references.length > 0 && references.every((url) => urls.has(url))
+    return (
+      (statement.length > 15 || officialMedia) &&
+      references.length > 0 &&
+      references.every((url) => urls.has(sourceKey(url)))
+    )
   })
   const brief = lines.join('\n').trim()
   const used = new Set(extractResearchUrls(brief))

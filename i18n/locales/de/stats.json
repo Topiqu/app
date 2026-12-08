@@ -131,7 +131,7 @@
       "ASSIST": "KI + Bearbeitung",
       "NONE": "Von Hand",
       "note": "Ältere Bearbeitungen wurden möglicherweise nicht erfasst",
-      "inventoryNote": "Enthält Entwürfe · ältere Bearbeitungen können fehlen"
+      "inventoryNote": "Enthält Entwürfe"
     },
     "viewsUnit": "keine Aufrufe | {count} Aufruf | {count} Aufrufe"
   }

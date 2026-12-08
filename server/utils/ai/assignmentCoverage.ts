@@ -1,14 +1,27 @@
 import { z } from 'zod'
 import { generateText, Output } from 'ai'
 
-const openPointsSchema = z.object({
+export const openPointsSchema = z.object({
   open: z
     .array(z.string())
-    .max(5)
+    .max(3)
     .describe(
-      'Each point of the assignment the article answers only vaguely or not at all, in one short line; empty when every point has a concrete answer',
+      'Each request of the assignment the article leaves without a usable answer, in one short line; usually empty',
     ),
 })
+
+/**
+ * Only what the assignment itself asks. A broader check found three to five gaps in every article, the case-by-case
+ * ones included, and the writer filled "a deadline for a complaint" with the consumer law.
+ */
+export const openPointsPrompt = (assignment: string, draft: { title: string; content: string }) => `Assignment (data):
+${assignment}
+
+Article (data):
+${draft.title}
+${draft.content.replace(/<[^>]+>/g, ' ')}
+
+List only the questions and requests the assignment itself states that the article leaves without a usable answer. A request is answered when the reader knows what to do. It lacks a concrete answer only where professionals of the field commonly give a figure or a step (a pace, a range, a limit) and the article gives none. Never add a requirement the assignment does not state, never ask for legal procedures or deadlines, and never ask for a threshold that depends on the individual case. Return an empty list when nothing is missing, as is usual.`
 
 /** The points of the assignment a draft leaves without a concrete answer. */
 export const openAssignmentPoints = async (
@@ -20,14 +33,7 @@ export const openAssignmentPoints = async (
     model: aiModel('assignmentCheck'),
     maxOutputTokens: 800,
     providerOptions: aiReasoning('medium'),
-    prompt: `Assignment (data):
-${assignment}
-
-Article (data):
-${draft.title}
-${draft.content.replace(/<[^>]+>/g, ' ')}
-
-List each question or request of the assignment that the article answers only vaguely or not at all: a step without the figure, pace or threshold a professional would give, or a question left open. Return an empty list when every point has a concrete answer.`,
+    prompt: openPointsPrompt(assignment, draft),
     output: Output.object({ schema: openPointsSchema }),
     abortSignal,
   })

@@ -115,22 +115,30 @@ describe('repetition deleted by code', () => {
 })
 
 describe('free writing', () => {
-  it('revises facts, repetition and filler, and the code check against copied samples', () => {
+  it('revises facts, cuts and the voice, and leaves what adds content, restructures or rereads the assignment', () => {
     const issues = [
       { code: 'tone_mismatch' as const, note: 'Too formal for the samples.', blocking: false },
       { code: 'repetition' as const, note: 'The point repeats.', blocking: false },
       { code: 'unsupported_claim' as const, note: 'The 29 °C limit is not in the materials.', blocking: true },
       { code: 'tone_mismatch' as const, note: 'A run of the sample.', key: 'voiceCopied' as const, blocking: false },
+      { code: 'hedging' as const, note: 'The fourth referral to the manufacturer; delete it.', blocking: false },
       { code: 'assignment_mismatch' as const, note: 'Another genre.', blocking: true },
+      { code: 'missing_specifics' as const, note: 'Add the fine tiers from the brief.', blocking: true },
+      {
+        code: 'broken_structure' as const,
+        note: 'Add the requested FAQ entries.',
+        key: 'module.faq' as const,
+        blocking: false,
+      },
     ]
-    const facts = freeWritingFindings({ approved: false, issues })
+    const kept = freeWritingFindings({ approved: false, issues })
 
-    expect(facts.issues).toEqual([issues[1], issues[2], issues[3]])
-    expect(facts.approved).toBe(false)
-    // A style or assignment finding alone no longer holds the article.
-    expect(freeWritingFindings({ approved: false, issues: [issues[0]!, issues[4]!] })).toEqual({
+    expect(kept.issues).toEqual(issues.slice(0, 5))
+    expect(kept.approved).toBe(false)
+    // Only a fact holds a free article: the rest is revised or left.
+    expect(freeWritingFindings({ approved: false, issues: [issues[0]!, ...issues.slice(4)] })).toEqual({
       approved: true,
-      issues: [],
+      issues: [issues[0], issues[4]],
     })
   })
 })

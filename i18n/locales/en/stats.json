@@ -149,7 +149,7 @@
       "ASSIST": "AI + edits",
       "NONE": "By hand",
       "note": "Older edits may not be recorded",
-      "inventoryNote": "Includes drafts · older edits may be missing"
+      "inventoryNote": "Includes drafts"
     },
     "viewsUnit": "no views | {count} view | {count} views"
   }

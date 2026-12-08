@@ -1,11 +1,12 @@
 import type { Language } from '~~/generated/zenstack/models'
-import type { GenerationReviewStage } from '~~/shared/utils/articleGeneration'
 
 import { generateText, Output, streamText } from 'ai'
 import { isAiAllowanceError } from '~~/shared/utils/aiAllowanceError'
 
 import { slotCounts } from './draftCut'
+import { proofreadArticle } from './proofread'
 import { repairArticleHtml } from './articleHtml'
+import { PROOFREAD_QUALITIES } from './modelRegistry'
 import { answerOpenPointsPrompt, openAssignmentPoints } from './assignmentCoverage'
 import { applyModules, buildModulePrompt, missingModules, moduleSchema } from './articleModules'
 
@@ -74,6 +75,7 @@ export const generateArticle = async (
     try {
       const pass = await editorialPass(object, {
         clientSiteId,
+        language,
         prompt,
         config,
         groundingBrief,
@@ -151,6 +153,8 @@ type EditorialOutcome = EditorialReview & {
 
 type EditorialPassInput = {
   clientSiteId: string
+  /** The article's language, for the proofreader. */
+  language: Language
   prompt: string
   config: Awaited<ReturnType<typeof buildArticleConfig>>['config']
   groundingBrief: string | null
@@ -241,7 +245,7 @@ const reviseDraft = async (
                   ...config,
                   instructions,
                   prompt: buildEditPrompt(input.prompt, draft, forReviser, verificationBrief),
-                  // Targeted edits need less thinking than writing; reasoning bills as output, at $10/MTok on Sol.
+                  // Targeted edits need less thinking than writing, and reasoning bills as output.
                   providerOptions: aiReasoning('medium'),
                   output: Output.object({ schema: revisionEditsSchema }),
                   abortSignal: withTimeout(input.abortSignal, REVISION_TIMEOUT_MS),
@@ -396,7 +400,7 @@ const writeModules = async (draft: ArticleObject, input: EditorialPassInput) => 
   }
 }
 
-const editorialPass = async (written: ArticleObject, input: EditorialPassInput) => {
+const reviewAndRevise = async (written: ArticleObject, input: EditorialPassInput) => {
   const { audit, context, abortSignal } = input
   // The review and the reader both get sound markup, whichever step produced the defect.
   const content = repairArticleHtml(written.content)
@@ -504,7 +508,7 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
 
   let revised: ArticleObject | null = null
   try {
-    context.onProgress?.('revising')
+    context.onProgress?.('revising', edits)
     const revision = await reviseDraft(
       draft,
       { ...first.review, issues: edits },
@@ -539,7 +543,7 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
     if (blocking.length && blocking.every(isRemovable)) {
       const base = checked.draft
       try {
-        context.onProgress?.('revising')
+        context.onProgress?.('revising', blocking)
         const removal = await auditArticleStep(
           audit,
           'revision',
@@ -632,6 +636,29 @@ const editorialPass = async (written: ArticleObject, input: EditorialPassInput) 
       verification,
     }
     return { draft: revised, review, groundingBrief, tokens }
+  }
+}
+
+/** The review and its revision, then the spelling and grammar of what they leave: a failed pass keeps the draft. */
+const editorialPass = async (written: ArticleObject, input: EditorialPassInput) => {
+  const pass = await reviewAndRevise(written, input)
+  if (!PROOFREAD_QUALITIES.has(input.context.articleQuality ?? 'STANDARD')) return pass
+  try {
+    const proofed = await auditArticleStep(
+      input.audit,
+      'revision',
+      // It took 5 to 15 s in the eval; a stuck call must not hold a finished article.
+      () => proofreadArticle(pass.draft, input.language, withTimeout(input.abortSignal, 90_000)),
+      (result) => ({ corrections: result.applied.length, rejected: result.skipped.length, tokens: result.tokens }),
+      { proofreading: true },
+    )
+    return { ...pass, draft: proofed.draft, tokens: pass.tokens + proofed.tokens }
+  } catch (error) {
+    if (isAiAllowanceError(error) || input.abortSignal?.aborted) throw error
+    await reportCaughtError('Proofreading failed; the article goes on as reviewed', error, {
+      clientSiteId: input.clientSiteId,
+    })
+    return pass
   }
 }
 
@@ -733,10 +760,11 @@ export const streamArticle = async (
 
   let editorialTokens = 0
   let editorialReview: EditorialOutcome | null = null
-  const review = async (draft: ArticleObject, onProgress?: (stage: GenerationReviewStage) => void) => {
+  const review = async (draft: ArticleObject, onProgress?: ReviewContext['onProgress']) => {
     draft.sources = filterResearchSources(draft.sources, groundingBrief)
     const pass = await editorialPass(draft, {
       clientSiteId,
+      language,
       prompt,
       config,
       groundingBrief,

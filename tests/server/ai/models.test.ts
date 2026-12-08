@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { stubNitroImports } from '../../helpers/nitroImports'
 import { ARTICLE_QUALITY_EFFORT } from '../../../shared/utils/articleQuality'
-import { articleEditorId, articleWriterId } from '../../../server/utils/ai/modelRegistry'
+import { articleEditorId, articleVerifierId, articleWriterId } from '../../../server/utils/ai/modelRegistry'
 
 async function stubImports() {
   await stubNitroImports(
@@ -189,27 +189,57 @@ describe('AI model integration', () => {
     expect(result.usage.totalTokens).toBe(22)
   })
 
+  it.each(['STANDARD', 'HIGH', 'ULTRA'] as const)(
+    'writes %s with its own writer at its provider, effort and matching thinking headroom',
+    async (quality) => {
+      const result = await generateText({
+        model: aiModel('articleWriter', articleWriterId(quality)),
+        prompt: 'Write an article title.',
+        output: Output.object({ schema: z.object({ title: z.string() }) }),
+        maxOutputTokens: 8000,
+        providerOptions: aiReasoning(ARTICLE_QUALITY_EFFORT[quality]),
+      })
+      expect(requests).toHaveLength(1)
+      // The task's own provider is OpenAI: a Sonnet writer has to bring Anthropic with it.
+      if (quality === 'STANDARD') {
+        expect(requests[0]?.url).toBe('https://api.openai.com/v1/responses')
+        expect(requests[0]?.body).toMatchObject({
+          model: 'gpt-6-luna',
+          max_output_tokens: 24_000,
+          reasoning: { effort: ARTICLE_QUALITY_EFFORT[quality] },
+          text: { format: { type: 'json_schema', strict: true } },
+        })
+      } else {
+        expect(requests[0]?.url).toBe('https://api.anthropic.com/v1/messages')
+        expect(requests[0]?.body).toMatchObject({
+          model: 'claude-sonnet-5-5',
+          max_tokens: 24_000,
+          output_config: { effort: ARTICLE_QUALITY_EFFORT[quality], format: { type: 'json_schema' } },
+        })
+        expect(requests[0]?.body).not.toHaveProperty('tool_choice')
+      }
+      expect(result.output).toEqual({ title: 'Verified' })
+    },
+  )
+
   it.each([
-    ['STANDARD', 'gpt-6-luna'],
-    ['HIGH', 'gpt-6.1-terra'],
-    ['ULTRA', 'gpt-6.2-sol'],
-  ] as const)('writes %s with its own writer at its effort and matching thinking headroom', async (quality, writer) => {
-    const result = await generateText({
-      model: aiModel('articleWriter', articleWriterId(quality)),
-      prompt: 'Write an article title.',
-      output: Output.object({ schema: z.object({ title: z.string() }) }),
-      maxOutputTokens: 8000,
-      providerOptions: aiReasoning(ARTICLE_QUALITY_EFFORT[quality]),
+    ['STANDARD', 'claude-haiku-5-5', 'https://api.anthropic.com/v1/messages'],
+    ['HIGH', 'claude-haiku-5-5', 'https://api.anthropic.com/v1/messages'],
+    ['ULTRA', 'gpt-6.1-terra', 'https://api.openai.com/v1/responses'],
+  ] as const)('checks the facts of %s with %s and that provider’s own search', async (quality, verifier, url) => {
+    const model = articleVerifierId(quality)
+    await generateText({
+      model: aiModel('articleResearch', model),
+      tools: { web_search: aiWebSearchTool('articleResearch', 'high', model) as never },
+      toolChoice: 'required',
+      prompt: 'Check the draft.',
+      maxOutputTokens: 6000,
+      providerOptions: aiReasoning('high'),
     })
     expect(requests).toHaveLength(1)
-    expect(requests[0]?.url).toBe('https://api.openai.com/v1/responses')
-    expect(requests[0]?.body).toMatchObject({
-      model: writer,
-      max_output_tokens: 24_000,
-      reasoning: { effort: ARTICLE_QUALITY_EFFORT[quality] },
-      text: { format: { type: 'json_schema', strict: true } },
-    })
-    expect(result.output).toEqual({ title: 'Verified' })
+    expect(requests[0]?.url).toBe(url)
+    expect(requests[0]?.body).toMatchObject({ model: verifier })
+    expect(JSON.stringify((requests[0]?.body as { tools?: unknown }).tools)).toContain('web_search')
   })
 
   it.each([

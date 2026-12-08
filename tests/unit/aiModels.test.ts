@@ -81,12 +81,21 @@ describe('AI model registry', () => {
     expect(aiModelId(task)).toBe('gpt-6-luna')
   })
 
-  it('runs the other text tasks on Claude Haiku 5.5 except the ChatGPT visibility probe', () => {
+  it('runs the other text tasks on Claude Haiku 5.5 except the ChatGPT visibility probe and the proofreader', () => {
     for (const [task, { provider, id }] of Object.entries(AI_MODELS)) {
-      if (LUNA_TASKS.some((lunaTask) => lunaTask === task)) continue
+      if (LUNA_TASKS.some((lunaTask) => lunaTask === task) || task === 'proofread') continue
       expect(provider, task).toBe('anthropic')
       expect(id, task).toBe('claude-haiku-5-5')
     }
+    expect(AI_MODELS.proofread).toEqual({ provider: 'openai', id: 'gpt-6.1-terra' })
+  })
+
+  it('takes the provider of the model named for a call, else the task’s own', () => {
+    expect(aiModelProvider('articleWriter', 'claude-sonnet-5-5')).toBe('anthropic')
+    expect(aiModelProvider('articleResearch', 'gpt-6.1-terra')).toBe('openai')
+    expect(aiModelProvider('articleResearch', 'claude-haiku-5-5')).toBe('anthropic')
+    // A candidate the registry does not know stays with the task.
+    expect(aiModelProvider('articleWriter', 'unknown-model')).toBe('openai')
   })
 
   it('measures ChatGPT visibility with an OpenAI model', () => {
@@ -95,7 +104,7 @@ describe('AI model registry', () => {
     expect(aiModelId('visibility')).toMatch(/^gpt-/)
   })
 
-  it('writes every article quality with Luna', () => {
+  it('keeps Luna as the default for copy tasks without a quality', () => {
     expect(aiModelId('articleWriter')).toBe('gpt-6-luna')
     expect(aiModelProvider('articleWriter')).toBe('openai')
   })

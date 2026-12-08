@@ -149,7 +149,7 @@
       "ASSIST": "AI + úpravy",
       "NONE": "Ručně",
       "note": "Starší úpravy nemusí být zachycené",
-      "inventoryNote": "Včetně konceptů · starší úpravy nemusí být zachycené"
+      "inventoryNote": "Včetně konceptů"
     },
     "viewsUnit": "0 zobrazení | {count} zobrazení | {count} zobrazení | {count} zobrazení"
   }

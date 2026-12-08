@@ -84,6 +84,7 @@ export async function stubArticlePipeline() {
     'applyRevisionEdits',
     'isRemovable',
     'reviewArticle',
+    'freeWritingFindings',
     'recheckRevision',
     'recheckEdits',
     'repetitionEdits',
