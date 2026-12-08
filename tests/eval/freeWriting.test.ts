@@ -149,7 +149,8 @@ vi.mock('../../server/utils/ai/voiceProfile', async (importOriginal) => ({
   },
 }))
 
-process.loadEnvFile?.('.env')
+// Only a live run has keys to load: CI has no .env, and reading it there failed the file on import.
+if (process.env.AI_EVAL === '1') process.loadEnvFile?.('.env')
 await stubArticlePipeline()
 
 const { generateArticle, streamArticle } = await import('../../server/utils/ai/article')

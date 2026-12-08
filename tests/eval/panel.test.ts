@@ -116,7 +116,8 @@ vi.mock('../../server/utils/ai/anthropic', async () => {
   return { default: createAnthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) }
 })
 
-process.loadEnvFile?.('.env')
+// Only a live run has keys to load: CI has no .env, and reading it there failed the file on import.
+if (process.env.AI_EVAL === '1') process.loadEnvFile?.('.env')
 await stubArticlePipeline()
 // The topic picker's own auto-imports, beyond the writer's.
 await stubNitroImports(
