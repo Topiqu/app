@@ -237,25 +237,6 @@
       </template>
     </UAlert>
 
-    <UAlert
-      v-if="recoverableGeneration && recoverableGeneration.id !== generation.sessionId"
-      class="mb-6"
-      color="warning"
-      variant="soft"
-      icon="mdi:history"
-      :title="$t('articles.editor.ai.recoveryTitle')"
-      :description="$t('articles.editor.ai.recoveryDescription')"
-    >
-      <template #actions>
-        <UButton size="sm" color="warning" @click="restoreGeneration">{{
-          $t('articles.editor.ai.restoreGeneration')
-        }}</UButton>
-        <UButton size="sm" color="neutral" variant="ghost" @click="dismissGeneration">{{
-          $t('articles.editor.ai.dismissGeneration')
-        }}</UButton>
-      </template>
-    </UAlert>
-
     <ArticleEditorReleaseHold
       v-if="
         !isNew && tr.isSource && article?.releaseHold && editedArticle.status === 'draft' && !editedArticle.releaseAt
@@ -734,21 +715,9 @@ const { drafts, loading, draftsOpen, successMessage, lastSavedAt, saving, loadDr
     },
   })
 
-const {
-  recoverableGeneration,
-  refreshRecoverableGeneration,
-  restoreGeneration,
-  dismissGeneration,
-  dismissGenerationSession,
-  markGenerationSessionsSaved,
-} = useArticleGenerationRecovery({
-  documentKey: routeId,
-  target: generationTarget,
-  editedArticle,
-  articleTags,
+const { dismissGenerationSession, markGenerationSessionsSaved } = useArticleGenerationRecovery({
   ownsGeneration,
   generation,
-  onRestored: isNew ? saveDraftNow : undefined,
 })
 
 if (!isNew) {
@@ -767,7 +736,6 @@ if (!isNew) {
     selectedSeries.value = data.articleSeries ?? null
     articleTags.value = data.tags.map(({ tag }) => tag.id)
     sourceBaseline.value = serializeSourceState()
-    await refreshRecoverableGeneration()
   } catch (e: any) {
     console.error(e)
     const status = Number(e?.statusCode || e?.status || e?.response?.status)

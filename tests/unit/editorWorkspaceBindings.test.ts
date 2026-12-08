@@ -44,10 +44,6 @@ mockNuxtImport('useArticleDrafts', () => async () => ({
   saveDraftNow: mocks.saveDraft,
 }))
 mockNuxtImport('useArticleGenerationRecovery', () => () => ({
-  recoverableGeneration: shallowRef(null),
-  refreshRecoverableGeneration: vi.fn(),
-  restoreGeneration: vi.fn(),
-  dismissGeneration: vi.fn(),
   dismissGenerationSession: vi.fn(),
   markGenerationSessionsSaved: vi.fn(),
 }))
