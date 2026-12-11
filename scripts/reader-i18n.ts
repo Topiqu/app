@@ -37,6 +37,7 @@ const DASHBOARD_ONLY = [
   'app/components/Tiptap/',
   'app/components/WebsiteImport/',
   'app/components/Article/Editor/',
+  'app/components/Article/CopyHtml.vue',
   'app/components/Article/Drafts.vue',
   'app/components/Article/GenerationActivity.vue',
   'app/components/Article/Table.vue',

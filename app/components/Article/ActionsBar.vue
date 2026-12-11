@@ -22,6 +22,7 @@
         :label="$t('common.actions.edit')"
         :to="localePath({ name: 'admin-editor-id', params: { id: article.sourceSlug || article.slug } })"
       />
+      <LazyArticleCopyHtml :articleId="article.id" :language="article.language" />
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">

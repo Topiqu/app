@@ -215,6 +215,11 @@
     "exportTitle": "Export článků",
     "export": {
       "label": "Export",
+      "html": {
+        "copy": "Kopírovat HTML",
+        "copied": "HTML je zkopírované. Vložte ho do editoru na svém webu.",
+        "failed": "HTML se nepodařilo zkopírovat. Zkuste to znovu."
+      },
       "title": {
         "json": "Exportovat do JSON",
         "csv": "Exportovat do CSV",

@@ -215,6 +215,11 @@
     "exportTitle": "Exportation des articles",
     "export": {
       "label": "Exporter",
+      "html": {
+        "copy": "Copier le HTML",
+        "copied": "HTML copié. Collez-le dans l'éditeur de votre site.",
+        "failed": "Impossible de copier le HTML. Réessayez."
+      },
       "title": {
         "json": "Exporter en JSON",
         "csv": "Exporter en CSV",

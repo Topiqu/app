@@ -241,6 +241,23 @@ describe('Nuxt UI component behavior', () => {
     expect(wrapper.emitted('toggleComments')).toEqual([[]])
   })
 
+  it('offers the article as HTML to its editors only', async () => {
+    const article = {
+      id: 'article-1',
+      status: 'draft',
+      createdAt: '2026-08-13T10:00:00.000Z',
+      readingTime: 4,
+      views: 0,
+      shared: 0,
+    }
+    const bar = (isAdmin: boolean) =>
+      mount(ArticleActionsBar, { props: { article, isAdmin, onStatusUpdate: vi.fn() }, global })
+
+    const editor = bar(true)
+    await vi.waitFor(() => expect(editor.text()).toContain('articles.export.html.copy'))
+    expect(bar(false).text()).not.toContain('articles.export.html.copy')
+  })
+
   it('renders skeleton and empty states with Nuxt UI primitives', async () => {
     const pending = mount(ArticleCollection, {
       props: { articles: [], pending: true, hasMore: false, search: '', sort: 'createdAt:desc', page: 1 },

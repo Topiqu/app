@@ -723,8 +723,14 @@ async function del(id: string) {
 }
 
 const { exportJson, exportCsv, exportPdf } = useExport()
+const { copyHtml } = useCopyArticleHtml()
 const exportItems = (article: ArticleWithDetails): DropdownMenuItem[][] => [
   [
+    {
+      label: $t('articles.export.html.copy'),
+      icon: 'mdi:language-html5',
+      onSelect: () => copyHtml(article.id),
+    },
     {
       label: $t('articles.export.title.json'),
       icon: 'mdi:code-json',
